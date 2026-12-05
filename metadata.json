@@ -1,0 +1,6 @@
+{
+  "name": "AWOO: the wolf game",
+  "description": "A self-contained 2D top-down colony simulation featuring intelligent, mutating wolves with trauma anatomy, autonomous Sims-style AI, crafting, and genetics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
