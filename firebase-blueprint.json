@@ -1,0 +1,117 @@
+{
+  "entities": {
+    "UserPublicProfile": {
+      "title": "UserPublicProfile",
+      "description": "Public player kennel/pack profile visible in chat, studding market, and ladder.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "packName": { "type": "string", "minLength": 1, "maxLength": 36 },
+        "hoardTitle": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "wins": { "type": "number" },
+        "bestSeason": { "type": "string", "enum": ["Spring", "Summer", "Autumn", "Winter"] },
+        "bestKnowledge": { "type": "number" },
+        "mutationCount": { "type": "number" },
+        "gatherTurnsLeft": { "type": "number" },
+        "lastGatherDate": { "type": "string", "minLength": 8, "maxLength": 16 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "username", "packName", "wins", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII record containing only owner email.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt", "updatedAt"]
+    },
+    "StudListing": {
+      "title": "StudListing",
+      "description": "Cross-pack Studding Market or Puppy Draft genetics listing.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUsername": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "packName": { "type": "string", "minLength": 1, "maxLength": 36 },
+        "wolfName": { "type": "string", "minLength": 1, "maxLength": 28 },
+        "generation": { "type": "number" },
+        "coatPrimary": { "type": "string", "minLength": 4, "maxLength": 20 },
+        "coatSecondary": { "type": "string", "minLength": 4, "maxLength": 20 },
+        "marking": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "eyeColor": { "type": "string", "minLength": 4, "maxLength": 20 },
+        "rarityTier": { "type": "string", "enum": ["Common", "Uncommon", "Rare", "Mythic"] },
+        "mutations": { "type": "array" },
+        "familiar": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "listingType": { "type": "string", "enum": ["stud", "pup_exchange"] },
+        "feeNote": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "status": { "type": "string", "enum": ["open", "claimed"] },
+        "claimedByUid": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "claimedByUsername": { "type": "string", "minLength": 0, "maxLength": 24 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerUid", "ownerUsername", "packName", "wolfName", "coatPrimary", "coatSecondary", "marking", "eyeColor", "rarityTier", "mutations", "listingType", "feeNote", "status", "createdAt", "updatedAt"]
+    },
+    "LadderEntry": {
+      "title": "LadderEntry",
+      "description": "Seasonal Survival Ladder entry tracking Winter Blizzard endurance, knowledge, mutations, and PvP victories.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "packName": { "type": "string", "minLength": 1, "maxLength": 36 },
+        "season": { "type": "string", "enum": ["Spring", "Summer", "Autumn", "Winter"] },
+        "daysSurvived": { "type": "number" },
+        "blizzardsSurvived": { "type": "number" },
+        "knowledge": { "type": "number" },
+        "mutationCount": { "type": "number" },
+        "pvpWins": { "type": "number" },
+        "score": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "username", "packName", "season", "daysSurvived", "blizzardsSurvived", "knowledge", "mutationCount", "pvpWins", "score", "updatedAt"]
+    },
+    "PackSaveDoc": {
+      "title": "PackSaveDoc",
+      "description": "Private cloud save backup for an authenticated player's pack.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "packName": { "type": "string", "minLength": 1, "maxLength": 36 },
+        "savePayload": { "type": "string", "minLength": 2, "maxLength": 250000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "packName", "savePayload", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPublicProfile" },
+      "description": "Public player profile indexed by auth UID."
+    },
+    "/users/{userId}/private/info": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Private PII document isolated to the owning user."
+    },
+    "/stud_market/{listingId}": {
+      "schema": { "$ref": "#/entities/StudListing" },
+      "description": "Public cross-pack Studding Market and Puppy Draft exchange listings."
+    },
+    "/ladder_entries/{userId}": {
+      "schema": { "$ref": "#/entities/LadderEntry" },
+      "description": "Seasonal Survival Ladder rankings per player."
+    },
+    "/pack_saves/{userId}": {
+      "schema": { "$ref": "#/entities/PackSaveDoc" },
+      "description": "Private cloud save state belonging strictly to userId."
+    }
+  }
+}

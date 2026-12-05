@@ -423,6 +423,15 @@
       height: 100%;
       display: block;
       cursor: crosshair;
+      touch-action: none;
+    }
+
+    #worldCanvas.can-pan {
+      cursor: grab;
+    }
+
+    #worldCanvas.is-panning {
+      cursor: grabbing;
     }
 
     .canvas-overlay-bar {
@@ -1403,10 +1412,168 @@
       background-color: rgba(18, 24, 31, 0.94);
       border: 1px solid var(--accent-amber);
       color: var(--accent-amber);
+      border-radius: var(--radius-sm);
     }
 
     .canvas-reset-btn.visible {
       display: inline-flex;
+    }
+
+    .canvas-cam-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .canvas-zoom-bar {
+      display: inline-flex;
+      align-items: center;
+      background-color: rgba(18, 24, 31, 0.92);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    .canvas-zoom-btn {
+      padding: 5px 9px;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.1;
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .canvas-zoom-btn:hover {
+      background-color: rgba(255, 255, 255, 0.08);
+      color: var(--text-primary);
+    }
+
+    .canvas-zoom-readout {
+      min-width: 58px;
+      padding: 5px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      text-align: center;
+      background: transparent;
+      border: none;
+      border-left: 1px solid var(--border-hairline);
+      border-right: 1px solid var(--border-hairline);
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+
+    .canvas-zoom-readout:hover,
+    .canvas-zoom-readout[aria-expanded="true"] {
+      background-color: rgba(226, 155, 59, 0.14);
+      color: var(--accent-amber);
+    }
+
+    .zoom-menu-popover {
+      width: 240px;
+      top: calc(100% + 6px);
+      right: 0;
+      padding: 11px 12px;
+    }
+
+    .zoom-menu-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+    }
+
+    .zoom-menu-pct {
+      color: var(--accent-amber);
+    }
+
+    .zoom-preset-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+      margin-bottom: 9px;
+    }
+
+    .zoom-preset-btn {
+      padding: 5px 4px;
+      font-size: 11px;
+      font-weight: 600;
+      background-color: var(--bg-panel-alt);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .zoom-preset-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .zoom-preset-btn.active {
+      border-color: var(--accent-amber);
+      background-color: rgba(226, 155, 59, 0.15);
+      color: var(--accent-amber);
+    }
+
+    .zoom-slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .zoom-slider-row input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent-amber);
+      cursor: pointer;
+    }
+
+    .zoom-menu-hint {
+      font-size: 10.5px;
+      line-height: 1.35;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border-hairline);
+      padding-top: 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .zoom-focus-row {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 10.5px;
+      color: var(--accent-amber);
+      padding: 4px 6px;
+      background-color: rgba(226, 155, 59, 0.1);
+      border: 1px solid rgba(226, 155, 59, 0.35);
+      border-radius: var(--radius-sm);
+      margin-bottom: 7px;
+    }
+
+    .zoom-focus-row.visible {
+      display: flex;
+    }
+
+    .zoom-unlock-btn {
+      padding: 2px 6px;
+      font-size: 10px;
+      font-weight: 600;
+      background-color: rgba(18, 24, 31, 0.9);
+      border: 1px solid var(--accent-amber);
+      border-radius: var(--radius-sm);
+      color: var(--accent-amber);
+      cursor: pointer;
     }
 
     .build-mode-banner {
@@ -2139,6 +2306,375 @@
         grid-template-columns: 1fr;
       }
     }
+
+    /* -----------------------------------------------------------------------
+       MULTIPLAYER, GLOBAL CHAT, ACCOUNT, SCRYING & FAMILIAR UI
+       ----------------------------------------------------------------------- */
+    .sidebar-mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border-hairline);
+      background: var(--bg-panel-elevated);
+      flex-shrink: 0;
+    }
+    .sidebar-mode-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+    .sidebar-mode-btn.active {
+      background: rgba(226, 155, 59, 0.14);
+      border-color: rgba(226, 155, 59, 0.45);
+      color: var(--accent-amber);
+    }
+    .chat-unread-badge {
+      display: none;
+      min-width: 17px;
+      height: 17px;
+      padding: 0 5px;
+      border-radius: 9px;
+      background: var(--accent-crimson);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 17px;
+      text-align: center;
+    }
+    .chat-unread-badge.visible {
+      display: inline-block;
+    }
+    .sidebar-panel-wrap {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+    .global-chat-panel {
+      display: none;
+      flex: 1 1 auto;
+      min-height: 0;
+      flex-direction: column;
+      background: var(--bg-panel);
+    }
+    .global-chat-panel.active {
+      display: flex;
+    }
+    .chat-presence-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border-hairline);
+      background: rgba(15, 21, 27, 0.72);
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+    .ws-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-crimson);
+      margin-right: 5px;
+    }
+    .ws-dot.online {
+      background: var(--accent-moss);
+      box-shadow: 0 0 8px rgba(72, 169, 120, 0.7);
+    }
+    .trade-composer-drawer {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      padding: 9px 12px;
+      background: var(--bg-panel-elevated);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+    .trade-composer-drawer.open {
+      display: flex;
+    }
+    .trade-drawer-row {
+      display: grid;
+      grid-template-columns: 44px 1fr 56px;
+      gap: 6px;
+      align-items: center;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+    .chat-feed {
+      flex: 1 1 auto;
+      min-height: 180px;
+      overflow-y: auto;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .chat-msg-card {
+      padding: 7px 9px;
+      border-radius: var(--radius-sm);
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 12px;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+    .chat-msg-card.system {
+      background: rgba(226, 155, 59, 0.08);
+      border-color: rgba(226, 155, 59, 0.25);
+      color: #f4d399;
+    }
+    .chat-msg-card.trade {
+      background: rgba(72, 169, 120, 0.09);
+      border-color: rgba(72, 169, 120, 0.3);
+    }
+    .chat-msg-card.pvp_invite {
+      background: rgba(217, 83, 79, 0.1);
+      border-color: rgba(217, 83, 79, 0.35);
+    }
+    .chat-msg-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 3px;
+      font-size: 11px;
+    }
+    .chat-msg-author {
+      font-weight: 700;
+      color: var(--accent-amber);
+    }
+    .chat-msg-pack {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+    .chat-msg-time {
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 10px;
+    }
+    .chat-action-btn {
+      margin-top: 6px;
+      padding: 4px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      width: 100%;
+    }
+    .chat-compose-bar {
+      display: flex;
+      gap: 6px;
+      padding: 9px 10px;
+      border-top: 1px solid var(--border-hairline);
+      background: var(--bg-panel-elevated);
+    }
+    .chat-compose-bar input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .account-btn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 150px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .hub-card {
+      width: min(1040px, 96vw);
+      max-height: 92vh;
+    }
+    .auth-card {
+      width: min(470px, 95vw);
+    }
+    .hub-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border-hairline);
+      background: var(--bg-panel-elevated);
+    }
+    .hub-tab-btn {
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: var(--radius-sm);
+    }
+    .hub-tab-btn.active {
+      background: rgba(226, 155, 59, 0.16);
+      border-color: var(--accent-amber);
+      color: var(--accent-amber);
+    }
+    .hub-panel {
+      display: none;
+    }
+    .hub-panel.active {
+      display: block;
+    }
+    .auth-banner {
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      line-height: 1.4;
+      margin-bottom: 10px;
+      display: none;
+    }
+    .auth-banner.visible {
+      display: block;
+    }
+    .auth-banner.err {
+      background: rgba(217, 83, 79, 0.14);
+      border: 1px solid rgba(217, 83, 79, 0.4);
+      color: #ffb8b5;
+    }
+    .auth-banner.ok {
+      background: rgba(72, 169, 120, 0.14);
+      border: 1px solid rgba(72, 169, 120, 0.4);
+      color: #a6f2cb;
+    }
+    .pvp-grid-2 {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 820px) {
+      .pvp-grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+    .pvp-wolf-pick-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+    .pvp-wolf-pick {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 9px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .pvp-wolf-pick.selected {
+      border-color: var(--accent-amber);
+      background: rgba(226, 155, 59, 0.11);
+    }
+    .pvp-arena-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .pvp-hud-strip {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 12px;
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-panel-elevated);
+      border: 1px solid var(--border-hairline);
+    }
+    #pvpCanvas {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1100 / 700;
+      background: #0d1419;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      cursor: crosshair;
+    }
+    .pvp-controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .pvp-wolf-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .pvp-wolf-btn.active {
+      border-color: var(--accent-amber);
+      background: rgba(226, 155, 59, 0.16);
+      color: var(--accent-amber);
+    }
+    .stud-grid, .scry-grid, .gather-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 10px;
+    }
+    .stud-card, .scry-card, .gather-card {
+      padding: 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-panel-elevated);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .rarity-badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 3px;
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .rarity-Common { background: rgba(160, 175, 190, 0.16); color: #b8c5d1; }
+    .rarity-Uncommon { background: rgba(72, 169, 120, 0.18); color: #6fe3a8; }
+    .rarity-Rare { background: rgba(122, 166, 216, 0.2); color: #9bc7ff; }
+    .rarity-Mythic { background: rgba(190, 118, 255, 0.22); color: #e2b5ff; border: 1px solid rgba(190, 118, 255, 0.45); }
+    .ladder-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .ladder-table th, .ladder-table td {
+      text-align: left;
+      padding: 8px 9px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .ladder-table th {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .bio-textarea {
+      width: 100%;
+      min-height: 48px;
+      resize: vertical;
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      padding: 6px 8px;
+      font-family: inherit;
+      font-size: 11.5px;
+    }
   </style>
 </head>
 <body>
@@ -2241,6 +2777,8 @@
         <button type="button" class="btn-moss" id="btnOpenHunt" data-i18n="btn.organizeHunt" data-i18n-title="tip.organizeHunt" title="Assemble 2–4 wolves for a tactical pack hunt">Organize Hunt</button>
         <button type="button" id="btnToggleBuildCamp" aria-pressed="false" data-i18n="btn.buildCamp" data-i18n-title="tip.buildCamp" title="Enter Build & Upgrade Camp mode with placement grid">Build Camp</button>
         <button type="button" id="btnOpenDirectory" data-i18n="btn.packRoster">Pack Roster</button>
+        <button type="button" class="btn-primary" id="btnOpenOnlineHub" data-i18n="btn.arenaHub" data-i18n-title="tip.arenaHub" title="Live PvP Arena, Studding Market, Survival Ladder, Scrying & Gathering">Arena &amp; Hub</button>
+        <button type="button" class="account-btn-pill" id="btnOpenAuthModal" data-i18n="btn.signIn">Sign In</button>
         <button type="button" id="btnOpenHelp" data-i18n="btn.guide" data-i18n-title="tip.guide" title="Learn how seasons, hunting, romance & buildings work">Guide</button>
         <select class="lang-select" id="langSelect" aria-label="Language" title="Language">
           <option value="en">EN</option>
@@ -2277,7 +2815,39 @@
                 <span class="world-event-live-detail" id="worldEventLiveDetail"></span>
                 <span class="world-event-live-timer tabular" id="worldEventLiveTimer">60s</span>
               </div>
-              <button type="button" class="canvas-reset-btn" id="btnResetCamera" data-i18n="btn.resetView">Reset View</button>
+              <div class="canvas-cam-row">
+                <div class="popover-wrap" id="zoomPopoverWrap">
+                  <div class="canvas-zoom-bar">
+                    <button type="button" class="canvas-zoom-btn" id="btnZoomOut" data-i18n-title="zoom.outTip" title="Zoom Out" aria-label="Zoom Out">−</button>
+                    <button type="button" class="canvas-zoom-readout tabular" id="btnZoomMenu" aria-haspopup="true" aria-expanded="false" data-i18n-title="zoom.menuTip" title="Camera Zoom & Pan Menu"><span id="zoomReadout">100%</span> ▾</button>
+                    <button type="button" class="canvas-zoom-btn" id="btnZoomIn" data-i18n-title="zoom.inTip" title="Zoom In" aria-label="Zoom In">+</button>
+                  </div>
+                  <div class="popover-panel zoom-menu-popover" id="zoomMenuPopover" role="region" aria-label="Camera Zoom">
+                    <div class="zoom-menu-head">
+                      <span data-i18n="zoom.title">Camera Zoom</span>
+                      <span class="zoom-menu-pct tabular" id="zoomMenuPct">100%</span>
+                    </div>
+                    <div class="zoom-focus-row" id="zoomFocusRow">
+                      <span id="zoomFocusLabel">Following wolf</span>
+                      <button type="button" class="zoom-unlock-btn" id="btnUnlockPan" data-i18n="zoom.unlockPan">Free Pan</button>
+                    </div>
+                    <div class="zoom-preset-grid">
+                      <button type="button" class="zoom-preset-btn active" data-zoom-preset="1">1.0x</button>
+                      <button type="button" class="zoom-preset-btn" data-zoom-preset="1.5">1.5x</button>
+                      <button type="button" class="zoom-preset-btn" data-zoom-preset="2">2.0x</button>
+                      <button type="button" class="zoom-preset-btn" data-zoom-preset="2.6">2.6x</button>
+                    </div>
+                    <div class="zoom-slider-row">
+                      <input type="range" id="zoomRangeSlider" min="100" max="280" step="5" value="100" aria-label="Camera Zoom Level" />
+                    </div>
+                    <div class="zoom-menu-hint">
+                      <span data-i18n="zoom.dragHint">Drag anywhere on the map to pan freely.</span>
+                      <span data-i18n="zoom.scrollHint">Scroll wheel zooms toward cursor · Double-click resets.</span>
+                    </div>
+                  </div>
+                </div>
+                <button type="button" class="canvas-reset-btn" id="btnResetCamera" data-i18n="btn.resetView">Reset View</button>
+              </div>
             </div>
           </div>
           <div class="world-event-banner" id="worldEventBanner" role="alert" aria-live="assertive">
@@ -2349,12 +2919,20 @@
         </div>
       </section>
 
-      <!-- RIGHT: WOLF INSPECTOR SIDEBAR (CLEAN TABBED LAYOUT) -->
-      <aside class="inspector-sidebar" id="inspectorSidebar" aria-label="Wolf Inspector">
-        <div class="inspector-empty" id="inspectorEmpty" data-i18n="insp.empty">
-          Click any wolf in the clearing to inspect their needs, injuries, personality, and live inner thoughts. Hover over any camp station to see what it does.
+      <!-- RIGHT: WOLF INSPECTOR & REAL-TIME GLOBAL CHAT SIDEBAR -->
+      <aside class="inspector-sidebar" id="inspectorSidebar" aria-label="Wolf Inspector and Global Chat">
+        <div class="sidebar-mode-tabs" role="tablist" aria-label="Sidebar View">
+          <button type="button" class="sidebar-mode-btn active" id="btnSidebarTabInspector" role="tab" aria-selected="true" data-i18n="side.inspectorTab">Wolf Inspector</button>
+          <button type="button" class="sidebar-mode-btn" id="btnSidebarTabChat" role="tab" aria-selected="false">
+            <span data-i18n="side.chatTab">Global Chat</span>
+            <span class="chat-unread-badge" id="chatUnreadBadge">0</span>
+          </button>
         </div>
-        <div id="inspectorContent" style="display: none;">
+        <div class="sidebar-panel-wrap" id="sidebarPanelInspector">
+          <div class="inspector-empty" id="inspectorEmpty" data-i18n="insp.empty">
+            Click any wolf in the clearing to inspect their needs, injuries, personality, and live inner thoughts. Hover over any camp station to see what it does.
+          </div>
+          <div id="inspectorContent" style="display: none;">
           <!-- Identity & Mood -->
           <section class="inspector-section">
             <div class="wolf-name-row">
@@ -2469,6 +3047,54 @@
               </div>
               <div class="trait-detail-list" id="inspGeneticsList"></div>
             </section>
+          </div>
+        </div>
+        </div>
+        <!-- GLOBAL CHAT & LIVE RESOURCE TRADING WIDGET -->
+        <div class="global-chat-panel" id="sidebarPanelChat">
+          <div class="chat-presence-bar">
+            <span><span class="ws-dot" id="wsStatusDot"></span><span id="chatOnlineCount">0 packs online</span></span>
+            <button type="button" id="btnToggleTradeDrawer" style="padding:3px 8px;font-size:11px;" data-i18n="chat.postTrade">+ Trade</button>
+          </div>
+          <div class="trade-composer-drawer" id="tradeComposerDrawer">
+            <div class="trade-drawer-row">
+              <span data-i18n="chat.give">Give</span>
+              <select class="field-input" id="tradeGiveRes" style="padding:4px 6px;font-size:11px;">
+                <option value="meat">Raw Meat</option>
+                <option value="jerky">Smoked Jerky</option>
+                <option value="berries">Berries</option>
+                <option value="herbs">Herbs</option>
+                <option value="sticks">Sticks</option>
+                <option value="stones">Stones</option>
+                <option value="bones">Bones</option>
+                <option value="sharpFlint">Sharp Flint</option>
+                <option value="rareHerbs">Rare Herbs</option>
+                <option value="pelts">Pelts</option>
+              </select>
+              <input type="number" class="field-input" id="tradeGiveAmt" min="1" max="25" value="2" style="padding:4px 6px;font-size:11px;" />
+            </div>
+            <div class="trade-drawer-row">
+              <span data-i18n="chat.want">Want</span>
+              <select class="field-input" id="tradeWantRes" style="padding:4px 6px;font-size:11px;">
+                <option value="herbs">Herbs</option>
+                <option value="meat">Raw Meat</option>
+                <option value="jerky">Smoked Jerky</option>
+                <option value="berries">Berries</option>
+                <option value="sticks">Sticks</option>
+                <option value="stones">Stones</option>
+                <option value="bones">Bones</option>
+                <option value="sharpFlint">Sharp Flint</option>
+                <option value="rareHerbs">Rare Herbs</option>
+                <option value="pelts">Pelts</option>
+              </select>
+              <input type="number" class="field-input" id="tradeWantAmt" min="1" max="25" value="2" style="padding:4px 6px;font-size:11px;" />
+            </div>
+            <button type="button" class="btn-moss" id="btnPostTradeOffer" style="padding:5px 8px;font-size:11px;" data-i18n="chat.broadcastTrade">Broadcast Resource Trade Offer</button>
+          </div>
+          <div class="chat-feed" id="globalChatFeed"></div>
+          <div class="chat-compose-bar">
+            <input type="text" class="field-input" id="globalChatInput" maxlength="220" placeholder="Coordinate hunts, trades or PvP..." />
+            <button type="button" class="btn-primary" id="btnSendGlobalChat" style="padding:6px 11px;font-size:12px;" data-i18n="chat.send">Send</button>
           </div>
         </div>
       </aside>
@@ -2654,6 +3280,255 @@
         <span style="font-size:11px;color:var(--text-secondary);" data-i18n="help.hotkeys">Hotkeys: Space = Pause/Play · 1–4 = Speed · Esc = Close / Cancel</span>
       </div>
       <div class="help-body" id="helpModalBody"></div>
+    </div>
+  </div>
+
+  <!-- ACCOUNT & CLOUD SAVE MODAL (USERNAME, EMAIL, PASSWORD + GOOGLE) -->
+  <div class="modal-backdrop" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal-card auth-card">
+      <div class="modal-head">
+        <span class="modal-title" id="authModalTitle" data-i18n="auth.title">Alpha Account &amp; Cloud Sync</span>
+        <button type="button" id="btnCloseAuthModal" data-i18n="btn.close">Close</button>
+      </div>
+      <div class="modal-body">
+        <div class="auth-banner" id="authStatusBanner"></div>
+
+        <div id="authSignedOutView">
+          <div class="hub-tabs" style="padding:0 0 10px 0;background:transparent;">
+            <button type="button" class="hub-tab-btn active" id="btnAuthModeLogin" data-i18n="auth.signInTab">Sign In</button>
+            <button type="button" class="hub-tab-btn" id="btnAuthModeRegister" data-i18n="auth.registerTab">Create Account</button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:9px;">
+            <div id="authUsernameRow" style="display:none;">
+              <label class="field-label" for="authUsernameInput" data-i18n="auth.username">Alpha Username</label>
+              <input type="text" class="field-input" id="authUsernameInput" maxlength="24" placeholder="e.g. Moonrunner" />
+            </div>
+            <div>
+              <label class="field-label" for="authEmailInput" data-i18n="auth.email">Email Address</label>
+              <input type="email" class="field-input" id="authEmailInput" maxlength="120" placeholder="alpha@pack.org" />
+            </div>
+            <div>
+              <label class="field-label" for="authPasswordInput" data-i18n="auth.password">Password (6+ chars)</label>
+              <input type="password" class="field-input" id="authPasswordInput" maxlength="72" placeholder="••••••••" />
+            </div>
+            <div style="display:flex;gap:8px;margin-top:4px;">
+              <button type="button" class="btn-primary" id="btnAuthSubmit" style="flex:1;" data-i18n="auth.signInBtn">Sign In</button>
+              <button type="button" id="btnAuthResetPw" data-i18n="auth.resetPw">Reset Password</button>
+            </div>
+            <div style="text-align:center;font-size:11px;color:var(--text-muted);margin:2px 0;">— or —</div>
+            <button type="button" class="btn-moss" id="btnAuthGoogle" data-i18n="auth.googleBtn">Continue with Google</button>
+          </div>
+        </div>
+
+        <div id="authSignedInView" style="display:none;flex-direction:column;gap:12px;">
+          <div class="save-slot-box">
+            <div>
+              <div style="font-weight:700;font-size:14px;color:var(--accent-amber);" id="authProfileName">@Wolf</div>
+              <div class="panel-sub" id="authProfileEmail"></div>
+              <div class="panel-sub" id="authProfileStats" style="margin-top:3px;"></div>
+            </div>
+            <button type="button" class="btn-danger" id="btnAuthLogout" data-i18n="auth.signOut">Sign Out</button>
+          </div>
+
+          <div>
+            <label class="field-label" for="authHoardTitleInput" data-i18n="auth.dynastyTitle">Pack Dynasty / Hoard Title</label>
+            <div style="display:flex;gap:6px;">
+              <input type="text" class="field-input" id="authHoardTitleInput" maxlength="48" placeholder="Warden of the Silver Pines" />
+              <button type="button" class="btn-primary" id="btnSaveHoardTitle" data-i18n="auth.saveTitle">Save Title</button>
+            </div>
+          </div>
+
+          <div class="save-slot-box">
+            <div>
+              <div style="font-weight:700;font-size:13px;" data-i18n="auth.cloudTitle">Firebase Cloud Pack Backup</div>
+              <div class="panel-sub" data-i18n="auth.cloudDesc">Sync your pack, buildings, familiars &amp; family tree across devices.</div>
+            </div>
+            <div class="save-btn-row">
+              <button type="button" class="btn-moss" id="btnCloudSavePack" data-i18n="auth.cloudSave">Cloud Save</button>
+              <button type="button" id="btnCloudLoadPack" data-i18n="auth.cloudLoad">Cloud Load</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MULTIPLAYER PVP ARENA, STUDDING MARKET, SURVIVAL LADDER & SCRYING/GATHERING HUB -->
+  <div class="modal-backdrop" id="onlineHubModal" role="dialog" aria-modal="true" aria-labelledby="onlineHubTitle">
+    <div class="modal-card hub-card">
+      <div class="modal-head">
+        <div>
+          <span class="modal-title" id="onlineHubTitle" data-i18n="hub.title">Pack Diplomacy, PvP Arena &amp; Sanctuary</span>
+          <span class="panel-sub" id="hubUserBadge" style="margin-left:10px;"></span>
+        </div>
+        <button type="button" id="btnCloseOnlineHub" data-i18n="btn.close">Close</button>
+      </div>
+      <div class="hub-tabs" role="tablist">
+        <button type="button" class="hub-tab-btn active" data-hub-tab="pvp" data-i18n="hub.tabPvp">Live PvP Arena</button>
+        <button type="button" class="hub-tab-btn" data-hub-tab="stud" data-i18n="hub.tabStud">Studding &amp; Pup Draft</button>
+        <button type="button" class="hub-tab-btn" data-hub-tab="ladder" data-i18n="hub.tabLadder">Survival Ladder</button>
+        <button type="button" class="hub-tab-btn" data-hub-tab="scry" data-i18n="hub.tabScry">Scrying &amp; Gathering</button>
+      </div>
+      <div class="modal-body" id="hubModalBody">
+        <!-- TAB 1: REAL-TIME PVP ARENA -->
+        <div class="hub-panel active" id="hubPanelPvp">
+          <div id="pvpLobbyView" class="pvp-grid-2">
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div class="field-label" style="margin-bottom:0;" data-i18n="pvp.pickSquad">1. Select 1–4 Wolves for Arena</div>
+              <div class="pvp-wolf-pick-list" id="pvpWolfPickList"></div>
+              <div>
+                <div class="field-label" data-i18n="pvp.modeLabel">2. Choose Competitive Mode (3 min)</div>
+                <div style="display:flex;flex-direction:column;gap:6px;">
+                  <button type="button" class="btn-moss" id="btnCreateForestRace" data-i18n="pvp.hostRace">Host Outer Forest Race (30 Meat / Dire Bear)</button>
+                  <button type="button" class="btn-danger" id="btnCreateTotemSiege" data-i18n="pvp.hostSiege">Host Border Totem Siege (Heart / Watchtower)</button>
+                </div>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="field-label" style="margin-bottom:0;" data-i18n="pvp.openRooms">Open Multiplayer Rooms</span>
+                <span class="panel-sub" id="pvpOnlineSummary">0 players connected</span>
+              </div>
+              <div id="pvpOpenRoomsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+            </div>
+          </div>
+
+          <div id="pvpArenaView" class="pvp-arena-wrap" style="display:none;">
+            <div class="pvp-hud-strip">
+              <div>
+                <strong id="pvpHostLabel" style="color:var(--accent-moss);font-size:13px;">Host Pack</strong>
+                <div class="panel-sub" id="pvpHostScore">0 pts</div>
+              </div>
+              <div style="text-align:center;">
+                <div id="pvpModeTitle" style="font-weight:800;font-size:12px;color:var(--accent-amber);">Outer Forest Race</div>
+                <div id="pvpTimerLabel" class="tabular" style="font-size:18px;font-weight:800;">03:00</div>
+              </div>
+              <div style="text-align:right;">
+                <strong id="pvpGuestLabel" style="color:var(--accent-crimson);font-size:13px;">Waiting for challenger...</strong>
+                <div class="panel-sub" id="pvpGuestScore">0 pts</div>
+              </div>
+            </div>
+            <div id="pvpWaitingBanner" class="save-slot-box" style="display:none;">
+              <span style="font-size:12px;" data-i18n="pvp.waitingMsg">Room open! Share the invite in Global Chat so another player can join live.</span>
+              <button type="button" class="btn-primary" id="btnSharePvpInvite" data-i18n="pvp.shareInvite">Share Invite in Global Chat</button>
+            </div>
+            <canvas id="pvpCanvas" width="1100" height="700"></canvas>
+            <div class="pvp-controls-bar">
+              <div class="pvp-wolf-tabs" id="pvpWolfControlTabs"></div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;" id="pvpOrderButtons">
+                <button type="button" class="btn-moss" data-pvp-order="hunt">Hunt Prey</button>
+                <button type="button" class="btn-danger" data-pvp-order="steal">Ambush / Steal</button>
+                <button type="button" class="btn-primary" data-pvp-order="capture">Capture Heart</button>
+                <button type="button" class="btn-danger" data-pvp-order="attack_tower">Raid Tower</button>
+                <button type="button" data-pvp-order="defend">Defend Camp</button>
+                <button type="button" id="btnLeavePvpRoom" data-i18n="pvp.leave">Leave Match</button>
+              </div>
+            </div>
+            <div id="pvpLiveFeed" class="panel-sub" style="font-size:11.5px;max-height:54px;overflow-y:auto;"></div>
+          </div>
+        </div>
+
+        <!-- TAB 2: STUDDING MARKET & PUPPY DRAFT -->
+        <div class="hub-panel" id="hubPanelStud">
+          <div class="save-slot-box" style="margin-bottom:12px;flex-wrap:wrap;">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex:1;">
+              <select class="field-input" id="studPostWolfSelect" style="max-width:190px;"></select>
+              <select class="field-input" id="studPostTypeSelect" style="max-width:155px;">
+                <option value="stud">Post as Stud</option>
+                <option value="pup_exchange">Pup Draft Exchange</option>
+              </select>
+              <input type="text" class="field-input" id="studPostFeeInput" maxlength="48" value="Cross-Pack Hybrid Gift" style="max-width:190px;" />
+              <button type="button" class="btn-moss" id="btnPostStudListing" data-i18n="stud.postBtn">List on Market</button>
+            </div>
+            <button type="button" id="btnRefreshStudMarket" data-i18n="stud.refresh">Refresh</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+            <span class="field-label" style="margin-bottom:0;" data-i18n="stud.partnerLabel">Your Breeding Partner for Claiming Studs:</span>
+            <select class="field-input" id="studPartnerSelect" style="max-width:220px;"></select>
+          </div>
+          <div class="stud-grid" id="studMarketGrid"></div>
+        </div>
+
+        <!-- TAB 3: SEASONAL SURVIVAL LADDER -->
+        <div class="hub-panel" id="hubPanelLadder">
+          <div class="save-slot-box" style="margin-bottom:12px;">
+            <div>
+              <div style="font-weight:700;font-size:13px;" data-i18n="ladder.title">Seasonal Survival Ladder</div>
+              <div class="panel-sub" id="ladderMySummary">Track Blizzard endurance, Pack Knowledge, Mutations &amp; PvP Wins.</div>
+            </div>
+            <div class="save-btn-row">
+              <button type="button" class="btn-primary" id="btnPublishLadder" data-i18n="ladder.publish">Sync My Pack</button>
+              <button type="button" id="btnRefreshLadder" data-i18n="stud.refresh">Refresh</button>
+            </div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="ladder-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Alpha &amp; Pack</th>
+                  <th>Season</th>
+                  <th>Days</th>
+                  <th>Blizzards</th>
+                  <th>Knowledge</th>
+                  <th>Mutations</th>
+                  <th>PvP Wins</th>
+                  <th>Score</th>
+                </tr>
+              </thead>
+              <tbody id="ladderTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB 4: SCRYING WORKSHOP & DAILY GATHERING (FLIGHT RISING / LIODEN) -->
+        <div class="hub-panel" id="hubPanelScry">
+          <div class="save-slot-box" style="margin-bottom:12px;flex-wrap:wrap;">
+            <div>
+              <div style="font-weight:700;font-size:13px;" data-i18n="scry.title">Scrying Workshop — Offspring Gene &amp; Mutation Predictor</div>
+              <div class="panel-sub" data-i18n="scry.desc">Preview 3 hypothetical pup coats, eye colors, rarity tiers &amp; inherited mutations before pairing.</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <select class="field-input" id="scryParentASelect" style="max-width:170px;"></select>
+              <span style="color:var(--text-muted);font-weight:700;">×</span>
+              <select class="field-input" id="scryParentBSelect" style="max-width:190px;"></select>
+              <button type="button" class="btn-primary" id="btnRunScry" data-i18n="scry.predict">Scry 3 Offspring</button>
+            </div>
+          </div>
+          <div class="scry-grid" id="scryPreviewGrid" style="margin-bottom:16px;"></div>
+
+          <div class="save-slot-box" style="margin-bottom:10px;">
+            <div>
+              <div style="font-weight:700;font-size:13px;" data-i18n="gather.title">Daily Territory Gathering</div>
+              <div class="panel-sub" id="gatherTurnsSummary">5/5 turns remaining today — discover supplies &amp; collectible Wolf Familiars!</div>
+            </div>
+            <span class="panel-sub" id="familiarCollectionSummary"></span>
+          </div>
+          <div class="gather-grid" id="gatherActionGrid">
+            <div class="gather-card">
+              <strong style="color:var(--accent-crimson);">Hunting Expedition</strong>
+              <span class="panel-sub">Yields Raw Meat, Smoked Jerky, Bones &amp; rare Pelts.</span>
+              <button type="button" class="btn-danger" data-gather-mode="hunt">Hunt (1 Turn)</button>
+            </div>
+            <div class="gather-card">
+              <strong style="color:var(--accent-moss);">Herbal Foraging</strong>
+              <span class="panel-sub">Yields Herbs, Berries, Rare Herbs &amp; Mossglow Toad chance.</span>
+              <button type="button" class="btn-moss" data-gather-mode="forage">Forage (1 Turn)</button>
+            </div>
+            <div class="gather-card">
+              <strong style="color:var(--accent-amber);">Burrow Digging</strong>
+              <span class="panel-sub">Yields Sharp Flint, Stones, Bones &amp; Carapace Beetle chance.</span>
+              <button type="button" class="btn-primary" data-gather-mode="dig">Dig (1 Turn)</button>
+            </div>
+            <div class="gather-card">
+              <strong style="color:#7aa6d8;">Hollow Scouting</strong>
+              <span class="panel-sub">Yields Knowledge, Sticks &amp; Hollow Raven / Frost Fox Kit chance.</span>
+              <button type="button" data-gather-mode="scout">Scout (1 Turn)</button>
+            </div>
+          </div>
+          <div class="helper-note" id="gatherResultBanner" style="margin-top:10px;margin-bottom:0;display:none;"></div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -3040,7 +3915,66 @@
           "lm.medical.base": "Healing & Herbs",
           "lm.medical.desc": "Injured wolves rest here while Caretakers apply Herbal Poultices & Wooden Splints. Also grows Herbs.",
           "ev.worldStart": "Seasonal World Event Started: {title}! {desc}",
-          "ev.worldEnd": "Seasonal World Event Ended: {title} — {desc}"
+          "ev.worldEnd": "Seasonal World Event Ended: {title} — {desc}",
+          "zoom.title": "Camera Zoom",
+          "zoom.inTip": "Zoom In",
+          "zoom.outTip": "Zoom Out",
+          "zoom.menuTip": "Camera Zoom & Pan Menu",
+          "zoom.unlockPan": "Free Pan",
+          "zoom.following": "Following {name}",
+          "zoom.dragHint": "Drag anywhere on the map to pan freely.",
+          "zoom.scrollHint": "Scroll wheel zooms toward cursor · Double-click resets.",
+          "btn.arenaHub": "Arena & Hub",
+          "tip.arenaHub": "Live PvP Arena, Studding Market, Survival Ladder, Scrying & Gathering",
+          "btn.signIn": "Sign In",
+          "side.inspectorTab": "Wolf Inspector",
+          "side.chatTab": "Global Chat",
+          "chat.postTrade": "+ Trade",
+          "chat.give": "Give",
+          "chat.want": "Want",
+          "chat.broadcastTrade": "Broadcast Resource Trade Offer",
+          "chat.send": "Send",
+          "auth.title": "Alpha Account & Cloud Sync",
+          "auth.signInTab": "Sign In",
+          "auth.registerTab": "Create Account",
+          "auth.username": "Alpha Username",
+          "auth.email": "Email Address",
+          "auth.password": "Password (6+ chars)",
+          "auth.signInBtn": "Sign In",
+          "auth.resetPw": "Reset Password",
+          "auth.googleBtn": "Continue with Google",
+          "auth.signOut": "Sign Out",
+          "auth.dynastyTitle": "Pack Dynasty / Hoard Title",
+          "auth.saveTitle": "Save Title",
+          "auth.cloudTitle": "Firebase Cloud Pack Backup",
+          "auth.cloudDesc": "Sync your pack, buildings, familiars & family tree across devices.",
+          "auth.cloudSave": "Cloud Save",
+          "auth.cloudLoad": "Cloud Load",
+          "hub.title": "Pack Diplomacy, PvP Arena & Sanctuary",
+          "hub.tabPvp": "Live PvP Arena",
+          "hub.tabStud": "Studding & Pup Draft",
+          "hub.tabLadder": "Survival Ladder",
+          "hub.tabScry": "Scrying & Gathering",
+          "pvp.pickSquad": "1. Select 1–4 Wolves for Arena",
+          "pvp.modeLabel": "2. Choose Competitive Mode (3 min)",
+          "pvp.hostRace": "Host Outer Forest Race (30 Meat / Dire Bear)",
+          "pvp.hostSiege": "Host Border Totem Siege (Heart / Watchtower)",
+          "pvp.openRooms": "Open Multiplayer Rooms",
+          "pvp.waitingMsg": "Room open! Share the invite in Global Chat so another player can join live.",
+          "pvp.shareInvite": "Share Invite in Global Chat",
+          "pvp.leave": "Leave Match",
+          "stud.postBtn": "List on Market",
+          "stud.refresh": "Refresh",
+          "stud.partnerLabel": "Your Breeding Partner for Claiming Studs:",
+          "ladder.title": "Seasonal Survival Ladder",
+          "ladder.publish": "Sync My Pack",
+          "scry.title": "Scrying Workshop — Offspring Gene & Mutation Predictor",
+          "scry.desc": "Preview 3 hypothetical pup coats, eye colors, rarity tiers & inherited mutations before pairing.",
+          "scry.predict": "Scry 3 Offspring",
+          "gather.title": "Daily Territory Gathering",
+          "insp.familiar": "Familiar",
+          "insp.bio": "Wolf Bio / Lore",
+          "insp.rarity": "Rarity"
         },
         es: {
           "game.title": "AWOO: the wolf game",
@@ -3392,7 +4326,66 @@
           "lm.medical.base": "Curación y Hierbas",
           "lm.medical.desc": "Los heridos descansan aquí mientras los Cuidadores aplican Cataplasmas y Férulas.",
           "ev.worldStart": "Evento Estacional Iniciado: ¡{title}! {desc}",
-          "ev.worldEnd": "Evento Estacional Finalizado: {title} — {desc}"
+          "ev.worldEnd": "Evento Estacional Finalizado: {title} — {desc}",
+          "zoom.title": "Zoom de Cámara",
+          "zoom.inTip": "Acercar",
+          "zoom.outTip": "Alejar",
+          "zoom.menuTip": "Menú de Zoom y Desplazamiento",
+          "zoom.unlockPan": "Vista Libre",
+          "zoom.following": "Siguiendo a {name}",
+          "zoom.dragHint": "Arrastra el mapa para mover la cámara libremente.",
+          "zoom.scrollHint": "Rueda del ratón hace zoom · Doble clic restablece.",
+          "btn.arenaHub": "Arena y Centro",
+          "tip.arenaHub": "Arena PvP en vivo, Mercado de Sementales, Clasificación, Adivinación y Recolección",
+          "btn.signIn": "Iniciar sesión",
+          "side.inspectorTab": "Inspector",
+          "side.chatTab": "Chat Global",
+          "chat.postTrade": "+ Trueque",
+          "chat.give": "Das",
+          "chat.want": "Pides",
+          "chat.broadcastTrade": "Publicar oferta de trueque",
+          "chat.send": "Enviar",
+          "auth.title": "Cuenta Alfa y Nube",
+          "auth.signInTab": "Entrar",
+          "auth.registerTab": "Crear Cuenta",
+          "auth.username": "Nombre de Alfa",
+          "auth.email": "Correo Electrónico",
+          "auth.password": "Contraseña (6+ caracteres)",
+          "auth.signInBtn": "Entrar",
+          "auth.resetPw": "Restablecer",
+          "auth.googleBtn": "Continuar con Google",
+          "auth.signOut": "Cerrar Sesión",
+          "auth.dynastyTitle": "Título de Dinastía",
+          "auth.saveTitle": "Guardar Título",
+          "auth.cloudTitle": "Copia en la Nube Firebase",
+          "auth.cloudDesc": "Sincroniza tu manada, edificios, familiares y árbol genealógico.",
+          "auth.cloudSave": "Guardar Nube",
+          "auth.cloudLoad": "Cargar Nube",
+          "hub.title": "Diplomacia, Arena PvP y Santuario",
+          "hub.tabPvp": "Arena PvP",
+          "hub.tabStud": "Sementales y Cachorros",
+          "hub.tabLadder": "Clasificación Estacional",
+          "hub.tabScry": "Adivinación y Recolección",
+          "pvp.pickSquad": "1. Elige 1–4 Lobos",
+          "pvp.modeLabel": "2. Modo Competitivo (3 min)",
+          "pvp.hostRace": "Crear Carrera del Bosque (30 Carne / Oso)",
+          "pvp.hostSiege": "Crear Asedio de Tótem (Corazón / Torre)",
+          "pvp.openRooms": "Salas Multijugador Abiertas",
+          "pvp.waitingMsg": "¡Sala abierta! Comparte la invitación en el Chat Global.",
+          "pvp.shareInvite": "Invitar en Chat Global",
+          "pvp.leave": "Salir del Combate",
+          "stud.postBtn": "Publicar",
+          "stud.refresh": "Actualizar",
+          "stud.partnerLabel": "Tu pareja para cruzar:",
+          "ladder.title": "Clasificación de Supervivencia Estacional",
+          "ladder.publish": "Sincronizar Manada",
+          "scry.title": "Taller de Adivinación Genética",
+          "scry.desc": "Previsualiza 3 cachorros posibles antes de emparejar.",
+          "scry.predict": "Predecir 3 Cachorros",
+          "gather.title": "Recolección Diaria del Territorio",
+          "insp.familiar": "Familiar",
+          "insp.bio": "Biografía del Lobo",
+          "insp.rarity": "Rareza"
         },
         fr: {
           "game.title": "AWOO: the wolf game",
@@ -3744,7 +4737,66 @@
           "lm.medical.base": "Soins & Herbes",
           "lm.medical.desc": "Les blessés s'y reposent ; les Soigneurs y appliquent cataplasmes et attelles.",
           "ev.worldStart": "Événement Saisonnier : {title} ! {desc}",
-          "ev.worldEnd": "Fin d'Événement : {title} — {desc}"
+          "ev.worldEnd": "Fin d'Événement : {title} — {desc}",
+          "zoom.title": "Zoom Caméra",
+          "zoom.inTip": "Zoomer",
+          "zoom.outTip": "Dézoomer",
+          "zoom.menuTip": "Menu Zoom & Déplacement",
+          "zoom.unlockPan": "Vue Libre",
+          "zoom.following": "Suit {name}",
+          "zoom.dragHint": "Faites glisser la carte pour déplacer la vue librement.",
+          "zoom.scrollHint": "Molette pour zoomer · Double-clic pour réinitialiser.",
+          "btn.arenaHub": "Arène & Hub",
+          "tip.arenaHub": "Arène PvP en direct, Marché de Saillie, Classement, Divination et Récolte",
+          "btn.signIn": "Connexion",
+          "side.inspectorTab": "Inspecteur",
+          "side.chatTab": "Chat Global",
+          "chat.postTrade": "+ Échange",
+          "chat.give": "Offre",
+          "chat.want": "Veut",
+          "chat.broadcastTrade": "Diffuser l'offre d'échange",
+          "chat.send": "Envoyer",
+          "auth.title": "Compte Alpha & Cloud",
+          "auth.signInTab": "Connexion",
+          "auth.registerTab": "Créer un compte",
+          "auth.username": "Pseudo Alpha",
+          "auth.email": "Adresse E-mail",
+          "auth.password": "Mot de passe (6+ car.)",
+          "auth.signInBtn": "Connexion",
+          "auth.resetPw": "Réinitialiser",
+          "auth.googleBtn": "Continuer avec Google",
+          "auth.signOut": "Déconnexion",
+          "auth.dynastyTitle": "Titre de Dynastie",
+          "auth.saveTitle": "Enregistrer",
+          "auth.cloudTitle": "Sauvegarde Cloud Firebase",
+          "auth.cloudDesc": "Synchronisez votre meute, bâtiments, familiers et lignée.",
+          "auth.cloudSave": "Sauver Cloud",
+          "auth.cloudLoad": "Charger Cloud",
+          "hub.title": "Diplomatie, Arène PvP & Sanctuaire",
+          "hub.tabPvp": "Arène PvP",
+          "hub.tabStud": "Saillies & Louveteaux",
+          "hub.tabLadder": "Classement Saisonnier",
+          "hub.tabScry": "Divination & Récolte",
+          "pvp.pickSquad": "1. Choisir 1–4 Loups",
+          "pvp.modeLabel": "2. Mode Compétitif (3 min)",
+          "pvp.hostRace": "Course de la Forêt (30 Viande / Ours)",
+          "pvp.hostSiege": "Siège du Totem (Cœur / Tour)",
+          "pvp.openRooms": "Salons Multijoueurs Ouverts",
+          "pvp.waitingMsg": "Salon ouvert ! Partagez l'invitation dans le Chat Global.",
+          "pvp.shareInvite": "Partager dans le Chat",
+          "pvp.leave": "Quitter",
+          "stud.postBtn": "Publier",
+          "stud.refresh": "Actualiser",
+          "stud.partnerLabel": "Votre partenaire de reproduction :",
+          "ladder.title": "Classement de Survie Saisonnier",
+          "ladder.publish": "Publier ma Meute",
+          "scry.title": "Atelier de Divination Génétique",
+          "scry.desc": "Prévisualisez 3 portées possibles avant l'accouplement.",
+          "scry.predict": "Prédire 3 Louveteaux",
+          "gather.title": "Récolte Quotidienne du Territoire",
+          "insp.familiar": "Familier",
+          "insp.bio": "Biographie",
+          "insp.rarity": "Rareté"
         },
         de: {
           "game.title": "AWOO: the wolf game",
@@ -4096,7 +5148,66 @@
           "lm.medical.base": "Heilung & Kräuter",
           "lm.medical.desc": "Verletzte ruhen hier; Pfleger verarzten Wunden.",
           "ev.worldStart": "Weltereignis gestartet: {title}! {desc}",
-          "ev.worldEnd": "Weltereignis beendet: {title} — {desc}"
+          "ev.worldEnd": "Weltereignis beendet: {title} — {desc}",
+          "zoom.title": "Kamerazoom",
+          "zoom.inTip": "Vergrößern",
+          "zoom.outTip": "Verkleinern",
+          "zoom.menuTip": "Zoom- & Schwenkmenü",
+          "zoom.unlockPan": "Freie Sicht",
+          "zoom.following": "Folgt {name}",
+          "zoom.dragHint": "Karte ziehen, um die Kamera frei zu bewegen.",
+          "zoom.scrollHint": "Mausrad zoomt zum Zeiger · Doppelklick setzt zurück.",
+          "btn.arenaHub": "Arena & Hub",
+          "tip.arenaHub": "Live-PvP-Arena, Deckmarkt, Überlebens-Rangliste, Kristallsehen & Sammeln",
+          "btn.signIn": "Anmelden",
+          "side.inspectorTab": "Inspektor",
+          "side.chatTab": "Globaler Chat",
+          "chat.postTrade": "+ Tausch",
+          "chat.give": "Gebe",
+          "chat.want": "Suche",
+          "chat.broadcastTrade": "Tauschangebot senden",
+          "chat.send": "Senden",
+          "auth.title": "Alpha-Konto & Cloud",
+          "auth.signInTab": "Anmelden",
+          "auth.registerTab": "Registrieren",
+          "auth.username": "Alpha-Benutzername",
+          "auth.email": "E-Mail-Adresse",
+          "auth.password": "Passwort (6+ Zeichen)",
+          "auth.signInBtn": "Anmelden",
+          "auth.resetPw": "Zurücksetzen",
+          "auth.googleBtn": "Mit Google fortfahren",
+          "auth.signOut": "Abmelden",
+          "auth.dynastyTitle": "Rudel-Dynastietitel",
+          "auth.saveTitle": "Speichern",
+          "auth.cloudTitle": "Firebase Cloud-Sicherung",
+          "auth.cloudDesc": "Synchronisiere Rudel, Bauten, Gefährten & Stammbaum.",
+          "auth.cloudSave": "Cloud Speichern",
+          "auth.cloudLoad": "Cloud Laden",
+          "hub.title": "Diplomatie, PvP-Arena & Zuflucht",
+          "hub.tabPvp": "Live PvP-Arena",
+          "hub.tabStud": "Deckmarkt & Welpen",
+          "hub.tabLadder": "Saison-Rangliste",
+          "hub.tabScry": "Kristallsehen & Sammeln",
+          "pvp.pickSquad": "1. 1–4 Wölfe wählen",
+          "pvp.modeLabel": "2. Wettkampfmodus (3 Min.)",
+          "pvp.hostRace": "Wald-Jagdrennen (30 Fleisch / Bär)",
+          "pvp.hostSiege": "Totem-Belagerung (Herz / Turm)",
+          "pvp.openRooms": "Offene Mehrspieler-Räume",
+          "pvp.waitingMsg": "Raum offen! Teile die Einladung im Globalen Chat.",
+          "pvp.shareInvite": "Im Chat einladen",
+          "pvp.leave": "Verlassen",
+          "stud.postBtn": "Einstellen",
+          "stud.refresh": "Aktualisieren",
+          "stud.partnerLabel": "Dein Zuchtpartner:",
+          "ladder.title": "Saisonale Überlebens-Rangliste",
+          "ladder.publish": "Rudel synchronisieren",
+          "scry.title": "Kristallsehen — Nachkommen-Vorschau",
+          "scry.desc": "Sieh dir 3 mögliche Welpen vor der Paarung an.",
+          "scry.predict": "3 Welpen vorhersagen",
+          "gather.title": "Tägliches Reviersammeln",
+          "insp.familiar": "Gefährte",
+          "insp.bio": "Wolf-Biografie",
+          "insp.rarity": "Seltenheit"
         },
         pt: {
           "game.title": "AWOO: the wolf game",
@@ -4448,7 +5559,66 @@
           "lm.medical.base": "Cura & Ervas",
           "lm.medical.desc": "Feridos descansam aqui enquanto Cuidadores tratam feridas.",
           "ev.worldStart": "Evento Sazonal Iniciado: {title}! {desc}",
-          "ev.worldEnd": "Evento Sazonal Encerrado: {title} — {desc}"
+          "ev.worldEnd": "Evento Sazonal Encerrado: {title} — {desc}",
+          "zoom.title": "Zoom da Câmera",
+          "zoom.inTip": "Aproximar",
+          "zoom.outTip": "Afastar",
+          "zoom.menuTip": "Menu de Zoom e Movimento",
+          "zoom.unlockPan": "Vista Livre",
+          "zoom.following": "Seguindo {name}",
+          "zoom.dragHint": "Arraste o mapa para mover a câmera livremente.",
+          "zoom.scrollHint": "Roda do mouse dá zoom · Clique duplo reseta.",
+          "btn.arenaHub": "Arena e Hub",
+          "tip.arenaHub": "Arena PvP ao vivo, Mercado de Cruzamento, Ranking, Previsão e Coleta",
+          "btn.signIn": "Entrar",
+          "side.inspectorTab": "Inspetor",
+          "side.chatTab": "Chat Global",
+          "chat.postTrade": "+ Troca",
+          "chat.give": "Dou",
+          "chat.want": "Quero",
+          "chat.broadcastTrade": "Publicar oferta de troca",
+          "chat.send": "Enviar",
+          "auth.title": "Conta Alfa e Nuvem",
+          "auth.signInTab": "Entrar",
+          "auth.registerTab": "Criar Conta",
+          "auth.username": "Nome Alfa",
+          "auth.email": "E-mail",
+          "auth.password": "Senha (6+ caracteres)",
+          "auth.signInBtn": "Entrar",
+          "auth.resetPw": "Redefinir",
+          "auth.googleBtn": "Continuar com Google",
+          "auth.signOut": "Sair",
+          "auth.dynastyTitle": "Título da Dinastia",
+          "auth.saveTitle": "Salvar",
+          "auth.cloudTitle": "Backup na Nuvem Firebase",
+          "auth.cloudDesc": "Sincronize alcateia, estruturas, familiares e linhagem.",
+          "auth.cloudSave": "Salvar Nuvem",
+          "auth.cloudLoad": "Carregar Nuvem",
+          "hub.title": "Diplomacia, Arena PvP e Santuário",
+          "hub.tabPvp": "Arena PvP",
+          "hub.tabStud": "Mercado e Filhotes",
+          "hub.tabLadder": "Ranking Sazonal",
+          "hub.tabScry": "Previsão e Coleta",
+          "pvp.pickSquad": "1. Escolha 1–4 Lobos",
+          "pvp.modeLabel": "2. Modo Competitivo (3 min)",
+          "pvp.hostRace": "Corrida da Floresta (30 Carne / Urso)",
+          "pvp.hostSiege": "Cerco ao Totem (Coração / Torre)",
+          "pvp.openRooms": "Salas Multijogador Abertas",
+          "pvp.waitingMsg": "Sala aberta! Compartilhe o convite no Chat Global.",
+          "pvp.shareInvite": "Convidar no Chat Global",
+          "pvp.leave": "Sair da Partida",
+          "stud.postBtn": "Anunciar",
+          "stud.refresh": "Atualizar",
+          "stud.partnerLabel": "Seu parceiro para cruzar:",
+          "ladder.title": "Ranking de Sobrevivência Sazonal",
+          "ladder.publish": "Sincronizar Alcateia",
+          "scry.title": "Oficina de Previsão Genética",
+          "scry.desc": "Veja 3 filhotes possíveis antes de cruzar.",
+          "scry.predict": "Prever 3 Filhotes",
+          "gather.title": "Coleta Diária de Território",
+          "insp.familiar": "Familiar",
+          "insp.bio": "Biografia do Lobo",
+          "insp.rarity": "Raridade"
         },
         ja: {
           "game.title": "AWOO: the wolf game",
@@ -4800,7 +5970,66 @@
           "lm.medical.base": "治療と薬草",
           "lm.medical.desc": "負傷狼が休み、世話役が湿布や添え木で治療します。",
           "ev.worldStart": "季節ワールドイベント発生: {title}！ {desc}",
-          "ev.worldEnd": "季節ワールドイベント終了: {title} — {desc}"
+          "ev.worldEnd": "季節ワールドイベント終了: {title} — {desc}",
+          "zoom.title": "カメラズーム",
+          "zoom.inTip": "拡大",
+          "zoom.outTip": "縮小",
+          "zoom.menuTip": "ズーム・視点移動メニュー",
+          "zoom.unlockPan": "自由視点",
+          "zoom.following": "{name} を追尾中",
+          "zoom.dragHint": "マップをドラッグして自由に視点を移動できます。",
+          "zoom.scrollHint": "ホイールで拡大縮小 · ダブルクリックでリセット。",
+          "btn.arenaHub": "闘技場・交流",
+          "tip.arenaHub": "リアルタイムPvP・交配市場・ランキング・遺伝子予測・採集",
+          "btn.signIn": "ログイン",
+          "side.inspectorTab": "狼の詳細",
+          "side.chatTab": "全体チャット",
+          "chat.postTrade": "+ 交換提案",
+          "chat.give": "提供",
+          "chat.want": "希望",
+          "chat.broadcastTrade": "資源交換を投稿",
+          "chat.send": "送信",
+          "auth.title": "アルファアカウント・クラウド",
+          "auth.signInTab": "ログイン",
+          "auth.registerTab": "新規登録",
+          "auth.username": "ユーザー名",
+          "auth.email": "メールアドレス",
+          "auth.password": "パスワード（6文字以上）",
+          "auth.signInBtn": "ログイン",
+          "auth.resetPw": "再設定",
+          "auth.googleBtn": "Googleで続行",
+          "auth.signOut": "ログアウト",
+          "auth.dynastyTitle": "群れの称号",
+          "auth.saveTitle": "保存",
+          "auth.cloudTitle": "クラウドバックアップ",
+          "auth.cloudDesc": "群れ・建物・使い魔・家系図を保存します。",
+          "auth.cloudSave": "クラウド保存",
+          "auth.cloudLoad": "クラウド読込",
+          "hub.title": "外交・PvP闘技場・聖域",
+          "hub.tabPvp": "PvP闘技場",
+          "hub.tabStud": "交配市場・子狼交換",
+          "hub.tabLadder": "生存ランキング",
+          "hub.tabScry": "遺伝子予測・採集",
+          "pvp.pickSquad": "1. 出撃する狼を1〜4頭選択",
+          "pvp.modeLabel": "2. ルール選択（3分間）",
+          "pvp.hostRace": "森の狩猟レース（肉30 / 凶暴グマ）",
+          "pvp.hostSiege": "トーテム攻城戦（変異心臓 / 監視塔）",
+          "pvp.openRooms": "公開中の対戦ルーム",
+          "pvp.waitingMsg": "ルーム作成完了！全体チャットで挑戦者を呼びましょう。",
+          "pvp.shareInvite": "チャットに招待を送る",
+          "pvp.leave": "退出する",
+          "stud.postBtn": "市場に登録",
+          "stud.refresh": "更新",
+          "stud.partnerLabel": "交配パートナーの狼:",
+          "ladder.title": "季節別サバイバルランキング",
+          "ladder.publish": "群れを登録",
+          "scry.title": "遺伝子予測工房（スクライイング）",
+          "scry.desc": "交配前に3頭の子狼候補と変異を予測します。",
+          "scry.predict": "3頭を予測する",
+          "gather.title": "1日5回の領地探索",
+          "insp.familiar": "使い魔",
+          "insp.bio": "プロフィール",
+          "insp.rarity": "レア度"
         }
       };
 
@@ -5583,7 +6812,11 @@
           "Patrolling camp edge": "Patrullando el borde",
           "Exploring clearing": "Explorando el claro",
           "Playing near camp": "Jugando cerca del campamento",
-          "Wandering clearing": "Paseando por el claro"
+          "Wandering clearing": "Paseando por el claro",
+          "Pausing to think": "Reflexionando en calma",
+          "Sunbathing peacefully": "Tomando el sol",
+          "Stargazing under pines": "Observando las estrellas",
+          "Leading pack howl": "Aullando en coro"
         },
         fr: {
           "Resting in Den": "Repos dans la Tanière",
@@ -5614,7 +6847,11 @@
           "Patrolling camp edge": "Patrouille en bordure",
           "Exploring clearing": "Explore la clairière",
           "Playing near camp": "Joue près du camp",
-          "Wandering clearing": "Flâne dans la clairière"
+          "Wandering clearing": "Flâne dans la clairière",
+          "Pausing to think": "Réfléchit calmement",
+          "Sunbathing peacefully": "Prend le soleil",
+          "Stargazing under pines": "Contemple les étoiles",
+          "Leading pack howl": "Hurle en chœur"
         },
         de: {
           "Resting in Den": "Ruht im Bau",
@@ -5645,7 +6882,11 @@
           "Patrolling camp edge": "Patrouilliert am Rand",
           "Exploring clearing": "Erkundet Lichtung",
           "Playing near camp": "Spielt im Lager",
-          "Wandering clearing": "Streift über Lichtung"
+          "Wandering clearing": "Streift über Lichtung",
+          "Pausing to think": "Hält inne zum Denken",
+          "Sunbathing peacefully": "Sonnt sich friedlich",
+          "Stargazing under pines": "Betrachtet die Sterne",
+          "Leading pack howl": "Heult im Rudelchor"
         },
         pt: {
           "Resting in Den": "Descansando na Toca",
@@ -5676,7 +6917,11 @@
           "Patrolling camp edge": "Patrulhando a borda",
           "Exploring clearing": "Explorando a clareira",
           "Playing near camp": "Brincando perto do campo",
-          "Wandering clearing": "Vagando na clareira"
+          "Wandering clearing": "Vagando na clareira",
+          "Pausing to think": "Parando para refletir",
+          "Sunbathing peacefully": "Tomando sol em paz",
+          "Stargazing under pines": "Observando as estrelas",
+          "Leading pack howl": "Uivando em coro"
         },
         ja: {
           "Resting in Den": "巣穴で休息中",
@@ -5707,7 +6952,11 @@
           "Patrolling camp edge": "拠点の境界を巡回中",
           "Exploring clearing": "空き地を探索中",
           "Playing near camp": "拠点付近で遊んでいる",
-          "Wandering clearing": "空き地を歩いている"
+          "Wandering clearing": "空き地を歩いている",
+          "Pausing to think": "立ち止まって考えている",
+          "Sunbathing peacefully": "のんびり日向ぼっこ",
+          "Stargazing under pines": "星空を見上げている",
+          "Leading pack howl": "遠吠えの合唱中"
         }
       };
 
@@ -6246,6 +7495,29 @@
         "Nettle", "Gale", "Shale", "Marrow", "Spore", "Dusk"
       ];
 
+      const FAMILIAR_DEFS = {
+        "Hollow Raven": { name: "Hollow Raven", color: "#2d3847", accent: "#7aa6d8", perk: "+10% Knowledge & Scouting", shape: "bird" },
+        "Mossglow Toad": { name: "Mossglow Toad", color: "#48a978", accent: "#a3f5c9", perk: "+12% Herbal Recovery", shape: "toad" },
+        "Ember Moth": { name: "Ember Moth", color: "#e29b3b", accent: "#ffd27d", perk: "+Firepit Comfort & Warmth", shape: "moth" },
+        "Frost Fox Kit": { name: "Frost Fox Kit", color: "#a6d6f5", accent: "#eef6fc", perk: "-15% Winter Chill", shape: "fox" },
+        "Carapace Beetle": { name: "Carapace Beetle", color: "#5f6e80", accent: "#9ed6ff", perk: "+10% Trauma Guard", shape: "beetle" }
+      };
+      const FAMILIAR_KEYS = Object.keys(FAMILIAR_DEFS);
+
+      function computeWolfRarity(wolf) {
+        if (!wolf) return "Common";
+        let pts = (wolf.mutations?.length || 0) * 2;
+        if ((wolf.generation || 1) >= 3) pts += 2;
+        else if ((wolf.generation || 1) === 2) pts += 1;
+        if (wolf.familiar) pts += 1;
+        if (wolf.marking && wolf.marking !== "None") pts += 1;
+        if ((wolf.lineage || "").includes("Hybrid") || (wolf.lineage || "").includes("Market")) pts += 2;
+        if (pts >= 5) return "Mythic";
+        if (pts >= 3) return "Rare";
+        if (pts >= 1) return "Uncommon";
+        return "Common";
+      }
+
       /* =========================================================================
          2. GENETICS, SEASONS & MUTATIONS
          -------------------------------------------------------------------------
@@ -6278,6 +7550,10 @@
         state.weather = rollWeatherForSeason(season);
         const def = getWeatherDef();
         state.temperatureC = def.tempC + Math.round((Math.random() - 0.5) * 3);
+        if (prev === "Blizzard" && state.weather !== "Blizzard") {
+          state.blizzardsSurvived = (state.blizzardsSurvived || 0) + 1;
+          addEvent(`${state.packName} endured the Winter Blizzard! (Total Blizzards survived: ${state.blizzardsSurvived})`, "pack");
+        }
         if (state.weather !== prev) {
           const tag = def.sev === "danger" ? "trauma" : "pack";
           addEvent(`Weather shifted to ${state.weather} (${state.temperatureC}°C) — ${def.desc}.`, tag);
@@ -8178,14 +9454,42 @@
           }
         }
 
-        // 13. Sociability-driven Socializing
-        const socialThreshold = isPackBonded ? 78 : isLoner ? 34 : 62;
-        if (wolf.needs.social < socialThreshold) {
+        // 13. Sociability-driven Socializing & Grooming/Playful Sparring
+        const socialThreshold = isPackBonded ? 78 : isLoner ? 34 : 64;
+        if (wolf.needs.social < socialThreshold || (wolf.needs.energy > 45 && Math.random() < 0.22)) {
           const other = state.wolves.find((w) => w.alive && w.id !== wolf.id && w.id !== wolf.jealousTargetId);
           if (other) {
-            setWolfTask(wolf, "GO_SOCIAL", { wolfId: other.id, x: other.x, y: other.y }, `Socializing with ${other.name}`);
+            if (Math.random() < 0.52) {
+              const kind = isReckless && !wolf.isPup && !other.isPup && !isWolfInjured(other) ? "sparring" : "grooming";
+              setWolfTask(wolf, "GO_LEISURE_SOCIAL", { wolfId: other.id, x: other.x, y: other.y, kind }, kind === "sparring" ? `Playful sparring with ${other.name}` : `Grooming ${other.name}`);
+            } else {
+              setWolfTask(wolf, "GO_SOCIAL", { wolfId: other.id, x: other.x, y: other.y }, `Socializing with ${other.name}`);
+            }
             return;
           }
+        }
+
+        // 13b. Calm Pause-to-Think & Pack Leisure (Sunbathing, Stargazing, Howling)
+        if (!wolf.justPondered && wolf.needs.hunger > 38 && Math.random() < 0.34) {
+          wolf.justPondered = true;
+          wolf.ponderDuration = 2.8 + Math.random() * 2.2;
+          setWolfTask(wolf, "PONDER", { x: wolf.x, y: wolf.y }, "Pausing to think");
+          return;
+        }
+        wolf.justPondered = false;
+
+        if (wolf.needs.hunger > 45 && wolf.needs.energy > 35 && state.weather !== "Blizzard" && Math.random() < 0.36) {
+          const angL = Math.random() * Math.PI * 2;
+          const distL = 40 + Math.random() * 110;
+          const lx = Math.max(CLEARING_CENTER.x - 240, Math.min(CLEARING_CENTER.x + 240, CLEARING_CENTER.x + Math.cos(angL) * distL));
+          const ly = Math.max(CLEARING_CENTER.y - 140, Math.min(CLEARING_CENTER.y + 140, CLEARING_CENTER.y + Math.sin(angL) * distL));
+          if (isNightTime()) {
+            const act = Math.random() < 0.45 ? "LEISURE_HOWL" : "LEISURE_STARGAZE";
+            setWolfTask(wolf, act, { x: lx, y: ly }, act === "LEISURE_HOWL" ? "Leading pack howl" : "Stargazing under pines");
+          } else {
+            setWolfTask(wolf, "LEISURE_SUNBATHE", { x: lx, y: ly }, "Sunbathing peacefully");
+          }
+          return;
         }
 
         // 14. Default roam
@@ -8200,9 +9504,9 @@
       /* -------------------------------------------------------------------------
          Visiting Wolves, Prey Wildlife, Carcasses & Rival Raiders
          ------------------------------------------------------------------------- */
-      function spawnVisitingWolf() {
+      function spawnVisitingWolf(isManual = false) {
         const activeVisitors = state.wolves.filter((w) => w.alive && w.isVisitor).length;
-        if (activeVisitors >= 2) return null;
+        if (activeVisitors >= (isManual ? 2 : 1)) return null;
 
         // Check for a living cross-pack pup whose rival parent wants to visit/claim offspring
         const crossPup = state.wolves.find(
@@ -9464,7 +10768,7 @@
         if (!wolf.isVisitor && !wolf.isPup) {
           wolf.personalityEventCooldown -= dt;
           if (wolf.personalityEventCooldown <= 0) {
-            wolf.personalityEventCooldown = 26 + Math.random() * 18;
+            wolf.personalityEventCooldown = 40 + Math.random() * 24;
             triggerAutonomousPersonalityEvent(wolf);
             if (!wolf.alive) return;
           }
@@ -9473,8 +10777,8 @@
         wolf.mood = computeWolfMood(wolf);
         wolf.thoughtCooldown -= dt;
         if (wolf.thoughtCooldown <= 0) {
-          wolf.thoughtCooldown = 11 + Math.random() * 10;
-          addThought(wolf, generateContextualThought(wolf), Math.random() < 0.45);
+          wolf.thoughtCooldown = 18 + Math.random() * 14;
+          addThought(wolf, generateContextualThought(wolf), Math.random() < 0.42);
         }
         if (wolf.bubble) {
           wolf.bubble.timer -= dt;
@@ -9530,9 +10834,65 @@
             }
             break;
           }
+          case "PONDER": {
+            wolf.vx = 0;
+            wolf.vy = 0;
+            if (wolf.stateTimer >= (wolf.ponderDuration || 3.4)) {
+              assignAutonomousTask(wolf);
+            }
+            break;
+          }
+          case "LEISURE_SUNBATHE":
+          case "LEISURE_STARGAZE":
+          case "LEISURE_HOWL": {
+            const reached = moveToward(wolf, wolf.target.x, wolf.target.y, dt);
+            if (reached) {
+              wolf.vx = 0;
+              wolf.vy = 0;
+              wolf.needs.energy = Math.min(100, wolf.needs.energy + dt * 2.2);
+              wolf.needs.safety = Math.min(100, wolf.needs.safety + dt * 2.5);
+              if (wolf.state === "LEISURE_HOWL") {
+                wolf.needs.social = Math.min(100, wolf.needs.social + dt * 3.5);
+                if (!wolf.howledOnce) {
+                  wolf.howledOnce = true;
+                  playSound("howl");
+                  addThought(wolf, "Sending a slow evening howl across the pine ridge.", true);
+                }
+              }
+            }
+            if (wolf.stateTimer >= 8.5) {
+              wolf.howledOnce = false;
+              assignAutonomousTask(wolf);
+            }
+            break;
+          }
+          case "GO_LEISURE_SOCIAL": {
+            const pal = state.wolves.find((w) => w.id === wolf.target.wolfId && w.alive);
+            if (!pal) {
+              assignAutonomousTask(wolf);
+              break;
+            }
+            if (moveToward(wolf, pal.x + 18, pal.y + 4, dt)) {
+              const isSpar = wolf.target.kind === "sparring";
+              wolf.needs.social = Math.min(100, wolf.needs.social + 26);
+              pal.needs.social = Math.min(100, pal.needs.social + 22);
+              wolf.needs.safety = Math.min(100, wolf.needs.safety + 10);
+              adjustRelationship(wolf, pal, isSpar ? 7 : 11);
+              if (canCourt(wolf, pal)) adjustRomance(wolf, pal, isSpar ? 4 : 7);
+              if (wolf.familiar) wolf.familiarBond = (wolf.familiarBond || 0) + 1;
+              if (isSpar) {
+                addThought(wolf, `Shared a spirited sparring match with ${pal.name}!`, true);
+              } else {
+                addThought(wolf, `Paused to groom pine needles out of ${pal.name}'s coat.`, true);
+              }
+              spawnCourtshipParticles((wolf.x + pal.x) / 2, (wolf.y + pal.y) / 2, 3);
+              assignAutonomousTask(wolf);
+            }
+            break;
+          }
           case "ROAM": {
             const arrived = moveToward(wolf, wolf.target.x, wolf.target.y, dt);
-            if (arrived || wolf.stateTimer > 9) assignAutonomousTask(wolf);
+            if (arrived || wolf.stateTimer > 12.5) assignAutonomousTask(wolf);
             break;
           }
           case "FLEEING": {
@@ -10127,14 +11487,14 @@
           griefTimer: 0,
           isolatedSec: 0,
           crowdedSec: 0,
-          personalityEventCooldown: 18 + Math.random() * 20,
+          personalityEventCooldown: 26 + Math.random() * 20,
           inMedicalNest: false,
           state: "ROAM",
           stateLabel: "Exploring the clearing",
           target: { x: x + 20, y: y + 10 },
           stateTimer: 0,
           forced: false,
-          thoughtCooldown: 3 + Math.random() * 5,
+          thoughtCooldown: 6 + Math.random() * 6,
           thoughts: [
             { time: "D1 06:00", text: opts.initialThought || "The clearing wakes beneath cold pines." }
           ],
@@ -10147,7 +11507,10 @@
           visitorRole: opts.visitorRole || "",
           visitTimer: opts.visitTimer ?? 0,
           hasTraded: false,
-          departed: false
+          departed: false,
+          familiar: opts.familiar || "",
+          familiarBond: opts.familiarBond || 0,
+          bio: opts.bio || ""
         };
       }
 
@@ -10182,6 +11545,7 @@
 
       const state = {
         packName: "AWOO Pack",
+        hoardTitle: "Wandering Pack",
         hasStarted: false,
         speed: 0,
         day: 1,
@@ -10190,7 +11554,8 @@
         weather: "Mild Breeze",
         temperatureC: 14,
         weatherTimer: 90,
-        nextVisitorIn: 16,
+        blizzardsSurvived: 0,
+        nextVisitorIn: 180 + Math.random() * 140,
         nextRaidIn: 85,
         nextPreyIn: 14,
         nextWorldEventIn: 76,
@@ -10207,6 +11572,9 @@
         nextHuntPartyId: 1,
         soundEnabled: false,
         selectedWolfId: 1,
+        familiars: ["Hollow Raven"],
+        gatherTurnsLeft: 5,
+        gatherDate: new Date().toISOString().slice(0, 10),
         inventory: {
           berries: 6,
           meat: 0,
@@ -10276,7 +11644,8 @@
         state.weather = "Mild Breeze";
         state.temperatureC = 14;
         state.weatherTimer = 90;
-        state.nextVisitorIn = 16;
+        state.blizzardsSurvived = 0;
+        state.nextVisitorIn = 180 + Math.random() * 140;
         state.nextRaidIn = 95;
         state.nextPreyIn = 14;
         state.nextWorldEventIn = 72 + Math.random() * 28;
@@ -10292,6 +11661,8 @@
         state.nextPreyId = 1;
         state.nextCarcassId = 1;
         state.nextHuntPartyId = 1;
+        if (!Array.isArray(state.familiars) || state.familiars.length === 0) state.familiars = ["Hollow Raven"];
+        if (window.AWOO_ONLINE) window.AWOO_ONLINE.setLocalPackContext(state.packName);
         state.rivalPacks = createDefaultRivalPacksState();
         state.buildings = [];
         state.raiders = [];
@@ -10445,55 +11816,147 @@
       const canvas = document.getElementById("worldCanvas");
       const ctx = canvas.getContext("2d");
 
+      const CAMERA_MIN_ZOOM = 1;
+      const CAMERA_MAX_ZOOM = 2.8;
+
       const camera = {
         x: CLEARING_CENTER.x,
         y: CLEARING_CENTER.y,
+        targetX: CLEARING_CENTER.x,
+        targetY: CLEARING_CENTER.y,
         zoom: 1,
         targetZoom: 1,
         focusWolfId: null,
         pulseTimer: 0
       };
 
+      let lastZoomUiSig = "";
+
+      function clampCameraPoint(x, y, zoomLevel = camera.targetZoom) {
+        const baseScale = Math.min(canvas.width / WORLD_WIDTH, canvas.height / WORLD_HEIGHT);
+        const scale = Math.max(0.05, baseScale * Math.max(CAMERA_MIN_ZOOM, zoomLevel));
+        const viewW = canvas.width / scale;
+        const viewH = canvas.height / scale;
+
+        const cx = viewW >= WORLD_WIDTH
+          ? WORLD_WIDTH / 2
+          : Math.max(viewW / 2, Math.min(WORLD_WIDTH - viewW / 2, x));
+        const cy = viewH >= WORLD_HEIGHT
+          ? WORLD_HEIGHT / 2
+          : Math.max(viewH / 2, Math.min(WORLD_HEIGHT - viewH / 2, y));
+        return { x: cx, y: cy };
+      }
+
+      function syncCameraZoomUI() {
+        const pct = Math.round(camera.targetZoom * 100);
+        const fw = camera.focusWolfId !== null
+          ? state.wolves.find((m) => m.id === camera.focusWolfId && m.alive)
+          : null;
+        const sig = `${pct}|${fw ? fw.name : ""}|${buildCampMode ? 1 : 0}|${currentLang}`;
+        if (sig === lastZoomUiSig) return;
+        lastZoomUiSig = sig;
+
+        if (el?.zoomReadout) el.zoomReadout.textContent = `${pct}%`;
+        if (el?.zoomMenuPct) el.zoomMenuPct.textContent = `${pct}%`;
+        if (el?.zoomRangeSlider) el.zoomRangeSlider.value = String(Math.max(100, Math.min(280, pct)));
+
+        document.querySelectorAll("[data-zoom-preset]").forEach((btn) => {
+          const p = Number(btn.dataset.zoomPreset || 1);
+          btn.classList.toggle("active", Math.abs(camera.targetZoom - p) < 0.08);
+        });
+
+        if (el?.zoomFocusRow && el?.zoomFocusLabel) {
+          el.zoomFocusRow.classList.toggle("visible", !!fw);
+          if (fw) {
+            el.zoomFocusLabel.textContent = t("zoom.following", { name: fw.name });
+          }
+        }
+        canvas.classList.toggle("can-pan", !buildCampMode && camera.targetZoom > 1.02);
+      }
+
+      function setCameraZoom(nextZoom, anchorClient = null, immediate = false) {
+        const clampedZoom = Math.max(CAMERA_MIN_ZOOM, Math.min(CAMERA_MAX_ZOOM, nextZoom));
+        if (anchorClient && camera.focusWolfId === null) {
+          const rect = canvas.getBoundingClientRect();
+          if (rect.width > 0 && rect.height > 0) {
+            const worldBefore = screenToWorld(anchorClient.x, anchorClient.y);
+            const dpr = canvas.width / rect.width;
+            const cx = (anchorClient.x - rect.left) * dpr;
+            const cy = (anchorClient.y - rect.top) * dpr;
+            const baseScale = Math.min(canvas.width / WORLD_WIDTH, canvas.height / WORLD_HEIGHT);
+            const newScale = baseScale * clampedZoom;
+            const newTargetX = worldBefore.x - (cx - canvas.width / 2) / newScale;
+            const newTargetY = worldBefore.y - (cy - canvas.height / 2) / newScale;
+            const clampedPt = clampCameraPoint(newTargetX, newTargetY, clampedZoom);
+            camera.targetX = clampedPt.x;
+            camera.targetY = clampedPt.y;
+          }
+        } else if (camera.focusWolfId === null) {
+          const clampedPt = clampCameraPoint(camera.targetX, camera.targetY, clampedZoom);
+          camera.targetX = clampedPt.x;
+          camera.targetY = clampedPt.y;
+        }
+        camera.targetZoom = clampedZoom;
+        if (immediate) {
+          camera.zoom = clampedZoom;
+          camera.x = camera.targetX;
+          camera.y = camera.targetY;
+        }
+        syncCameraZoomUI();
+      }
+
       function focusCameraOnWolf(wolfId) {
         const w = state.wolves.find((m) => m.id === wolfId && m.alive);
         if (!w) return;
         camera.focusWolfId = wolfId;
-        camera.targetZoom = 1.68;
+        camera.targetX = w.x;
+        camera.targetY = w.y;
+        camera.targetZoom = Math.max(camera.targetZoom, 1.68);
         camera.pulseTimer = 2.6;
-        document.getElementById("btnResetCamera").classList.add("visible");
+        if (el?.btnResetCamera) el.btnResetCamera.classList.add("visible");
+        syncCameraZoomUI();
       }
 
       function resetCamera() {
         camera.focusWolfId = null;
         camera.targetZoom = 1;
+        camera.targetX = CLEARING_CENTER.x;
+        camera.targetY = CLEARING_CENTER.y;
         camera.pulseTimer = 0;
-        document.getElementById("btnResetCamera").classList.remove("visible");
+        if (el?.btnResetCamera) el.btnResetCamera.classList.remove("visible");
+        syncCameraZoomUI();
       }
 
       function updateCamera(rawDt) {
-        let targetX = CLEARING_CENTER.x;
-        let targetY = CLEARING_CENTER.y;
         if (camera.focusWolfId !== null) {
           const fw = state.wolves.find((m) => m.id === camera.focusWolfId && m.alive);
           if (fw) {
-            targetX = fw.x;
-            targetY = fw.y;
+            camera.targetX = fw.x;
+            camera.targetY = fw.y;
           } else {
             camera.focusWolfId = null;
             camera.targetZoom = 1;
+            camera.targetX = CLEARING_CENTER.x;
+            camera.targetY = CLEARING_CENTER.y;
           }
         }
-        const lerp = Math.min(1, rawDt * 6.5);
-        camera.x += (targetX - camera.x) * lerp;
-        camera.y += (targetY - camera.y) * lerp;
+        const clampedTarget = clampCameraPoint(camera.targetX, camera.targetY, camera.targetZoom);
+        camera.targetX = clampedTarget.x;
+        camera.targetY = clampedTarget.y;
+
+        const lerp = Math.min(1, rawDt * 7.2);
+        camera.x += (camera.targetX - camera.x) * lerp;
+        camera.y += (camera.targetY - camera.y) * lerp;
         camera.zoom += (camera.targetZoom - camera.zoom) * lerp;
         if (Math.abs(camera.zoom - 1) < 0.004 && camera.targetZoom === 1) camera.zoom = 1;
         if (camera.pulseTimer > 0) camera.pulseTimer = Math.max(0, camera.pulseTimer - rawDt);
 
-        const resetBtn = document.getElementById("btnResetCamera");
+        const isOffset = Math.hypot(camera.targetX - CLEARING_CENTER.x, camera.targetY - CLEARING_CENTER.y) > 10;
+        const resetBtn = el?.btnResetCamera || document.getElementById("btnResetCamera");
         if (resetBtn) {
-          resetBtn.classList.toggle("visible", camera.zoom > 1.03 || camera.focusWolfId !== null);
+          resetBtn.classList.toggle("visible", camera.zoom > 1.03 || camera.focusWolfId !== null || isOffset);
         }
+        syncCameraZoomUI();
       }
 
       function resizeCanvas() {
@@ -11575,18 +13038,39 @@
         const scale = wolf.isPup ? 0.7 : 1.0;
         const moving = Math.hypot(wolf.vx, wolf.vy) > 5;
         const limpOffset = wolf.statuses.limping && moving ? Math.abs(Math.sin(wolf.walkPhase * 0.5)) * 3.5 : 0;
+        const hasBioTail = wolf.mutations.includes("Bioluminescent Tail");
+        const hasTwinTails = wolf.mutations.includes("Twin Tails");
+        const hasChitin = wolf.mutations.includes("Chitin Armor");
+        const hasSpores = wolf.mutations.includes("Mossglow Bioluminescent Spores");
+        const hasIcePelt = wolf.mutations.includes("Frostbound Ice-Pelt");
+        const hasEchoEar = wolf.mutations.includes("Echo-Ear");
+        const hasVenom = wolf.mutations.includes("Venom Fang");
+        const hasRedfang = wolf.mutations.includes("Redfang Berserker Fangs");
+        const hasThirdEye = wolf.mutations.includes("Third Eye");
 
         ctx.save();
         ctx.translate(wolf.x, wolf.y - limpOffset);
 
-        // Bioluminescent Tail Aura (drawn beneath wolf)
-        if (wolf.mutations.includes("Bioluminescent Tail")) {
-          const bioGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, 46);
-          bioGrad.addColorStop(0, "rgba(87, 196, 201, 0.28)");
+        // Bioluminescent Tail & Mossglow Spores Auras (drawn beneath wolf)
+        if (hasBioTail) {
+          const bioPulse = 0.78 + 0.22 * Math.sin(nowSec * 3.2 + wolf.id);
+          const bioGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, 50 * scale);
+          bioGrad.addColorStop(0, `rgba(92, 240, 245, ${0.34 * bioPulse})`);
+          bioGrad.addColorStop(0.55, `rgba(62, 198, 214, ${0.14 * bioPulse})`);
           bioGrad.addColorStop(1, "rgba(87, 196, 201, 0)");
           ctx.fillStyle = bioGrad;
           ctx.beginPath();
-          ctx.arc(0, 0, 46, 0, Math.PI * 2);
+          ctx.arc(0, 0, 50 * scale, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        if (hasSpores) {
+          const sporePulse = 0.75 + 0.25 * Math.sin(nowSec * 2.4 + wolf.id * 1.7);
+          const sporeGrad = ctx.createRadialGradient(0, -2, 3, 0, -2, 38 * scale);
+          sporeGrad.addColorStop(0, `rgba(99, 224, 165, ${0.26 * sporePulse})`);
+          sporeGrad.addColorStop(1, "rgba(99, 224, 165, 0)");
+          ctx.fillStyle = sporeGrad;
+          ctx.beginPath();
+          ctx.arc(0, -2, 38 * scale, 0, Math.PI * 2);
           ctx.fill();
         }
 
@@ -11626,29 +13110,63 @@
             ? -0.35
             : Math.sin(nowSec * (wolf.mood === "Confident" || wolf.mood === "Inspired" ? 6 : 2.5) + wolf.id) * 0.3;
 
-        // 1. Tail(s)
-        const drawSingleTail = (angleOffset, yOff) => {
+        // 1. Tail(s) — Twin Tails fan apart distinctly; Bioluminescent Tail glows along spine + orb tip + drifting mote
+        const drawSingleTail = (angleOffset, yOff, phaseShift = 0, isTwinSecond = false) => {
           ctx.save();
           ctx.translate(-15, -2 + yOff);
-          ctx.rotate(tailWag + angleOffset);
+          ctx.rotate(tailWag + angleOffset + Math.sin(nowSec * 3.1 + phaseShift) * (isTwinSecond ? 0.14 : 0));
           ctx.fillStyle = wolf.coatPrimary;
           ctx.beginPath();
           ctx.moveTo(0, 0);
-          ctx.quadraticCurveTo(-12, -5, -18, 2);
-          ctx.quadraticCurveTo(-10, 6, 0, 4);
+          ctx.quadraticCurveTo(-12, -5.5, -19.5, 1.8);
+          ctx.quadraticCurveTo(-11, 6.4, 0, 4);
           ctx.fill();
-          if (wolf.mutations.includes("Bioluminescent Tail")) {
-            ctx.fillStyle = "#66f2f5";
+
+          if (isTwinSecond) {
+            ctx.fillStyle = wolf.coatSecondary;
             ctx.beginPath();
-            ctx.arc(-16, 1, 3.6, 0, Math.PI * 2);
+            ctx.arc(-16.5, 1.5, 2.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          if (hasBioTail) {
+            const glowPulse = 0.8 + 0.2 * Math.sin(nowSec * 4.2 + wolf.id + phaseShift);
+            // Glowing bioluminescent vein along tail
+            ctx.strokeStyle = `rgba(116, 249, 252, ${0.88 * glowPulse})`;
+            ctx.lineWidth = 2.0;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(-2, 1.2);
+            ctx.quadraticCurveTo(-10, -2.5, -17.5, 1.5);
+            ctx.stroke();
+
+            // Outer flared cyan orb + luminous core
+            ctx.fillStyle = `rgba(102, 242, 245, ${0.38 * glowPulse})`;
+            ctx.beginPath();
+            ctx.arc(-17.8, 1.5, 6.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = "#8ffbff";
+            ctx.beginPath();
+            ctx.arc(-17.8, 1.5, 3.4, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Tiny drifting bioluminescent mote near tail tip
+            const moteX = -21 + Math.cos(nowSec * 2.8 + wolf.id + phaseShift) * 2.5;
+            const moteY = -2 + Math.sin(nowSec * 3.6 + wolf.id + phaseShift) * 3.2;
+            ctx.fillStyle = `rgba(176, 255, 255, ${0.82 * glowPulse})`;
+            ctx.beginPath();
+            ctx.arc(moteX, moteY, 1.4, 0, Math.PI * 2);
             ctx.fill();
           }
           ctx.restore();
         };
 
-        drawSingleTail(0, 0);
-        if (wolf.mutations.includes("Twin Tails")) {
-          drawSingleTail(-0.42, -3);
+        if (hasTwinTails) {
+          drawSingleTail(-0.56, -4.2, 1.4, true);
+          drawSingleTail(0.16, 1.4, 0, false);
+        } else {
+          drawSingleTail(0, 0, 0, false);
         }
 
         // 2. Legs (4 animated legs; injured leg shows white bandage, fitted leg shows carved prosthetic!)
@@ -11731,16 +13249,57 @@
           }
         }
 
-        // Chitin Armor Mutation (segmented dark dorsal plates)
-        if (wolf.mutations.includes("Chitin Armor")) {
-          ctx.fillStyle = "#2b3744";
-          ctx.strokeStyle = "#7fa4bf";
-          ctx.lineWidth = 1;
-          for (let p = -10; p <= 4; p += 6) {
+        // Frostbound Ice-Pelt Mutation (crystalline frost mantle + jagged shoulder ice shards)
+        if (hasIcePelt) {
+          ctx.fillStyle = "rgba(176, 228, 255, 0.48)";
+          ctx.beginPath();
+          ctx.ellipse(2, -3.5, 12.5, 6.2, 0.08, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#bce9ff";
+          ctx.strokeStyle = "#5aa8db";
+          ctx.lineWidth = 0.9;
+          for (const [sx, sy, rot] of [[8, -7, 0.25], [3, -8.5, -0.08], [-3, -8, -0.32]]) {
+            ctx.save();
+            ctx.translate(sx, sy);
+            ctx.rotate(rot);
             ctx.beginPath();
-            ctx.ellipse(p, -6, 4.2, 3.2, -0.2, 0, Math.PI * 2);
+            ctx.moveTo(-2.4, 2.5);
+            ctx.lineTo(0, -5.2);
+            ctx.lineTo(2.4, 2.5);
+            ctx.closePath();
             ctx.fill();
             ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        // Chitin Armor Mutation (overlapping armored dorsal carapace plates + shoulder shield, rendered above gear)
+        if (hasChitin) {
+          for (const [px, py, rx, ry, rot] of [
+            [-10, -5.8, 4.4, 3.3, -0.35],
+            [-4, -6.8, 4.8, 3.6, -0.22],
+            [2.5, -6.6, 5.0, 3.8, -0.08],
+            [8.2, -3.2, 4.3, 4.5, 0.24]
+          ]) {
+            ctx.save();
+            ctx.translate(px, py);
+            ctx.rotate(rot);
+            ctx.fillStyle = "#22303e";
+            ctx.strokeStyle = "#8bc2e8";
+            ctx.lineWidth = 1.15;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            // Chitin ridge specular highlight
+            ctx.strokeStyle = "#bde4ff";
+            ctx.lineWidth = 0.9;
+            ctx.beginPath();
+            ctx.moveTo(-rx * 0.55, -ry * 0.35);
+            ctx.lineTo(rx * 0.45, -ry * 0.45);
+            ctx.stroke();
+            ctx.restore();
           }
         }
 
@@ -11794,20 +13353,32 @@
           ctx.fill();
         }
 
-        // 3b. Hybrid / Pack Mutations on Body
-        if (wolf.mutations.includes("Mossglow Bioluminescent Spores")) {
-          ctx.fillStyle = "#63d2a5";
-          for (const [mx, my] of [[-8, -7], [-2, -9], [4, -7]]) {
+        // Mossglow Bioluminescent Spores (luminous emerald bulbs & drifting spores along spine/shoulders)
+        if (hasSpores) {
+          const spGlow = 0.78 + 0.22 * Math.sin(nowSec * 3.1 + wolf.id);
+          for (const [mx, my, mr] of [[-9, -7.2, 2.2], [-3, -9.2, 2.5], [3.5, -8.0, 2.2], [8.5, -5.5, 1.9]]) {
+            ctx.fillStyle = `rgba(99, 232, 168, ${0.38 * spGlow})`;
             ctx.beginPath();
-            ctx.arc(mx, my, 1.8, 0, Math.PI * 2);
+            ctx.arc(mx, my, mr * 1.9, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#66eab0";
+            ctx.beginPath();
+            ctx.arc(mx, my, mr, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#d4ffec";
+            ctx.beginPath();
+            ctx.arc(mx, my, mr * 0.45, 0, Math.PI * 2);
             ctx.fill();
           }
-        }
-        if (wolf.mutations.includes("Frostbound Ice-Pelt")) {
-          ctx.fillStyle = "rgba(182, 228, 252, 0.72)";
-          ctx.beginPath();
-          ctx.ellipse(8, -2, 5.5, 6.5, 0.2, 0, Math.PI * 2);
-          ctx.fill();
+          // Floating ambient spores above back
+          for (let sIdx = 0; sIdx < 2; sIdx++) {
+            const floatX = -5 + sIdx * 9 + Math.sin(nowSec * 2.1 + wolf.id + sIdx * 2) * 2.2;
+            const floatY = -13.5 - sIdx * 1.5 + Math.cos(nowSec * 2.7 + wolf.id + sIdx) * 1.8;
+            ctx.fillStyle = `rgba(148, 255, 206, ${0.85 * spGlow})`;
+            ctx.beginPath();
+            ctx.arc(floatX, floatY, 1.35, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
 
         // 4. Head, Snout, Ears & Expressive Eyes
@@ -11815,21 +13386,36 @@
         ctx.translate(14, -5);
 
         const earDroop = wolf.mood === "Anxious" || wolf.mood === "Grieving" || wolf.mood === "Terrified" || wolf.mood === "Heartbroken" || wolf.state === "SLEEPING" || wolf.state === "FIREPIT_REST" ? 0.45 : 0;
-        const earScale = wolf.mutations.includes("Echo-Ear") ? 1.38 : 1.0;
+        const earScale = hasEchoEar ? 1.48 : 1.0;
+
+        // Echo-Ear Acoustic Ripples behind ears
+        if (hasEchoEar) {
+          const echoPhase = (nowSec * 1.35 + wolf.id * 0.37) % 1;
+          ctx.save();
+          ctx.strokeStyle = `rgba(167, 134, 245, ${(1 - echoPhase) * 0.65})`;
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.arc(-1, -11, 5 + echoPhase * 8, -2.55, -0.65);
+          ctx.stroke();
+          ctx.restore();
+        }
+
         ctx.fillStyle = wolf.coatPrimary;
         ctx.save();
         ctx.translate(-3, -6);
         ctx.rotate(-0.15 - earDroop);
         ctx.scale(earScale, earScale);
         ctx.beginPath();
-        ctx.moveTo(-3, 2);
-        ctx.lineTo(0, -8);
-        ctx.lineTo(4, 2);
+        ctx.moveTo(-3.2, 2);
+        ctx.lineTo(0, -8.5);
+        ctx.lineTo(4.2, 2);
         ctx.fill();
-        if (wolf.mutations.includes("Echo-Ear")) {
-          ctx.fillStyle = "#9e7ce8";
+        if (hasEchoEar) {
+          ctx.fillStyle = "#b596ff";
           ctx.beginPath();
-          ctx.arc(0.5, -2.5, 1.4, 0, Math.PI * 2);
+          ctx.moveTo(-1.2, 0.2);
+          ctx.lineTo(0.2, -5.8);
+          ctx.lineTo(2, 0.2);
           ctx.fill();
         }
         ctx.restore();
@@ -11840,10 +13426,18 @@
         ctx.scale(earScale, earScale);
         ctx.fillStyle = wolf.coatPrimary;
         ctx.beginPath();
-        ctx.moveTo(-3, 2);
-        ctx.lineTo(0, -8);
-        ctx.lineTo(4, 2);
+        ctx.moveTo(-3.2, 2);
+        ctx.lineTo(0, -8.5);
+        ctx.lineTo(4.2, 2);
         ctx.fill();
+        if (hasEchoEar) {
+          ctx.fillStyle = "#b596ff";
+          ctx.beginPath();
+          ctx.moveTo(-1.2, 0.2);
+          ctx.lineTo(0.2, -5.8);
+          ctx.lineTo(2, 0.2);
+          ctx.fill();
+        }
         ctx.restore();
 
         ctx.fillStyle = wolf.traumaFlash > 0.1 ? "#d9534f" : wolf.coatPrimary;
@@ -11872,20 +13466,50 @@
         ctx.arc(11.5, 0.5, 1.8, 0, Math.PI * 2);
         ctx.fill();
 
-        if (wolf.mutations.includes("Venom Fang")) {
-          ctx.fillStyle = "#5ee39a";
+        if (hasVenom) {
+          ctx.fillStyle = "#4bf296";
+          ctx.strokeStyle = "#195c38";
+          ctx.lineWidth = 0.6;
           ctx.beginPath();
-          ctx.moveTo(8, 3.2);
-          ctx.lineTo(9.4, 7);
-          ctx.lineTo(10.8, 3.2);
+          ctx.moveTo(7.4, 3.0);
+          ctx.lineTo(9.0, 8.2);
+          ctx.lineTo(10.6, 3.0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "#a6ffd0";
+          ctx.beginPath();
+          ctx.moveTo(9.6, 2.8);
+          ctx.lineTo(10.9, 6.8);
+          ctx.lineTo(12.0, 2.8);
+          ctx.closePath();
+          ctx.fill();
+
+          const dripY = 8.8 + ((nowSec * 1.8 + wolf.id) % 1) * 2.2;
+          ctx.fillStyle = "rgba(94, 245, 160, 0.85)";
+          ctx.beginPath();
+          ctx.arc(9.0, dripY, 1.05, 0, Math.PI * 2);
           ctx.fill();
         }
-        if (wolf.mutations.includes("Redfang Berserker Fangs")) {
-          ctx.fillStyle = "#f2948f";
+        if (hasRedfang) {
+          ctx.fillStyle = "#ff6e68";
+          ctx.strokeStyle = "#6e1b18";
+          ctx.lineWidth = 0.6;
           ctx.beginPath();
-          ctx.moveTo(6.5, 3);
-          ctx.lineTo(8, 7.2);
-          ctx.lineTo(9.5, 3);
+          ctx.moveTo(5.8, 2.8);
+          ctx.lineTo(7.6, 8.6);
+          ctx.lineTo(9.4, 2.8);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "#ffcbc8";
+          ctx.beginPath();
+          ctx.moveTo(8.5, 2.8);
+          ctx.lineTo(10.0, 7.2);
+          ctx.lineTo(11.4, 2.8);
+          ctx.closePath();
           ctx.fill();
         }
 
@@ -11908,14 +13532,24 @@
           ctx.fill();
         }
 
-        if (wolf.mutations.includes("Third Eye")) {
-          ctx.fillStyle = "#b388ff";
+        if (hasThirdEye) {
+          const eyeGlow = 0.72 + 0.28 * Math.sin(nowSec * 3.6 + wolf.id);
+          ctx.fillStyle = `rgba(179, 136, 255, ${0.38 * eyeGlow})`;
           ctx.beginPath();
-          ctx.arc(-0.5, -4.5, 2.2, 0, Math.PI * 2);
+          ctx.arc(-0.3, -4.8, 4.6, 0, Math.PI * 2);
           ctx.fill();
+
+          ctx.fillStyle = "#b388ff";
+          ctx.strokeStyle = "#4b2c82";
+          ctx.lineWidth = 0.7;
+          ctx.beginPath();
+          ctx.ellipse(-0.3, -4.8, 2.9, 2.1, -0.15, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
           ctx.fillStyle = "#fff59d";
           ctx.beginPath();
-          ctx.arc(-0.5, -4.5, 0.9, 0, Math.PI * 2);
+          ctx.ellipse(-0.2, -4.8, 0.85, 1.55, 0, 0, Math.PI * 2);
           ctx.fill();
         }
 
@@ -11947,6 +13581,60 @@
 
         ctx.restore(); // end head
         ctx.restore(); // end flip/scale
+
+        // Equipped Wolf Familiar Companion beside wolf
+        if (wolf.familiar && FAMILIAR_DEFS[wolf.familiar]) {
+          const fam = FAMILIAR_DEFS[wolf.familiar];
+          const fx = (flipX > 0 ? -24 : 24);
+          const fy = (fam.shape === "bird" || fam.shape === "moth")
+            ? -16 + Math.sin(nowSec * 3.8 + wolf.id) * 3.2
+            : 4 + Math.abs(Math.sin(nowSec * 4.5 + wolf.id)) * -1.8;
+          ctx.save();
+          ctx.translate(fx, fy);
+          ctx.fillStyle = fam.color;
+          ctx.strokeStyle = fam.accent;
+          ctx.lineWidth = 1.1;
+          if (fam.shape === "bird") {
+            const flap = Math.sin(nowSec * 9 + wolf.id) * 2.5;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 4.2, 2.8, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(-2, 0);
+            ctx.lineTo(-7, -3.5 + flap);
+            ctx.lineTo(-1, -1);
+            ctx.fill();
+            ctx.fillStyle = "#e29b3b";
+            ctx.beginPath();
+            ctx.moveTo(4, -0.5);
+            ctx.lineTo(6.8, 0.5);
+            ctx.lineTo(4, 1.3);
+            ctx.fill();
+          } else if (fam.shape === "moth") {
+            const wing = 3.5 + Math.abs(Math.sin(nowSec * 10 + wolf.id)) * 2.4;
+            ctx.fillStyle = "rgba(226, 155, 59, 0.35)";
+            ctx.beginPath();
+            ctx.arc(0, 0, 7, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = fam.color;
+            ctx.beginPath();
+            ctx.ellipse(-2.5, -1, wing, 2.6, -0.4, 0, Math.PI * 2);
+            ctx.ellipse(2.5, -1, wing, 2.6, 0.4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          } else {
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 4.6, 3.2, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = fam.accent;
+            ctx.beginPath();
+            ctx.arc(2.2, -1.2, 1.1, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
 
         // Nameplate & Injury / Pregnancy Indicator below wolf
         ctx.font = "600 11px sans-serif";
@@ -12549,6 +14237,16 @@
         btnCancelPackSetup: document.getElementById("btnCancelPackSetup"),
         btnLoadSavedFromSetup: document.getElementById("btnLoadSavedFromSetup"),
         btnResetCamera: document.getElementById("btnResetCamera"),
+        btnZoomOut: document.getElementById("btnZoomOut"),
+        btnZoomIn: document.getElementById("btnZoomIn"),
+        btnZoomMenu: document.getElementById("btnZoomMenu"),
+        zoomReadout: document.getElementById("zoomReadout"),
+        zoomMenuPopover: document.getElementById("zoomMenuPopover"),
+        zoomMenuPct: document.getElementById("zoomMenuPct"),
+        zoomRangeSlider: document.getElementById("zoomRangeSlider"),
+        zoomFocusRow: document.getElementById("zoomFocusRow"),
+        zoomFocusLabel: document.getElementById("zoomFocusLabel"),
+        btnUnlockPan: document.getElementById("btnUnlockPan"),
         packDirectoryModal: document.getElementById("packDirectoryModal"),
         packDirSummary: document.getElementById("packDirSummary"),
         dirDiplomacyStrip: document.getElementById("dirDiplomacyStrip"),
@@ -12662,8 +14360,10 @@
       function closeAllPopovers() {
         el.storeroomPopover.classList.remove("open");
         el.moreMenuPopover.classList.remove("open");
+        if (el.zoomMenuPopover) el.zoomMenuPopover.classList.remove("open");
         el.btnToggleStoreroom.setAttribute("aria-expanded", "false");
         el.btnToggleMore.setAttribute("aria-expanded", "false");
+        if (el.btnZoomMenu) el.btnZoomMenu.setAttribute("aria-expanded", "false");
       }
 
       el.btnToggleStoreroom.addEventListener("click", (e) => {
@@ -12684,6 +14384,52 @@
           el.moreMenuPopover.classList.add("open");
           el.btnToggleMore.setAttribute("aria-expanded", "true");
         }
+      });
+
+      el.btnZoomMenu.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const willOpen = !el.zoomMenuPopover.classList.contains("open");
+        closeAllPopovers();
+        if (willOpen) {
+          el.zoomMenuPopover.classList.add("open");
+          el.btnZoomMenu.setAttribute("aria-expanded", "true");
+          lastZoomUiSig = "";
+          syncCameraZoomUI();
+        }
+      });
+
+      el.zoomMenuPopover.addEventListener("click", (e) => e.stopPropagation());
+
+      el.btnZoomIn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setCameraZoom(camera.targetZoom + 0.25);
+        playSound("click");
+      });
+
+      el.btnZoomOut.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setCameraZoom(camera.targetZoom - 0.25);
+        playSound("click");
+      });
+
+      el.zoomMenuPopover.querySelectorAll("[data-zoom-preset]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const z = Number(btn.dataset.zoomPreset || 1);
+          setCameraZoom(z);
+          playSound("click");
+        });
+      });
+
+      el.zoomRangeSlider.addEventListener("input", () => {
+        const z = Number(el.zoomRangeSlider.value) / 100;
+        setCameraZoom(z, null, true);
+      });
+
+      el.btnUnlockPan.addEventListener("click", () => {
+        camera.focusWolfId = null;
+        lastZoomUiSig = "";
+        syncCameraZoomUI();
+        playSound("click");
       });
 
       el.storeroomPopover.addEventListener("click", (e) => e.stopPropagation());
@@ -12722,6 +14468,8 @@
         } else {
           buildHoverPos = null;
         }
+        lastZoomUiSig = "";
+        syncCameraZoomUI();
       }
 
       el.btnToggleBuildCamp.addEventListener("click", () => toggleBuildCampMode());
@@ -13225,15 +14973,55 @@
           </div>`;
         }).join("");
 
-        el.inspGeneticsList.innerHTML = `
-          <div class="detail-item"><span>${t("insp.roleTrait")} <strong>${tTrait(wolf.trait)}</strong></span></div>
-          <div class="axis-explain" style="margin-bottom:6px;">${tTraitDesc(wolf.trait)}</div>
-          ${mutHtml}
-          <div class="detail-item" style="margin-bottom:6px;"><span>${t("insp.equipped")}</span><span class="gear-name">${gearText}</span></div>
-          ${axesCompactHtml}
-          <div class="detail-item" style="margin-top:6px;"><span>${t("insp.bestFriend")}</span><span style="color:var(--accent-moss);">${bfText}</span></div>
-          <div class="detail-item"><span>${t("insp.rival")}</span><span style="color:var(--accent-crimson);">${rivText}</span></div>
-        `;
+        const famFocusActive = document.activeElement && (document.activeElement.id === "inspFamiliarSelect" || document.activeElement.id === "inspBioInput");
+        if (!famFocusActive) {
+          const rarity = computeWolfRarity(wolf);
+          const famOpts = [`<option value="">${t("insp.none")}</option>`].concat(
+            (state.familiars || ["Hollow Raven"]).map((fk) => {
+              const def = FAMILIAR_DEFS[fk];
+              return `<option value="${escapeHtml(fk)}"${wolf.familiar === fk ? " selected" : ""}>${escapeHtml(fk)} (${escapeHtml(def?.perk || "")})</option>`;
+            })
+          ).join("");
+          const bioSection = !wolf.isVisitor
+            ? `<div style="margin-top:6px;">
+                <div class="detail-item"><span>${t("insp.familiar")}</span><span class="panel-sub">${wolf.familiar ? `Bond Lv.${Math.floor((wolf.familiarBond || 0) / 3) + 1}` : ""}</span></div>
+                <select class="field-input" id="inspFamiliarSelect" style="padding:5px 7px;font-size:11.5px;margin-top:4px;">${famOpts}</select>
+              </div>
+              <div style="margin-top:6px;">
+                <div class="detail-item"><span>${t("insp.bio")}</span></div>
+                <textarea class="bio-textarea" id="inspBioInput" maxlength="180" placeholder="Record pack lore or personal story...">${escapeHtml(wolf.bio || "")}</textarea>
+              </div>`
+            : "";
+
+          el.inspGeneticsList.innerHTML = `
+            <div class="detail-item"><span>${t("insp.rarity")}</span><span class="rarity-badge rarity-${rarity}">${rarity} · Gen ${wolf.generation || 1}</span></div>
+            <div class="detail-item"><span>${t("insp.roleTrait")} <strong>${tTrait(wolf.trait)}</strong></span></div>
+            <div class="axis-explain" style="margin-bottom:6px;">${tTraitDesc(wolf.trait)}</div>
+            ${mutHtml}
+            <div class="detail-item" style="margin-bottom:6px;"><span>${t("insp.equipped")}</span><span class="gear-name">${gearText}</span></div>
+            ${bioSection}
+            ${axesCompactHtml}
+            <div class="detail-item" style="margin-top:6px;"><span>${t("insp.bestFriend")}</span><span style="color:var(--accent-moss);">${bfText}</span></div>
+            <div class="detail-item"><span>${t("insp.rival")}</span><span style="color:var(--accent-crimson);">${rivText}</span></div>
+          `;
+          const famSel = document.getElementById("inspFamiliarSelect");
+          if (famSel) {
+            famSel.addEventListener("change", (ev) => {
+              const cur = getSelectedWolf();
+              if (!cur) return;
+              cur.familiar = ev.target.value || "";
+              playSound("click");
+              renderInspector();
+            });
+          }
+          const bioEl = document.getElementById("inspBioInput");
+          if (bioEl) {
+            bioEl.addEventListener("input", (ev) => {
+              const cur = getSelectedWolf();
+              if (cur) cur.bio = String(ev.target.value || "").slice(0, 180);
+            });
+          }
+        }
 
         if (wolf.isVisitor) {
           el.packOrdersSection.style.display = "none";
@@ -13297,11 +15085,14 @@
 
       canvas.addEventListener("mousemove", (e) => {
         if (
+          isPanningCanvas ||
           el.packSetupModal.classList.contains("open") ||
           el.huntModal.classList.contains("open") ||
           el.packDirectoryModal.classList.contains("open") ||
           el.saveLoadModal.classList.contains("open") ||
-          el.helpModal.classList.contains("open")
+          el.helpModal.classList.contains("open") ||
+          document.getElementById("authModal")?.classList.contains("open") ||
+          document.getElementById("onlineHubModal")?.classList.contains("open")
         ) {
           hideCanvasTooltip();
           buildHoverPos = null;
@@ -13466,6 +15257,122 @@
         hideCanvasTooltip();
       });
 
+      let isPointerDown = false;
+      let isPanningCanvas = false;
+      let suppressNextCanvasClick = false;
+      let panButton = 0;
+      let panStartClient = { x: 0, y: 0 };
+      let panStartCam = { x: CLEARING_CENTER.x, y: CLEARING_CENTER.y };
+      let activeTouchId = null;
+
+      canvas.addEventListener("mousedown", (e) => {
+        if (e.button !== 0 && e.button !== 1) return;
+        if (e.button === 1) e.preventDefault();
+        isPointerDown = true;
+        isPanningCanvas = false;
+        panButton = e.button;
+        panStartClient = { x: e.clientX, y: e.clientY };
+        panStartCam = { x: camera.targetX, y: camera.targetY };
+      });
+
+      window.addEventListener("mousemove", (e) => {
+        if (!isPointerDown) return;
+        if (buildCampMode && panButton !== 1) return;
+        const dist = Math.hypot(e.clientX - panStartClient.x, e.clientY - panStartClient.y);
+        if (!isPanningCanvas && dist > 5) {
+          isPanningCanvas = true;
+          suppressNextCanvasClick = true;
+          camera.focusWolfId = null;
+          canvas.classList.add("is-panning");
+          hideCanvasTooltip();
+        }
+        if (isPanningCanvas) {
+          const rect = canvas.getBoundingClientRect();
+          const dpr = rect.width > 0 ? canvas.width / rect.width : 1;
+          const { scale } = getWorldTransform();
+          const dxWorld = ((e.clientX - panStartClient.x) * dpr) / scale;
+          const dyWorld = ((e.clientY - panStartClient.y) * dpr) / scale;
+          const clamped = clampCameraPoint(panStartCam.x - dxWorld, panStartCam.y - dyWorld, camera.zoom);
+          camera.targetX = clamped.x;
+          camera.targetY = clamped.y;
+          camera.x = clamped.x;
+          camera.y = clamped.y;
+          syncCameraZoomUI();
+        }
+      });
+
+      function endCanvasDrag() {
+        if (!isPointerDown) return;
+        isPointerDown = false;
+        const wasPanning = isPanningCanvas;
+        isPanningCanvas = false;
+        canvas.classList.remove("is-panning");
+        if (wasPanning) {
+          setTimeout(() => { suppressNextCanvasClick = false; }, 40);
+        }
+      }
+
+      window.addEventListener("mouseup", endCanvasDrag);
+      window.addEventListener("blur", endCanvasDrag);
+
+      canvas.addEventListener("wheel", (e) => {
+        if (
+          el.packSetupModal.classList.contains("open") ||
+          el.huntModal.classList.contains("open") ||
+          el.packDirectoryModal.classList.contains("open") ||
+          el.saveLoadModal.classList.contains("open") ||
+          el.helpModal.classList.contains("open") ||
+          document.getElementById("authModal")?.classList.contains("open") ||
+          document.getElementById("onlineHubModal")?.classList.contains("open")
+        ) return;
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.14 : 1 / 1.14;
+        setCameraZoom(camera.targetZoom * factor, { x: e.clientX, y: e.clientY });
+      }, { passive: false });
+
+      canvas.addEventListener("touchstart", (e) => {
+        if (e.touches.length !== 1 || buildCampMode) return;
+        const touch = e.touches[0];
+        activeTouchId = touch.identifier;
+        isPointerDown = true;
+        isPanningCanvas = false;
+        panButton = 0;
+        panStartClient = { x: touch.clientX, y: touch.clientY };
+        panStartCam = { x: camera.targetX, y: camera.targetY };
+      }, { passive: true });
+
+      canvas.addEventListener("touchmove", (e) => {
+        if (!isPointerDown || activeTouchId === null || buildCampMode) return;
+        const touch = Array.from(e.touches).find((tc) => tc.identifier === activeTouchId);
+        if (!touch) return;
+        const dist = Math.hypot(touch.clientX - panStartClient.x, touch.clientY - panStartClient.y);
+        if (!isPanningCanvas && dist > 6) {
+          isPanningCanvas = true;
+          suppressNextCanvasClick = true;
+          camera.focusWolfId = null;
+          hideCanvasTooltip();
+        }
+        if (isPanningCanvas) {
+          e.preventDefault();
+          const rect = canvas.getBoundingClientRect();
+          const dpr = rect.width > 0 ? canvas.width / rect.width : 1;
+          const { scale } = getWorldTransform();
+          const dxWorld = ((touch.clientX - panStartClient.x) * dpr) / scale;
+          const dyWorld = ((touch.clientY - panStartClient.y) * dpr) / scale;
+          const clamped = clampCameraPoint(panStartCam.x - dxWorld, panStartCam.y - dyWorld, camera.zoom);
+          camera.targetX = clamped.x;
+          camera.targetY = clamped.y;
+          camera.x = clamped.x;
+          camera.y = clamped.y;
+          syncCameraZoomUI();
+        }
+      }, { passive: false });
+
+      canvas.addEventListener("touchend", () => {
+        activeTouchId = null;
+        endCanvasDrag();
+      });
+
       canvas.addEventListener("mouseleave", () => {
         hideCanvasTooltip();
         buildHoverPos = null;
@@ -13480,6 +15387,10 @@
 
       // Click Wolf / Building Placement / Building Inspect on Canvas
       canvas.addEventListener("click", (e) => {
+        if (suppressNextCanvasClick) {
+          suppressNextCanvasClick = false;
+          return;
+        }
         const pos = screenToWorld(e.clientX, e.clientY);
 
         if (buildCampMode) {
@@ -13700,7 +15611,7 @@
       // Visiting Wolf Controls & Pack Interactions
       document.getElementById("btnCallVisitor").addEventListener("click", () => {
         closeAllPopovers();
-        const visitor = spawnVisitingWolf();
+        const visitor = spawnVisitingWolf(true);
         if (!visitor) {
           addEvent("The clearing already has maximum visitors (2) right now.", "pack");
           return;
@@ -14147,15 +16058,17 @@
       // Save/Load & JSON Serialization
       function serializeGameState() {
         return {
-          version: 4,
+          version: 5,
           savedAt: new Date().toISOString(),
           packName: state.packName,
+          hoardTitle: state.hoardTitle || "Wandering Pack",
           day: state.day,
           timeOfDaySec: state.timeOfDaySec,
           seasonIndex: state.seasonIndex,
           weather: state.weather,
           temperatureC: state.temperatureC,
           weatherTimer: state.weatherTimer,
+          blizzardsSurvived: state.blizzardsSurvived || 0,
           nextVisitorIn: state.nextVisitorIn,
           nextRaidIn: state.nextRaidIn,
           nextPreyIn: state.nextPreyIn,
@@ -14172,6 +16085,9 @@
           nextCarcassId: state.nextCarcassId,
           nextHuntPartyId: state.nextHuntPartyId,
           selectedWolfId: state.selectedWolfId,
+          familiars: [...(state.familiars || ["Hollow Raven"])],
+          gatherTurnsLeft: state.gatherTurnsLeft ?? 5,
+          gatherDate: state.gatherDate || new Date().toISOString().slice(0, 10),
           inventory: { ...state.inventory },
           rivalPacks: JSON.parse(JSON.stringify(state.rivalPacks || createDefaultRivalPacksState())),
           landmarks: {
@@ -14200,6 +16116,7 @@
         el.buildingInspectCard.classList.remove("visible");
 
         state.packName = data.packName || "AWOO Pack";
+        state.hoardTitle = data.hoardTitle || "Wandering Pack";
         state.hasStarted = true;
         state.day = Math.max(1, Number(data.day) || 1);
         state.timeOfDaySec = Number(data.timeOfDaySec) || 45;
@@ -14207,7 +16124,17 @@
         state.weather = WEATHER_DEFS[data.weather] ? data.weather : rollWeatherForSeason(getSeason());
         state.temperatureC = typeof data.temperatureC === "number" ? data.temperatureC : getWeatherDef().tempC;
         state.weatherTimer = Number(data.weatherTimer) || 60;
-        state.nextVisitorIn = Number(data.nextVisitorIn) || 25;
+        state.blizzardsSurvived = Number(data.blizzardsSurvived) || 0;
+        state.familiars = Array.isArray(data.familiars) && data.familiars.length ? [...data.familiars] : ["Hollow Raven"];
+        const todayStr = new Date().toISOString().slice(0, 10);
+        if (data.gatherDate === todayStr && typeof data.gatherTurnsLeft === "number") {
+          state.gatherTurnsLeft = Math.max(0, Math.min(5, data.gatherTurnsLeft));
+        } else {
+          state.gatherTurnsLeft = 5;
+        }
+        state.gatherDate = todayStr;
+        state.nextVisitorIn = Number(data.nextVisitorIn) || 180;
+        if (window.AWOO_ONLINE) window.AWOO_ONLINE.setLocalPackContext(state.packName);
         state.nextRaidIn = Number(data.nextRaidIn) || 65;
         state.nextPreyIn = typeof data.nextPreyIn === "number" ? data.nextPreyIn : 12;
         state.nextWorldEventIn = typeof data.nextWorldEventIn === "number" ? data.nextWorldEventIn : 85;
@@ -15023,6 +16950,14 @@
             toggleBuildCampMode(false);
             return;
           }
+          if (document.getElementById("onlineHubModal")?.classList.contains("open")) {
+            document.getElementById("onlineHubModal").classList.remove("open");
+            return;
+          }
+          if (document.getElementById("authModal")?.classList.contains("open")) {
+            document.getElementById("authModal").classList.remove("open");
+            return;
+          }
           if (el.helpModal.classList.contains("open")) {
             closeHelpModal();
             return;
@@ -15061,7 +16996,9 @@
           el.huntModal.classList.contains("open") ||
           el.packDirectoryModal.classList.contains("open") ||
           el.saveLoadModal.classList.contains("open") ||
-          el.helpModal.classList.contains("open")
+          el.helpModal.classList.contains("open") ||
+          document.getElementById("authModal")?.classList.contains("open") ||
+          document.getElementById("onlineHubModal")?.classList.contains("open")
         ) return;
         if (e.code === "Space") {
           e.preventDefault();
@@ -15274,8 +17211,8 @@
 
             state.nextVisitorIn -= stepDt;
             if (state.nextVisitorIn <= 0) {
-              state.nextVisitorIn = 55 + Math.random() * 35;
-              spawnVisitingWolf();
+              state.nextVisitorIn = 240 + Math.random() * 160;
+              spawnVisitingWolf(false);
             }
 
             state.nextRaidIn -= stepDt;
@@ -15346,8 +17283,1294 @@
       renderHUD();
       renderEventLog();
       renderInspector();
+
+      /* =========================================================================
+         14. ONLINE MULTIPLAYER, AUTH, GLOBAL CHAT, STUDDING, LADDER & SANCTUARY
+         ========================================================================= */
+      (function initAwooOnlineHub() {
+        const RESOURCE_LABELS = {
+          meat: "Raw Meat",
+          jerky: "Smoked Jerky",
+          berries: "Berries",
+          herbs: "Herbs",
+          sticks: "Sticks",
+          stones: "Stones",
+          bones: "Bones",
+          sharpFlint: "Sharp Flint",
+          rareHerbs: "Rare Herbs",
+          pelts: "Pelts"
+        };
+
+        const btnTabInspector = document.getElementById("btnSidebarTabInspector");
+        const btnTabChat = document.getElementById("btnSidebarTabChat");
+        const panelInspector = document.getElementById("sidebarPanelInspector");
+        const panelChat = document.getElementById("sidebarPanelChat");
+        const chatUnreadBadge = document.getElementById("chatUnreadBadge");
+        const wsStatusDot = document.getElementById("wsStatusDot");
+        const chatOnlineCount = document.getElementById("chatOnlineCount");
+        const btnToggleTradeDrawer = document.getElementById("btnToggleTradeDrawer");
+        const tradeComposerDrawer = document.getElementById("tradeComposerDrawer");
+        const tradeGiveRes = document.getElementById("tradeGiveRes");
+        const tradeGiveAmt = document.getElementById("tradeGiveAmt");
+        const tradeWantRes = document.getElementById("tradeWantRes");
+        const tradeWantAmt = document.getElementById("tradeWantAmt");
+        const btnPostTradeOffer = document.getElementById("btnPostTradeOffer");
+        const globalChatFeed = document.getElementById("globalChatFeed");
+        const globalChatInput = document.getElementById("globalChatInput");
+        const btnSendGlobalChat = document.getElementById("btnSendGlobalChat");
+
+        const btnOpenAuthModal = document.getElementById("btnOpenAuthModal");
+        const authModal = document.getElementById("authModal");
+        const btnCloseAuthModal = document.getElementById("btnCloseAuthModal");
+        const authStatusBanner = document.getElementById("authStatusBanner");
+        const authSignedOutView = document.getElementById("authSignedOutView");
+        const authSignedInView = document.getElementById("authSignedInView");
+        const btnAuthModeLogin = document.getElementById("btnAuthModeLogin");
+        const btnAuthModeRegister = document.getElementById("btnAuthModeRegister");
+        const authUsernameRow = document.getElementById("authUsernameRow");
+        const authUsernameInput = document.getElementById("authUsernameInput");
+        const authEmailInput = document.getElementById("authEmailInput");
+        const authPasswordInput = document.getElementById("authPasswordInput");
+        const btnAuthSubmit = document.getElementById("btnAuthSubmit");
+        const btnAuthResetPw = document.getElementById("btnAuthResetPw");
+        const btnAuthGoogle = document.getElementById("btnAuthGoogle");
+        const authProfileName = document.getElementById("authProfileName");
+        const authProfileEmail = document.getElementById("authProfileEmail");
+        const authProfileStats = document.getElementById("authProfileStats");
+        const btnAuthLogout = document.getElementById("btnAuthLogout");
+        const authHoardTitleInput = document.getElementById("authHoardTitleInput");
+        const btnSaveHoardTitle = document.getElementById("btnSaveHoardTitle");
+        const btnCloudSavePack = document.getElementById("btnCloudSavePack");
+        const btnCloudLoadPack = document.getElementById("btnCloudLoadPack");
+
+        const btnOpenOnlineHub = document.getElementById("btnOpenOnlineHub");
+        const onlineHubModal = document.getElementById("onlineHubModal");
+        const btnCloseOnlineHub = document.getElementById("btnCloseOnlineHub");
+        const hubUserBadge = document.getElementById("hubUserBadge");
+        const hubTabBtns = Array.from(document.querySelectorAll("[data-hub-tab]"));
+        const hubPanels = {
+          pvp: document.getElementById("hubPanelPvp"),
+          stud: document.getElementById("hubPanelStud"),
+          ladder: document.getElementById("hubPanelLadder"),
+          scry: document.getElementById("hubPanelScry")
+        };
+
+        const pvpLobbyView = document.getElementById("pvpLobbyView");
+        const pvpArenaView = document.getElementById("pvpArenaView");
+        const pvpWolfPickList = document.getElementById("pvpWolfPickList");
+        const btnCreateForestRace = document.getElementById("btnCreateForestRace");
+        const btnCreateTotemSiege = document.getElementById("btnCreateTotemSiege");
+        const pvpOnlineSummary = document.getElementById("pvpOnlineSummary");
+        const pvpOpenRoomsList = document.getElementById("pvpOpenRoomsList");
+        const pvpHostLabel = document.getElementById("pvpHostLabel");
+        const pvpHostScore = document.getElementById("pvpHostScore");
+        const pvpModeTitle = document.getElementById("pvpModeTitle");
+        const pvpTimerLabel = document.getElementById("pvpTimerLabel");
+        const pvpGuestLabel = document.getElementById("pvpGuestLabel");
+        const pvpGuestScore = document.getElementById("pvpGuestScore");
+        const pvpWaitingBanner = document.getElementById("pvpWaitingBanner");
+        const btnSharePvpInvite = document.getElementById("btnSharePvpInvite");
+        const pvpCanvas = document.getElementById("pvpCanvas");
+        const pvpCtx = pvpCanvas ? pvpCanvas.getContext("2d") : null;
+        const pvpWolfControlTabs = document.getElementById("pvpWolfControlTabs");
+        const pvpOrderButtons = document.getElementById("pvpOrderButtons");
+        const btnLeavePvpRoom = document.getElementById("btnLeavePvpRoom");
+        const pvpLiveFeed = document.getElementById("pvpLiveFeed");
+
+        const studPostWolfSelect = document.getElementById("studPostWolfSelect");
+        const studPostTypeSelect = document.getElementById("studPostTypeSelect");
+        const studPostFeeInput = document.getElementById("studPostFeeInput");
+        const btnPostStudListing = document.getElementById("btnPostStudListing");
+        const btnRefreshStudMarket = document.getElementById("btnRefreshStudMarket");
+        const studPartnerSelect = document.getElementById("studPartnerSelect");
+        const studMarketGrid = document.getElementById("studMarketGrid");
+
+        const ladderMySummary = document.getElementById("ladderMySummary");
+        const btnPublishLadder = document.getElementById("btnPublishLadder");
+        const btnRefreshLadder = document.getElementById("btnRefreshLadder");
+        const ladderTableBody = document.getElementById("ladderTableBody");
+
+        const scryParentASelect = document.getElementById("scryParentASelect");
+        const scryParentBSelect = document.getElementById("scryParentBSelect");
+        const btnRunScry = document.getElementById("btnRunScry");
+        const scryPreviewGrid = document.getElementById("scryPreviewGrid");
+        const gatherTurnsSummary = document.getElementById("gatherTurnsSummary");
+        const familiarCollectionSummary = document.getElementById("familiarCollectionSummary");
+        const gatherActionGrid = document.getElementById("gatherActionGrid");
+        const gatherResultBanner = document.getElementById("gatherResultBanner");
+
+        let sidebarMode = "inspector";
+        let activeHubTab = "pvp";
+        let authMode = "login";
+        let pvpSelectedIds = new Set();
+        let pvpControlWolfId = null;
+
+        function svc() {
+          return window.AWOO_ONLINE || null;
+        }
+
+        function setAuthBanner(text, kind) {
+          if (!authStatusBanner) return;
+          if (!text) {
+            authStatusBanner.className = "auth-banner";
+            authStatusBanner.textContent = "";
+            return;
+          }
+          authStatusBanner.className = `auth-banner visible ${kind === "ok" ? "ok" : "err"}`;
+          authStatusBanner.textContent = text;
+        }
+
+        function syncGatherDate() {
+          const today = new Date().toISOString().slice(0, 10);
+          if (state.gatherDate !== today) {
+            state.gatherDate = today;
+            state.gatherTurnsLeft = 5;
+          }
+          const online = svc();
+          if (online?.profile && online.profile.lastGatherDate === today && typeof online.profile.gatherTurnsLeft === "number") {
+            state.gatherTurnsLeft = Math.min(state.gatherTurnsLeft ?? 5, online.profile.gatherTurnsLeft);
+          }
+        }
+
+        function setSidebarMode(mode) {
+          sidebarMode = mode === "chat" ? "chat" : "inspector";
+          const isChat = sidebarMode === "chat";
+          if (btnTabInspector) btnTabInspector.classList.toggle("active", !isChat);
+          if (btnTabChat) btnTabChat.classList.toggle("active", isChat);
+          if (panelInspector) panelInspector.style.display = isChat ? "none" : "";
+          if (panelChat) panelChat.classList.toggle("active", isChat);
+          if (isChat && svc()) svc().clearUnreadChat();
+          renderOnlineUi();
+        }
+
+        if (btnTabInspector) btnTabInspector.addEventListener("click", () => setSidebarMode("inspector"));
+        if (btnTabChat) btnTabChat.addEventListener("click", () => setSidebarMode("chat"));
+
+        if (btnToggleTradeDrawer) {
+          btnToggleTradeDrawer.addEventListener("click", () => {
+            if (tradeComposerDrawer) tradeComposerDrawer.classList.toggle("open");
+          });
+        }
+
+        if (btnPostTradeOffer) {
+          btnPostTradeOffer.addEventListener("click", () => {
+            const online = svc();
+            if (!online || !online.wsConnected) {
+              addEvent("Global Chat is reconnecting — try posting trade again in a moment.", "pack");
+              return;
+            }
+            const giveRes = tradeGiveRes.value;
+            const wantRes = tradeWantRes.value;
+            const giveAmt = Math.max(1, Math.min(25, Math.round(Number(tradeGiveAmt.value) || 1)));
+            const wantAmt = Math.max(1, Math.min(25, Math.round(Number(tradeWantAmt.value) || 1)));
+            if (giveRes === wantRes) {
+              addEvent("Choose two different resources to trade.", "pack");
+              return;
+            }
+            if ((state.inventory[giveRes] || 0) < giveAmt) {
+              addEvent(`Not enough ${RESOURCE_LABELS[giveRes] || giveRes} to offer ${giveAmt}.`, "pack");
+              return;
+            }
+            online.createTradeOffer(giveRes, giveAmt, wantRes, wantAmt);
+            if (tradeComposerDrawer) tradeComposerDrawer.classList.remove("open");
+          });
+        }
+
+        function submitChatMessage() {
+          const online = svc();
+          if (!online || !globalChatInput) return;
+          const text = globalChatInput.value.trim();
+          if (!text) return;
+          if (online.sendChatMessage(text)) {
+            globalChatInput.value = "";
+          }
+        }
+
+        if (btnSendGlobalChat) btnSendGlobalChat.addEventListener("click", submitChatMessage);
+        if (globalChatInput) {
+          globalChatInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              submitChatMessage();
+            }
+          });
+        }
+
+        function renderGlobalChat() {
+          const online = svc();
+          if (!online || !globalChatFeed) return;
+          if (wsStatusDot) wsStatusDot.classList.toggle("online", !!online.wsConnected);
+          if (chatOnlineCount) {
+            const count = online.onlineUsers.length || (online.wsConnected ? 1 : 0);
+            chatOnlineCount.textContent = `${count} pack${count === 1 ? "" : "s"} online`;
+          }
+          if (chatUnreadBadge) {
+            const showUnread = sidebarMode !== "chat" && online.unreadChat > 0;
+            chatUnreadBadge.classList.toggle("visible", showUnread);
+            chatUnreadBadge.textContent = online.unreadChat > 99 ? "99+" : String(online.unreadChat || 0);
+          }
+
+          const myUid = online.getActiveUid();
+          const nearBottom = globalChatFeed.scrollHeight - globalChatFeed.scrollTop - globalChatFeed.clientHeight < 48;
+          if (!online.chatMessages.length) {
+            globalChatFeed.innerHTML = `<div class="panel-sub" style="text-align:center;padding:18px 8px;">No global messages yet. Say hello or post a trade offer!</div>`;
+            return;
+          }
+          globalChatFeed.innerHTML = online.chatMessages.map((m) => {
+            const ts = new Date(m.timestamp || Date.now()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+            const cls = `chat-msg-card ${m.kind || "chat"}`;
+            let actionHtml = "";
+            if (m.kind === "trade" && m.trade) {
+              const gLbl = RESOURCE_LABELS[m.trade.giveRes] || m.trade.giveRes;
+              const wLbl = RESOURCE_LABELS[m.trade.wantRes] || m.trade.wantRes;
+              if (m.trade.status === "open") {
+                if (m.uid === myUid) {
+                  actionHtml = `<div class="panel-sub" style="margin-top:4px;font-size:10.5px;">Your trade offer is live (${m.trade.giveAmt} ${escapeHtml(gLbl)} → ${m.trade.wantAmt} ${escapeHtml(wLbl)}).</div>`;
+                } else {
+                  actionHtml = `<button type="button" class="btn-moss chat-action-btn" data-accept-trade="${escapeHtml(m.trade.id)}" data-want-res="${escapeHtml(m.trade.wantRes)}" data-want-amt="${Number(m.trade.wantAmt)}">Accept Trade (Give ${Number(m.trade.wantAmt)} ${escapeHtml(wLbl)} → Get ${Number(m.trade.giveAmt)} ${escapeHtml(gLbl)})</button>`;
+                }
+              } else {
+                actionHtml = `<div class="panel-sub" style="margin-top:4px;font-size:10.5px;">Trade completed with ${escapeHtml(m.trade.acceptedByUsername || "a pack")}.</div>`;
+              }
+            } else if (m.kind === "pvp_invite" && m.roomInvite) {
+              if (m.uid !== myUid) {
+                actionHtml = `<button type="button" class="btn-danger chat-action-btn" data-join-pvp="${escapeHtml(m.roomInvite.roomId)}">Join ${escapeHtml(m.roomInvite.title)}</button>`;
+              } else {
+                actionHtml = `<div class="panel-sub" style="margin-top:4px;font-size:10.5px;">Your PvP invite is open in the Arena!</div>`;
+              }
+            }
+            return `<div class="${cls}">
+              <div class="chat-msg-head">
+                <span><span class="chat-msg-author">${escapeHtml(m.username)}</span> <span class="chat-msg-pack">(${escapeHtml(m.packName)})</span></span>
+                <span class="chat-msg-time">${escapeHtml(ts)}</span>
+              </div>
+              <div>${escapeHtml(m.text)}</div>
+              ${actionHtml}
+            </div>`;
+          }).join("");
+          if (nearBottom) {
+            globalChatFeed.scrollTop = globalChatFeed.scrollHeight;
+          }
+        }
+
+        if (globalChatFeed) {
+          globalChatFeed.addEventListener("click", (e) => {
+            const online = svc();
+            if (!online) return;
+            const tradeBtn = e.target.closest("[data-accept-trade]");
+            if (tradeBtn) {
+              const tradeId = tradeBtn.getAttribute("data-accept-trade");
+              const wantRes = tradeBtn.getAttribute("data-want-res");
+              const wantAmt = Number(tradeBtn.getAttribute("data-want-amt") || 0);
+              if ((state.inventory[wantRes] || 0) < wantAmt) {
+                addEvent(`Need ${wantAmt} ${RESOURCE_LABELS[wantRes] || wantRes} to accept that trade.`, "pack");
+                return;
+              }
+              online.acceptTradeOffer(tradeId);
+              return;
+            }
+            const pvpBtn = e.target.closest("[data-join-pvp]");
+            if (pvpBtn) {
+              const roomId = pvpBtn.getAttribute("data-join-pvp");
+              const squad = buildSelectedPvpSquad();
+              if (!squad.length) {
+                addEvent("Need at least 1 living adult wolf to enter the PvP Arena.", "pack");
+                return;
+              }
+              online.joinPvpRoom(roomId, squad);
+              openOnlineHub("pvp");
+            }
+          });
+        }
+
+        window.addEventListener("awoo-trade-execute", (ev) => {
+          const d = ev.detail || {};
+          const giveRes = d.giveRes;
+          const giveAmt = Number(d.giveAmt || 0);
+          const wantRes = d.wantRes;
+          const wantAmt = Number(d.wantAmt || 0);
+          if (d.role === "offerer") {
+            state.inventory[giveRes] = Math.max(0, (state.inventory[giveRes] || 0) - giveAmt);
+            if (wantRes === "berries" || wantRes === "meat") {
+              state.inventory[wantRes] = Math.min(getFoodCapacity(), (state.inventory[wantRes] || 0) + wantAmt);
+            } else {
+              state.inventory[wantRes] = (state.inventory[wantRes] || 0) + wantAmt;
+            }
+            addEvent(`Trade complete with ${d.partner || "ally"}: Sent ${giveAmt} ${RESOURCE_LABELS[giveRes] || giveRes}, received ${wantAmt} ${RESOURCE_LABELS[wantRes] || wantRes}.`, "craft");
+          } else if (d.role === "accepter") {
+            state.inventory[wantRes] = Math.max(0, (state.inventory[wantRes] || 0) - wantAmt);
+            if (giveRes === "berries" || giveRes === "meat") {
+              state.inventory[giveRes] = Math.min(getFoodCapacity(), (state.inventory[giveRes] || 0) + giveAmt);
+            } else {
+              state.inventory[giveRes] = (state.inventory[giveRes] || 0) + giveAmt;
+            }
+            addEvent(`Trade complete with ${d.partner || "ally"}: Sent ${wantAmt} ${RESOURCE_LABELS[wantRes] || wantRes}, received ${giveAmt} ${RESOURCE_LABELS[giveRes] || giveRes}.`, "craft");
+          }
+          playSound("craft");
+          renderHUD();
+          renderEventLog();
+        });
+
+        /* --- Auth & Cloud Sync --- */
+        function setAuthMode(mode) {
+          authMode = mode === "register" ? "register" : "login";
+          if (btnAuthModeLogin) btnAuthModeLogin.classList.toggle("active", authMode === "login");
+          if (btnAuthModeRegister) btnAuthModeRegister.classList.toggle("active", authMode === "register");
+          if (authUsernameRow) authUsernameRow.style.display = authMode === "register" ? "block" : "none";
+          if (btnAuthSubmit) btnAuthSubmit.textContent = authMode === "register" ? t("auth.registerTab") : t("auth.signInBtn");
+          setAuthBanner("", "");
+        }
+
+        function openAuthModal() {
+          setAuthBanner("", "");
+          renderAuthUi();
+          if (authModal) authModal.classList.add("open");
+        }
+        function closeAuthModal() {
+          if (authModal) authModal.classList.remove("open");
+        }
+
+        if (btnOpenAuthModal) btnOpenAuthModal.addEventListener("click", openAuthModal);
+        if (btnCloseAuthModal) btnCloseAuthModal.addEventListener("click", closeAuthModal);
+        if (authModal) authModal.addEventListener("click", (e) => { if (e.target === authModal) closeAuthModal(); });
+        if (btnAuthModeLogin) btnAuthModeLogin.addEventListener("click", () => setAuthMode("login"));
+        if (btnAuthModeRegister) btnAuthModeRegister.addEventListener("click", () => setAuthMode("register"));
+
+        if (btnAuthSubmit) {
+          btnAuthSubmit.addEventListener("click", async () => {
+            const online = svc();
+            if (!online) return;
+            setAuthBanner("", "");
+            btnAuthSubmit.disabled = true;
+            try {
+              if (authMode === "register") {
+                const res = await online.registerWithEmail(
+                  authUsernameInput.value,
+                  authEmailInput.value,
+                  authPasswordInput.value,
+                  state.packName
+                );
+                if (!res.ok) setAuthBanner(res.error || "Registration failed.", "err");
+                else setAuthBanner("Account created & signed in!", "ok");
+              } else {
+                const res = await online.loginWithEmail(authEmailInput.value, authPasswordInput.value);
+                if (!res.ok) setAuthBanner(res.error || "Sign in failed.", "err");
+                else setAuthBanner("Signed in!", "ok");
+              }
+            } finally {
+              btnAuthSubmit.disabled = false;
+            }
+          });
+        }
+
+        if (btnAuthResetPw) {
+          btnAuthResetPw.addEventListener("click", async () => {
+            const online = svc();
+            if (!online) return;
+            const res = await online.sendPasswordReset(authEmailInput.value);
+            if (!res.ok) setAuthBanner(res.error || "Could not send password reset email.", "err");
+            else setAuthBanner("Password reset email sent. Check your inbox.", "ok");
+          });
+        }
+
+        if (btnAuthGoogle) {
+          btnAuthGoogle.addEventListener("click", async () => {
+            const online = svc();
+            if (!online) return;
+            btnAuthGoogle.disabled = true;
+            try {
+              const res = await online.loginWithGoogle();
+              if (!res.ok) setAuthBanner(res.error || "Google Sign-In failed.", "err");
+              else setAuthBanner("Signed in with Google!", "ok");
+            } finally {
+              btnAuthGoogle.disabled = false;
+            }
+          });
+        }
+
+        if (btnAuthLogout) {
+          btnAuthLogout.addEventListener("click", async () => {
+            const online = svc();
+            if (!online) return;
+            await online.logout();
+            setAuthBanner("Signed out.", "ok");
+          });
+        }
+
+        if (btnSaveHoardTitle) {
+          btnSaveHoardTitle.addEventListener("click", async () => {
+            const online = svc();
+            const title = (authHoardTitleInput.value || "").trim().slice(0, 48) || "Wandering Pack";
+            state.hoardTitle = title;
+            if (online?.user) {
+              await online.updateProfileFields({ hoardTitle: title });
+              setAuthBanner(`Dynasty Title updated to "${title}".`, "ok");
+            }
+          });
+        }
+
+        if (btnCloudSavePack) {
+          btnCloudSavePack.addEventListener("click", async () => {
+            const online = svc();
+            if (!online) return;
+            btnCloudSavePack.disabled = true;
+            try {
+              const payload = JSON.stringify(serializeGameState());
+              const res = await online.savePackToCloud(state.packName, payload);
+              if (!res.ok) setAuthBanner(res.error || "Cloud save failed.", "err");
+              else setAuthBanner(`Saved "${state.packName}" (Day ${state.day}) to Firebase Cloud!`, "ok");
+            } catch (err) {
+              setAuthBanner(err?.message || "Cloud save failed.", "err");
+            } finally {
+              btnCloudSavePack.disabled = false;
+            }
+          });
+        }
+
+        if (btnCloudLoadPack) {
+          btnCloudLoadPack.addEventListener("click", async () => {
+            const online = svc();
+            if (!online) return;
+            btnCloudLoadPack.disabled = true;
+            try {
+              const res = await online.loadPackFromCloud();
+              if (!res.ok || !res.savePayload) {
+                setAuthBanner(res.error || "No cloud backup found.", "err");
+                return;
+              }
+              const parsed = JSON.parse(res.savePayload);
+              loadGameState(parsed);
+              closePackSetupModal();
+              if (state.speed === 0) setSpeed(1);
+              renderHUD();
+              renderEventLog();
+              renderInspector();
+              setAuthBanner(`Loaded "${res.packName || state.packName}" from Cloud!`, "ok");
+            } catch (err) {
+              setAuthBanner(err?.message || "Cloud load failed.", "err");
+            } finally {
+              btnCloudLoadPack.disabled = false;
+            }
+          });
+        }
+
+        function renderAuthUi() {
+          const online = svc();
+          const signedIn = !!(online && online.user && online.profile);
+          if (btnOpenAuthModal) {
+            btnOpenAuthModal.textContent = signedIn ? `@${online.profile.username}` : t("btn.signIn");
+          }
+          if (hubUserBadge) {
+            hubUserBadge.textContent = signedIn
+              ? `@${online.profile.username} · ${state.hoardTitle || online.profile.hoardTitle || "Wandering Pack"}`
+              : `Playing as Guest (${online ? online.getActiveUsername() : "Local"})`;
+          }
+          if (authSignedOutView) authSignedOutView.style.display = signedIn ? "none" : "block";
+          if (authSignedInView) authSignedInView.style.display = signedIn ? "flex" : "none";
+          if (signedIn) {
+            if (authProfileName) authProfileName.textContent = `@${online.profile.username}`;
+            if (authProfileEmail) authProfileEmail.textContent = online.user.email || "";
+            if (authProfileStats) {
+              authProfileStats.textContent = `PvP Wins: ${online.profile.wins || 0} · Best Knowledge: ${online.profile.bestKnowledge || 0} · Mutations: ${online.profile.mutationCount || 0}`;
+            }
+            if (authHoardTitleInput && document.activeElement !== authHoardTitleInput) {
+              authHoardTitleInput.value = state.hoardTitle || online.profile.hoardTitle || "Wandering Pack";
+            }
+          }
+        }
+
+        /* --- Online Hub Tabs --- */
+        function openOnlineHub(tabName) {
+          activeHubTab = tabName || activeHubTab || "pvp";
+          hubTabBtns.forEach((b) => b.classList.toggle("active", b.getAttribute("data-hub-tab") === activeHubTab));
+          Object.entries(hubPanels).forEach(([k, p]) => {
+            if (p) p.classList.toggle("active", k === activeHubTab);
+          });
+          if (onlineHubModal) onlineHubModal.classList.add("open");
+          const online = svc();
+          if (online?.user) {
+            if (activeHubTab === "stud") void online.fetchStudMarket();
+            if (activeHubTab === "ladder") void online.fetchLadder();
+          }
+          renderOnlineUi();
+        }
+        function closeOnlineHub() {
+          if (onlineHubModal) onlineHubModal.classList.remove("open");
+        }
+
+        if (btnOpenOnlineHub) btnOpenOnlineHub.addEventListener("click", () => openOnlineHub(activeHubTab));
+        if (btnCloseOnlineHub) btnCloseOnlineHub.addEventListener("click", closeOnlineHub);
+        if (onlineHubModal) onlineHubModal.addEventListener("click", (e) => { if (e.target === onlineHubModal) closeOnlineHub(); });
+        hubTabBtns.forEach((btn) => {
+          btn.addEventListener("click", () => openOnlineHub(btn.getAttribute("data-hub-tab")));
+        });
+
+        /* --- Live PvP Arena --- */
+        function getEligiblePvpWolves() {
+          return state.wolves.filter((w) => w.alive && !w.isPup && !w.isVisitor);
+        }
+
+        function buildSelectedPvpSquad() {
+          const eligible = getEligiblePvpWolves();
+          if (!eligible.length) return [];
+          let chosen = eligible.filter((w) => pvpSelectedIds.has(w.id));
+          if (!chosen.length) {
+            chosen = eligible.slice(0, 3);
+            chosen.forEach((w) => pvpSelectedIds.add(w.id));
+          }
+          return chosen.slice(0, 4).map((w) => {
+            const p = w.personality || getDefaultPersonality(w.trait);
+            return {
+              id: w.id,
+              name: w.name,
+              coatPrimary: w.coatPrimary,
+              coatSecondary: w.coatSecondary,
+              eyeColor: w.eyeColor,
+              mutations: [...(w.mutations || [])],
+              hasSpear: !!(w.gear && w.gear.spear),
+              hasArmor: !!(w.gear && w.gear.armor),
+              hasCloak: !!(w.gear && w.gear.cloak),
+              bravery: p.bravery ?? 55,
+              intellect: p.intellect ?? 55
+            };
+          });
+        }
+
+        function renderPvpUi() {
+          const online = svc();
+          if (!online) return;
+          const room = online.activePvpRoom;
+          if (pvpLobbyView) pvpLobbyView.style.display = room ? "none" : "grid";
+          if (pvpArenaView) pvpArenaView.style.display = room ? "flex" : "none";
+
+          if (!room) {
+            const eligible = getEligiblePvpWolves();
+            eligible.forEach((w) => {
+              if (pvpSelectedIds.size < 3 && !pvpSelectedIds.has(w.id)) pvpSelectedIds.add(w.id);
+            });
+            if (pvpWolfPickList) {
+              if (!eligible.length) {
+                pvpWolfPickList.innerHTML = `<div class="panel-sub">No living adult wolves available for PvP.</div>`;
+              } else {
+                pvpWolfPickList.innerHTML = eligible.map((w) => {
+                  const sel = pvpSelectedIds.has(w.id);
+                  const gear = [w.gear?.spear ? "Spear" : "", w.gear?.armor ? "Armor" : ""].filter(Boolean).join(", ") || "Unarmed";
+                  const mut = (w.mutations || []).join(", ") || "No mutations";
+                  return `<div class="pvp-wolf-pick ${sel ? "selected" : ""}" data-pvp-pick="${w.id}">
+                    <div>
+                      <strong>${escapeHtml(w.name)}</strong> <span class="panel-sub">(${escapeHtml(w.trait)})</span>
+                      <div class="panel-sub" style="font-size:10.5px;">${escapeHtml(gear)} · ${escapeHtml(mut)}</div>
+                    </div>
+                    <span style="font-size:11px;font-weight:700;color:${sel ? "var(--accent-amber)" : "var(--text-muted)"};">${sel ? "Selected" : "Pick"}</span>
+                  </div>`;
+                }).join("");
+              }
+            }
+            if (pvpOnlineSummary) {
+              pvpOnlineSummary.textContent = `${online.onlineUsers.length || 1} player${online.onlineUsers.length === 1 ? "" : "s"} connected`;
+            }
+            if (pvpOpenRoomsList) {
+              const myUid = online.getActiveUid();
+              if (!online.pvpRooms.length) {
+                pvpOpenRoomsList.innerHTML = `<div class="helper-note" style="margin-bottom:0;">No open rooms yet. Host a match on the left and click <strong>Share Invite in Global Chat</strong>!</div>`;
+              } else {
+                pvpOpenRoomsList.innerHTML = online.pvpRooms.map((r) => {
+                  const modeTxt = r.mode === "forest_race" ? "Outer Forest Race" : "Border Totem Siege";
+                  const canJoin = r.status === "waiting" && r.hostUsername !== online.getActiveUsername() && myUid;
+                  return `<div class="save-slot-box">
+                    <div>
+                      <div style="font-weight:700;font-size:12.5px;">${escapeHtml(modeTxt)} — ${escapeHtml(r.hostPackName)}</div>
+                      <div class="panel-sub">Host: ${escapeHtml(r.hostUsername)} · ${escapeHtml(r.status)}</div>
+                    </div>
+                    ${canJoin ? `<button type="button" class="btn-danger" data-join-room-id="${escapeHtml(r.id)}">Join Battle</button>` : `<span class="panel-sub">${r.status === "waiting" ? "Waiting..." : "In Progress"}</span>`}
+                  </div>`;
+                }).join("");
+              }
+            }
+            return;
+          }
+
+          // Active room HUD
+          const myUid = online.getActiveUid();
+          const mySide = room.hostUid === myUid ? "host" : room.guestUid === myUid ? "guest" : null;
+          if (pvpHostLabel) pvpHostLabel.textContent = `${room.hostPackName} (${room.hostUsername})`;
+          if (pvpHostScore) {
+            pvpHostScore.textContent = room.mode === "forest_race"
+              ? `${room.hostScore} / 30 Meat`
+              : `${room.hostScore} / 10 pts · Tower ${room.hostTowerHp} HP`;
+          }
+          if (pvpGuestLabel) {
+            pvpGuestLabel.textContent = room.guestUsername ? `${room.guestPackName} (${room.guestUsername})` : "Waiting for challenger...";
+          }
+          if (pvpGuestScore) {
+            pvpGuestScore.textContent = room.mode === "forest_race"
+              ? `${room.guestScore} / 30 Meat`
+              : `${room.guestScore} / 10 pts · Tower ${room.guestTowerHp} HP`;
+          }
+          if (pvpModeTitle) {
+            pvpModeTitle.textContent = room.status === "ended"
+              ? `Match Over — ${room.winReason}`
+              : room.mode === "forest_race"
+                ? "Outer Forest Race (30 Meat or Dire Bear)"
+                : "Border Totem Siege (10 Siege Pts or Tower)";
+          }
+          if (pvpTimerLabel) {
+            const m = Math.floor(room.timeRemaining / 60);
+            const s = Math.floor(room.timeRemaining % 60);
+            pvpTimerLabel.textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+          }
+          if (pvpWaitingBanner) pvpWaitingBanner.style.display = room.status === "waiting" ? "flex" : "none";
+          if (pvpLiveFeed) pvpLiveFeed.innerHTML = (room.feed || []).map((line) => `<div>• ${escapeHtml(line)}</div>`).join("");
+
+          const myWolves = room.wolves.filter((w) => w.side === mySide);
+          if (myWolves.length && !myWolves.some((w) => w.id === pvpControlWolfId)) {
+            pvpControlWolfId = myWolves[0].id;
+          }
+          if (pvpWolfControlTabs) {
+            pvpWolfControlTabs.innerHTML = myWolves.map((w) => {
+              const active = w.id === pvpControlWolfId;
+              const statusTxt = w.respawnTimer > 0 ? `KO ${Math.ceil(w.respawnTimer)}s` : `${Math.round(w.hp)}HP`;
+              return `<button type="button" class="pvp-wolf-btn ${active ? "active" : ""}" data-ctrl-wolf="${w.id}">${escapeHtml(w.name)} (${statusTxt})</button>`;
+            }).join("");
+          }
+          if (pvpOrderButtons) {
+            pvpOrderButtons.querySelectorAll("[data-pvp-order]").forEach((btn) => {
+              const ord = btn.getAttribute("data-pvp-order");
+              const show = room.mode === "forest_race"
+                ? (ord === "hunt" || ord === "steal" || ord === "defend")
+                : (ord === "capture" || ord === "attack_tower" || ord === "steal" || ord === "defend");
+              btn.style.display = show ? "inline-flex" : "none";
+            });
+          }
+        }
+
+        if (pvpWolfPickList) {
+          pvpWolfPickList.addEventListener("click", (e) => {
+            const card = e.target.closest("[data-pvp-pick]");
+            if (!card) return;
+            const id = Number(card.getAttribute("data-pvp-pick"));
+            if (pvpSelectedIds.has(id)) {
+              if (pvpSelectedIds.size > 1) pvpSelectedIds.delete(id);
+            } else if (pvpSelectedIds.size < 4) {
+              pvpSelectedIds.add(id);
+            }
+            renderPvpUi();
+          });
+        }
+
+        if (pvpOpenRoomsList) {
+          pvpOpenRoomsList.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-join-room-id]");
+            if (!btn) return;
+            const online = svc();
+            const squad = buildSelectedPvpSquad();
+            if (!online || !squad.length) return;
+            online.joinPvpRoom(btn.getAttribute("data-join-room-id"), squad);
+          });
+        }
+
+        if (btnCreateForestRace) {
+          btnCreateForestRace.addEventListener("click", () => {
+            const online = svc();
+            const squad = buildSelectedPvpSquad();
+            if (online && squad.length) online.createPvpRoom("forest_race", squad);
+          });
+        }
+        if (btnCreateTotemSiege) {
+          btnCreateTotemSiege.addEventListener("click", () => {
+            const online = svc();
+            const squad = buildSelectedPvpSquad();
+            if (online && squad.length) online.createPvpRoom("totem_siege", squad);
+          });
+        }
+        if (btnSharePvpInvite) {
+          btnSharePvpInvite.addEventListener("click", () => {
+            const online = svc();
+            if (online?.sharePvpRoom()) {
+              btnSharePvpInvite.textContent = "Invite Shared!";
+              setTimeout(() => { btnSharePvpInvite.textContent = t("pvp.shareInvite"); }, 2200);
+            }
+          });
+        }
+        if (btnLeavePvpRoom) {
+          btnLeavePvpRoom.addEventListener("click", () => svc()?.leavePvpRoom());
+        }
+        if (pvpWolfControlTabs) {
+          pvpWolfControlTabs.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-ctrl-wolf]");
+            if (!btn) return;
+            pvpControlWolfId = Number(btn.getAttribute("data-ctrl-wolf"));
+            renderPvpUi();
+          });
+        }
+        if (pvpOrderButtons) {
+          pvpOrderButtons.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-pvp-order]");
+            if (!btn || pvpControlWolfId === null) return;
+            svc()?.sendPvpOrder(pvpControlWolfId, btn.getAttribute("data-pvp-order"));
+          });
+        }
+        if (pvpCanvas) {
+          pvpCanvas.addEventListener("click", (e) => {
+            const online = svc();
+            if (!online?.activePvpRoom || pvpControlWolfId === null) return;
+            const rect = pvpCanvas.getBoundingClientRect();
+            const x = ((e.clientX - rect.left) / rect.width) * 1100;
+            const y = ((e.clientY - rect.top) / rect.height) * 700;
+            online.sendPvpOrder(pvpControlWolfId, "move", x, y);
+          });
+        }
+
+        function drawPvpCanvasLoop() {
+          requestAnimationFrame(drawPvpCanvasLoop);
+          const online = svc();
+          const room = online?.activePvpRoom;
+          if (!pvpCtx || !room || !onlineHubModal?.classList.contains("open") || activeHubTab !== "pvp") return;
+
+          const ctx = pvpCtx;
+          ctx.clearRect(0, 0, 1100, 700);
+          const bg = ctx.createLinearGradient(0, 0, 1100, 0);
+          bg.addColorStop(0, "#14261f");
+          bg.addColorStop(0.5, "#0f1c1c");
+          bg.addColorStop(1, "#261619");
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, 1100, 700);
+
+          // Center territory line & Outer Forest boundary
+          ctx.strokeStyle = "rgba(255,255,255,0.08)";
+          ctx.setLineDash([8, 8]);
+          ctx.beginPath();
+          ctx.moveTo(550, 20);
+          ctx.lineTo(550, 680);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Host Camp (Left) & Guest Camp (Right)
+          const drawCamp = (cx, cy, color, label, towerHp) => {
+            ctx.fillStyle = "rgba(0,0,0,0.35)";
+            ctx.beginPath();
+            ctx.arc(cx, cy, 56, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+            ctx.fillStyle = color;
+            ctx.font = "bold 12px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(label, cx, cy - 64);
+            if (room.mode === "totem_siege") {
+              ctx.fillStyle = "#485460";
+              ctx.fillRect(cx - 14, cy - 22, 28, 34);
+              ctx.fillStyle = "#111";
+              ctx.fillRect(cx - 28, cy + 20, 56, 7);
+              ctx.fillStyle = color;
+              ctx.fillRect(cx - 28, cy + 20, Math.max(0, (towerHp / 250) * 56), 7);
+            }
+          };
+          drawCamp(95, 350, "#48a978", room.hostPackName, room.hostTowerHp);
+          drawCamp(1005, 350, "#d9534f", room.guestPackName || "Challenger", room.guestTowerHp);
+
+          // Central Mutagenic Heart
+          if (room.heartSpawned && !room.heartHolderWolfId) {
+            ctx.save();
+            ctx.fillStyle = "#d47aff";
+            ctx.shadowColor = "#d47aff";
+            ctx.shadowBlur = 16;
+            ctx.beginPath();
+            ctx.arc(room.heartPos.x, room.heartPos.y, 13, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#f4e1ff";
+            ctx.font = "bold 11px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("Mutagenic Heart", room.heartPos.x, room.heartPos.y - 18);
+            ctx.restore();
+          }
+
+          // Carcasses
+          for (const c of room.carcasses || []) {
+            ctx.fillStyle = "#9b5046";
+            ctx.beginPath();
+            ctx.ellipse(c.x, c.y, 14, 9, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#f6d8ae";
+            ctx.font = "10px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(`${c.meatLeft} Meat`, c.x, c.y - 12);
+          }
+
+          // Prey
+          for (const pr of room.prey || []) {
+            if (!pr.alive) continue;
+            const r = pr.kind === "dire_bear" ? 22 : pr.kind === "boar" ? 15 : pr.kind === "deer" ? 13 : 9;
+            ctx.fillStyle = pr.kind === "dire_bear" ? "#7a3b4e" : pr.kind === "boar" ? "#6d4e3d" : pr.kind === "deer" ? "#b68857" : "#d9d2c5";
+            ctx.beginPath();
+            ctx.arc(pr.x, pr.y, r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#111";
+            ctx.fillRect(pr.x - 18, pr.y - r - 10, 36, 5);
+            ctx.fillStyle = pr.kind === "dire_bear" ? "#d47aff" : "#e29b3b";
+            ctx.fillRect(pr.x - 18, pr.y - r - 10, Math.max(0, (pr.hp / pr.maxHp) * 36), 5);
+            ctx.fillStyle = "#f1f5f9";
+            ctx.font = "bold 11px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(pr.name, pr.x, pr.y - r - 14);
+          }
+
+          // Wolves
+          const myUid = online.getActiveUid();
+          const mySide = room.hostUid === myUid ? "host" : "guest";
+          for (const w of room.wolves || []) {
+            ctx.save();
+            if (w.respawnTimer > 0) ctx.globalAlpha = 0.35;
+            if (w.side === mySide && w.id === pvpControlWolfId) {
+              ctx.strokeStyle = "#f5d76e";
+              ctx.lineWidth = 2.5;
+              ctx.beginPath();
+              ctx.arc(w.x, w.y, 20, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+            if ((w.mutations || []).includes("Bioluminescent Tail")) {
+              ctx.shadowColor = "#66f2f5";
+              ctx.shadowBlur = 12;
+            }
+            ctx.fillStyle = w.coatPrimary || "#5c6672";
+            ctx.beginPath();
+            ctx.arc(w.x, w.y, 13, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = w.side === "host" ? "#48a978" : "#d9534f";
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.fillStyle = "#111";
+            ctx.fillRect(w.x - 16, w.y - 23, 32, 4);
+            ctx.fillStyle = w.side === "host" ? "#48a978" : "#d9534f";
+            ctx.fillRect(w.x - 16, w.y - 23, Math.max(0, (w.hp / w.maxHp) * 32), 4);
+            ctx.fillStyle = "#f8fafc";
+            ctx.font = "bold 11px sans-serif";
+            ctx.textAlign = "center";
+            const lootTag = w.carryingHeart ? " ♥" : w.carryingMeat > 0 ? ` [${w.carryingMeat}M]` : w.carryingJerky > 0 ? ` [${w.carryingJerky}J]` : "";
+            ctx.fillText(`${w.name}${lootTag}`, w.x, w.y - 27);
+          }
+        }
+        requestAnimationFrame(drawPvpCanvasLoop);
+
+        window.addEventListener("awoo-pvp-end", (ev) => {
+          const { room, won } = ev.detail || {};
+          if (!room) return;
+          if (won) {
+            state.inventory.meat = Math.min(getFoodCapacity(), (state.inventory.meat || 0) + 10);
+            state.inventory.jerky = (state.inventory.jerky || 0) + 4;
+            state.inventory.bones = (state.inventory.bones || 0) + 2;
+            state.inventory.knowledge = (state.inventory.knowledge || 0) + 18;
+            const locked = FAMILIAR_KEYS.filter((k) => !(state.familiars || []).includes(k));
+            let famNote = "";
+            if (locked.length && Math.random() < 0.5) {
+              const found = locked[Math.floor(Math.random() * locked.length)];
+              state.familiars = [...(state.familiars || []), found];
+              famNote = ` Unlocked Familiar: ${found}!`;
+            }
+            addEvent(`PvP Victory! Looted +10 Meat, +4 Smoked Jerky, +2 Bones, +18 Knowledge.${famNote}`, "pack");
+            playSound("howl");
+          } else {
+            state.inventory.meat = Math.min(getFoodCapacity(), (state.inventory.meat || 0) + 2);
+            state.inventory.knowledge = (state.inventory.knowledge || 0) + 6;
+            addEvent(`PvP Match finished (${room.winReason}). Earned +2 Meat & +6 Knowledge for your wolves.`, "pack");
+          }
+          renderHUD();
+          renderEventLog();
+          renderOnlineUi();
+        });
+
+        /* --- Studding Market & Cross-Pack Pup Draft --- */
+        function populatePackWolfSelect(selectEl) {
+          if (!selectEl) return;
+          const prev = selectEl.value;
+          const adults = state.wolves.filter((w) => w.alive && !w.isPup && !w.isVisitor);
+          selectEl.innerHTML = adults.map((w) =>
+            `<option value="${w.id}">${escapeHtml(w.name)} (${escapeHtml(computeWolfRarity(w))})</option>`
+          ).join("");
+          if (prev && adults.some((w) => String(w.id) === prev)) selectEl.value = prev;
+        }
+
+        function renderStudUi() {
+          const online = svc();
+          populatePackWolfSelect(studPostWolfSelect);
+          populatePackWolfSelect(studPartnerSelect);
+          if (!studMarketGrid || !online) return;
+          if (!online.user) {
+            studMarketGrid.innerHTML = `<div class="helper-note" style="grid-column:1/-1;margin-bottom:0;">Sign in (top-right <strong>Sign In</strong> button) to post Studs, Pup Drafts, or adopt cross-pack hybrid pups.</div>`;
+            return;
+          }
+          if (!online.studListings.length) {
+            studMarketGrid.innerHTML = `<div class="helper-note" style="grid-column:1/-1;margin-bottom:0;">No open Stud or Pup Draft listings yet. List one of your pack wolves above!</div>`;
+            return;
+          }
+          const myUid = online.getActiveUid();
+          studMarketGrid.innerHTML = online.studListings.map((l) => {
+            const mutTxt = l.mutations?.length ? l.mutations.join(", ") : "Clean Bloodline";
+            const mine = l.ownerUid === myUid;
+            const actionBtn = mine
+              ? `<button type="button" class="btn-danger" data-del-stud="${escapeHtml(l.id)}">Remove Listing</button>`
+              : `<button type="button" class="btn-moss" data-claim-stud="${escapeHtml(l.id)}">${l.listingType === "pup_exchange" ? "Adopt Draft Pup" : "Breed Hybrid Pup"}</button>`;
+            return `<div class="stud-card">
+              <div style="display:flex;align-items:center;gap:10px;">
+                ${buildMiniWolfSvg({ coatPrimary: l.coatPrimary, coatSecondary: l.coatSecondary, marking: l.marking, eyeColor: l.eyeColor, mutation: l.mutations?.[0] })}
+                <div style="min-width:0;flex:1;">
+                  <div style="display:flex;justify-content:space-between;gap:6px;align-items:center;">
+                    <strong>${escapeHtml(l.wolfName)}</strong>
+                    <span class="rarity-badge rarity-${escapeHtml(l.rarityTier || "Common")}">${escapeHtml(l.rarityTier || "Common")}</span>
+                  </div>
+                  <div class="panel-sub">${escapeHtml(l.packName)} · @${escapeHtml(l.ownerUsername)}</div>
+                </div>
+              </div>
+              <div class="panel-sub"><strong>Mutations:</strong> ${escapeHtml(mutTxt)}</div>
+              <div class="panel-sub"><strong>${l.listingType === "pup_exchange" ? "Pup Draft" : "Stud Fee"}:</strong> ${escapeHtml(l.feeNote)}</div>
+              ${actionBtn}
+            </div>`;
+          }).join("");
+        }
+
+        if (btnRefreshStudMarket) btnRefreshStudMarket.addEventListener("click", () => void svc()?.fetchStudMarket());
+        if (btnPostStudListing) {
+          btnPostStudListing.addEventListener("click", async () => {
+            const online = svc();
+            if (!online) return;
+            const wolf = state.wolves.find((w) => String(w.id) === studPostWolfSelect?.value && w.alive);
+            if (!wolf) {
+              addEvent("Select one of your adult pack wolves to list.", "pack");
+              return;
+            }
+            const res = await online.postStudListing({
+              wolfName: wolf.name,
+              generation: wolf.generation || 1,
+              coatPrimary: wolf.coatPrimary,
+              coatSecondary: wolf.coatSecondary,
+              marking: wolf.marking || "None",
+              eyeColor: wolf.eyeColor,
+              rarityTier: computeWolfRarity(wolf),
+              mutations: [...(wolf.mutations || [])],
+              familiar: wolf.familiar || "",
+              listingType: studPostTypeSelect?.value === "pup_exchange" ? "pup_exchange" : "stud",
+              feeNote: studPostFeeInput?.value || "Cross-Pack Hybrid Gift"
+            });
+            if (!res.ok) {
+              addEvent(res.error || "Sign in required to list on the Studding Market.", "pack");
+              openAuthModal();
+            } else {
+              addEvent(`Listed ${wolf.name} on the Cross-Pack Studding Market.`, "pack");
+              playSound("craft");
+            }
+          });
+        }
+
+        if (studMarketGrid) {
+          studMarketGrid.addEventListener("click", async (e) => {
+            const online = svc();
+            if (!online) return;
+            const delBtn = e.target.closest("[data-del-stud]");
+            if (delBtn) {
+              await online.deleteStudListing(delBtn.getAttribute("data-del-stud"));
+              return;
+            }
+            const claimBtn = e.target.closest("[data-claim-stud]");
+            if (claimBtn) {
+              const id = claimBtn.getAttribute("data-claim-stud");
+              const listing = online.studListings.find((x) => x.id === id);
+              if (!listing) return;
+              const packCount = state.wolves.filter((w) => w.alive && !w.isVisitor).length;
+              if (packCount >= MAX_PACK_WOLVES) {
+                addEvent(`Pack is at maximum capacity (${MAX_PACK_WOLVES} wolves).`, "pack");
+                return;
+              }
+              const partnerA = state.wolves.find((w) => String(w.id) === studPartnerSelect?.value && w.alive)
+                || state.wolves.find((w) => w.alive && !w.isPup && !w.isVisitor);
+              if (!partnerA) return;
+              const res = await online.claimStudListing(id);
+              if (!res.ok) {
+                addEvent(res.error || "Could not claim listing.", "pack");
+                return;
+              }
+              const partnerB = {
+                coatPrimary: listing.coatPrimary,
+                coatSecondary: listing.coatSecondary,
+                eyeColor: listing.eyeColor,
+                marking: listing.marking || "None",
+                trait: "Scout",
+                mutations: [...(listing.mutations || [])],
+                scars: []
+              };
+              const g = rollPupGenetics(partnerA, partnerB);
+              if (listing.mutations?.length && !g.mutations.includes(listing.mutations[0])) {
+                g.mutations.unshift(listing.mutations[0]);
+              }
+              const usedNames = new Set(state.wolves.map((w) => w.name));
+              const pupName = PUP_NAME_POOL.find((n) => !usedNames.has(n)) || `Hybrid_${Math.floor(Math.random() * 90 + 10)}`;
+              const gen = Math.max(partnerA.generation || 1, listing.generation || 1) + 1;
+              const pup = createWolf({
+                name: pupName,
+                isPup: true,
+                dayBorn: state.day,
+                generation: gen,
+                parentIds: [partnerA.id],
+                trait: g.trait,
+                personality: g.personality,
+                coatPrimary: g.coatPrimary,
+                coatSecondary: g.coatSecondary,
+                eyeColor: g.eyeColor,
+                marking: g.marking,
+                mutations: g.mutations.slice(0, 3),
+                scars: g.scars,
+                lineage: `Cross-Pack Market Hybrid (${listing.packName})`
+              });
+              state.wolves.push(pup);
+              syncFamilyTreeWolf(pup);
+              state.selectedWolfId = pup.id;
+              addEvent(`Cross-pack bloodline pup ${pup.name} joined ${state.packName} (from ${listing.wolfName} of ${listing.packName})!`, "birth");
+              playSound("howl");
+              renderHUD();
+              renderEventLog();
+              renderInspector();
+            }
+          });
+        }
+
+        /* --- Seasonal Survival Ladder --- */
+        function renderLadderUi() {
+          const online = svc();
+          if (!online) return;
+          const living = state.wolves.filter((w) => w.alive && !w.isVisitor);
+          const mutTotal = living.reduce((sum, w) => sum + (w.mutations?.length || 0), 0);
+          if (ladderMySummary) {
+            ladderMySummary.textContent = `${state.packName}: ${getSeason()} Day ${state.day} · ${state.blizzardsSurvived || 0} Blizzards · ${state.inventory.knowledge || 0} Knowledge · ${mutTotal} Mutations`;
+          }
+          if (!ladderTableBody) return;
+          if (!online.user) {
+            ladderTableBody.innerHTML = `<tr><td colspan="9" class="panel-sub">Sign in to view and publish to the Seasonal Survival Ladder.</td></tr>`;
+            return;
+          }
+          if (!online.ladderEntries.length) {
+            ladderTableBody.innerHTML = `<tr><td colspan="9" class="panel-sub">No packs ranked yet. Click <strong>Sync My Pack</strong> to take #1!</td></tr>`;
+            return;
+          }
+          ladderTableBody.innerHTML = online.ladderEntries.map((row, idx) => `<tr>
+            <td><strong>#${idx + 1}</strong></td>
+            <td><strong>${escapeHtml(row.username)}</strong><div class="panel-sub">${escapeHtml(row.packName)}</div></td>
+            <td>${escapeHtml(row.season)}</td>
+            <td class="tabular">${Number(row.daysSurvived)}</td>
+            <td class="tabular">${Number(row.blizzardsSurvived)}</td>
+            <td class="tabular">${Number(row.knowledge)}</td>
+            <td class="tabular">${Number(row.mutationCount)}</td>
+            <td class="tabular">${Number(row.pvpWins)}</td>
+            <td class="tabular"><strong style="color:var(--accent-amber);">${Number(row.score)}</strong></td>
+          </tr>`).join("");
+        }
+
+        if (btnRefreshLadder) btnRefreshLadder.addEventListener("click", () => void svc()?.fetchLadder());
+        if (btnPublishLadder) {
+          btnPublishLadder.addEventListener("click", async () => {
+            const online = svc();
+            if (!online) return;
+            const living = state.wolves.filter((w) => w.alive && !w.isVisitor);
+            const mutTotal = living.reduce((sum, w) => sum + (w.mutations?.length || 0), 0);
+            const res = await online.submitLadderScore({
+              packName: state.packName,
+              season: getSeason(),
+              daysSurvived: state.day,
+              blizzardsSurvived: state.blizzardsSurvived || 0,
+              knowledge: state.inventory.knowledge || 0,
+              mutationCount: mutTotal
+            });
+            if (!res.ok) {
+              addEvent(res.error || "Sign in required to publish score.", "pack");
+              openAuthModal();
+            } else {
+              addEvent(`Synced ${state.packName} to the Seasonal Survival Ladder (Score: ${res.score}).`, "pack");
+              playSound("craft");
+            }
+          });
+        }
+
+        /* --- Scrying Workshop & Daily Gathering --- */
+        function renderScryAndGatherUi() {
+          syncGatherDate();
+          const online = svc();
+          populatePackWolfSelect(scryParentASelect);
+          if (scryParentBSelect) {
+            const prev = scryParentBSelect.value;
+            const adults = state.wolves.filter((w) => w.alive && !w.isPup && !w.isVisitor);
+            const studs = online?.studListings || [];
+            const optsA = adults.map((w) => `<option value="wolf:${w.id}">${escapeHtml(w.name)} (Pack)</option>`).join("");
+            const optsB = studs.map((s) => `<option value="stud:${escapeHtml(s.id)}">${escapeHtml(s.wolfName)} (${escapeHtml(s.packName)})</option>`).join("");
+            scryParentBSelect.innerHTML = optsA + optsB;
+            if (prev && Array.from(scryParentBSelect.options).some((o) => o.value === prev)) scryParentBSelect.value = prev;
+            else if (scryParentBSelect.options.length > 1) scryParentBSelect.selectedIndex = 1;
+          }
+          if (gatherTurnsSummary) {
+            gatherTurnsSummary.textContent = `${state.gatherTurnsLeft ?? 5}/5 turns remaining today — discover supplies & collectible Wolf Familiars!`;
+          }
+          if (familiarCollectionSummary) {
+            const owned = state.familiars || [];
+            familiarCollectionSummary.textContent = `Familiars: ${owned.length}/${FAMILIAR_KEYS.length} unlocked (${owned.join(", ") || "None"})`;
+          }
+          if (gatherActionGrid) {
+            const disabled = (state.gatherTurnsLeft ?? 0) <= 0;
+            gatherActionGrid.querySelectorAll("[data-gather-mode]").forEach((b) => { b.disabled = disabled; });
+          }
+        }
+
+        function resolveScryParentB() {
+          const val = scryParentBSelect?.value || "";
+          if (val.startsWith("stud:")) {
+            const id = val.slice(5);
+            const s = svc()?.studListings.find((x) => x.id === id);
+            if (s) {
+              return {
+                coatPrimary: s.coatPrimary,
+                coatSecondary: s.coatSecondary,
+                eyeColor: s.eyeColor,
+                marking: s.marking || "None",
+                trait: "Scout",
+                mutations: [...(s.mutations || [])],
+                scars: []
+              };
+            }
+          }
+          const wid = val.startsWith("wolf:") ? val.slice(5) : val;
+          return state.wolves.find((w) => String(w.id) === wid && w.alive)
+            || state.wolves.find((w) => w.alive && !w.isPup && !w.isVisitor);
+        }
+
+        if (btnRunScry) {
+          btnRunScry.addEventListener("click", () => {
+            const pA = state.wolves.find((w) => String(w.id) === scryParentASelect?.value && w.alive)
+              || state.wolves.find((w) => w.alive && !w.isPup && !w.isVisitor);
+            const pB = resolveScryParentB();
+            if (!pA || !pB || !scryPreviewGrid) return;
+            const cards = [];
+            for (let i = 0; i < 3; i++) {
+              const g = rollPupGenetics(pA, pB);
+              const rarity = computeWolfRarity({
+                mutations: g.mutations,
+                generation: (pA.generation || 1) + 1,
+                marking: g.marking,
+                lineage: scryParentBSelect?.value?.startsWith("stud:") ? "Hybrid" : ""
+              });
+              cards.push(`<div class="scry-card">
+                <div style="display:flex;align-items:center;gap:10px;">
+                  ${buildMiniWolfSvg({ coatPrimary: g.coatPrimary, coatSecondary: g.coatSecondary, marking: g.marking, eyeColor: g.eyeColor, mutation: g.mutations[0] })}
+                  <div>
+                    <div style="display:flex;gap:6px;align-items:center;">
+                      <strong>Vision #${i + 1}</strong>
+                      <span class="rarity-badge rarity-${rarity}">${rarity}</span>
+                    </div>
+                    <div class="panel-sub">${escapeHtml(g.trait)} · ${escapeHtml(g.marking)}</div>
+                  </div>
+                </div>
+                <div class="panel-sub">Coat: <span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${escapeHtml(g.coatPrimary)};vertical-align:middle;"></span> / <span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${escapeHtml(g.coatSecondary)};vertical-align:middle;"></span></div>
+                <div class="panel-sub"><strong>Mutations:</strong> ${escapeHtml(g.mutations.join(", ") || "None")}</div>
+              </div>`);
+            }
+            scryPreviewGrid.innerHTML = cards.join("");
+            playSound("click");
+          });
+        }
+
+        if (gatherActionGrid) {
+          gatherActionGrid.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-gather-mode]");
+            if (!btn) return;
+            syncGatherDate();
+            if ((state.gatherTurnsLeft ?? 0) <= 0) return;
+            const mode = btn.getAttribute("data-gather-mode");
+            state.gatherTurnsLeft -= 1;
+
+            let summary = "";
+            let preferredFamiliar = null;
+            if (mode === "hunt") {
+              const meat = 2 + Math.floor(Math.random() * 3);
+              const jerky = Math.random() < 0.4 ? 1 : 0;
+              state.inventory.meat = Math.min(getFoodCapacity(), (state.inventory.meat || 0) + meat);
+              state.inventory.jerky = (state.inventory.jerky || 0) + jerky;
+              state.inventory.bones = (state.inventory.bones || 0) + 1;
+              summary = `Hunting Expedition brought back +${meat} Meat, +1 Bone${jerky ? ", +1 Smoked Jerky" : ""}.`;
+              preferredFamiliar = "Ember Moth";
+            } else if (mode === "forage") {
+              const herbs = 2 + Math.floor(Math.random() * 2);
+              const berries = 2 + Math.floor(Math.random() * 2);
+              const rare = Math.random() < 0.35 ? 1 : 0;
+              state.inventory.herbs = (state.inventory.herbs || 0) + herbs;
+              state.inventory.berries = Math.min(getFoodCapacity(), (state.inventory.berries || 0) + berries);
+              state.inventory.rareHerbs = (state.inventory.rareHerbs || 0) + rare;
+              summary = `Herbal Foraging gathered +${herbs} Herbs, +${berries} Berries${rare ? ", +1 Rare Herb" : ""}.`;
+              preferredFamiliar = "Mossglow Toad";
+            } else if (mode === "dig") {
+              const flint = 1 + (Math.random() < 0.45 ? 1 : 0);
+              const stones = 2 + Math.floor(Math.random() * 2);
+              state.inventory.sharpFlint = (state.inventory.sharpFlint || 0) + flint;
+              state.inventory.stones = (state.inventory.stones || 0) + stones;
+              summary = `Burrow Digging uncovered +${flint} Sharp Flint and +${stones} Stones.`;
+              preferredFamiliar = "Carapace Beetle";
+            } else {
+              const know = 4 + Math.floor(Math.random() * 5);
+              const sticks = 2 + Math.floor(Math.random() * 2);
+              state.inventory.knowledge = (state.inventory.knowledge || 0) + know;
+              state.inventory.sticks = (state.inventory.sticks || 0) + sticks;
+              summary = `Hollow Scouting mapped trails for +${know} Knowledge and +${sticks} Sticks.`;
+              preferredFamiliar = Math.random() < 0.5 ? "Hollow Raven" : "Frost Fox Kit";
+            }
+
+            const owned = state.familiars || [];
+            const locked = FAMILIAR_KEYS.filter((k) => !owned.includes(k));
+            if (locked.length && Math.random() < 0.32) {
+              const pick = locked.includes(preferredFamiliar)
+                ? preferredFamiliar
+                : locked[Math.floor(Math.random() * locked.length)];
+              state.familiars = [...owned, pick];
+              summary += ` Rare Discovery: Befriended ${pick} (${FAMILIAR_DEFS[pick].perk})!`;
+            }
+
+            if (gatherResultBanner) {
+              gatherResultBanner.style.display = "block";
+              gatherResultBanner.textContent = summary;
+            }
+            addEvent(summary, "craft");
+            playSound("craft");
+            const online = svc();
+            if (online?.user) {
+              void online.updateProfileFields({
+                gatherTurnsLeft: state.gatherTurnsLeft,
+                lastGatherDate: state.gatherDate
+              });
+            }
+            renderHUD();
+            renderEventLog();
+            renderInspector();
+            renderScryAndGatherUi();
+          });
+        }
+
+        function renderOnlineUi() {
+          renderGlobalChat();
+          renderAuthUi();
+          if (onlineHubModal?.classList.contains("open")) {
+            renderPvpUi();
+            renderStudUi();
+            renderLadderUi();
+            renderScryAndGatherUi();
+          }
+        }
+
+        window.addEventListener("awoo-online-update", renderOnlineUi);
+        if (svc()) {
+          svc().setLocalPackContext(state.packName);
+        }
+        renderOnlineUi();
+      })();
+
       requestAnimationFrame(tick);
     })();
   </script>
+  <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

@@ -1,0 +1,21 @@
+# AWOO: the wolf game — Firestore Security Specification
+
+## 1. Data Invariants
+1. **Owner-Bound Profiles & Saves**: Every `/users/{userId}`, `/users/{userId}/private/info`, `/pack_saves/{userId}`, and `/ladder_entries/{userId}` document can only be created or modified by the authenticated user whose `request.auth.uid == userId`.
+2. **PII Isolation**: User email addresses are stored exclusively inside `/users/{userId}/private/info` and are unreadable by any user other than `userId`.
+3. **Strict Stud Market State Machine**: A `/stud_market/{listingId}` listing can only be created with `status == 'open'`, `ownerUid == request.auth.uid`, bounded `mutations` (`<= 6`), and server timestamps. Once `status == 'claimed'`, the document is terminally locked against further edits.
+4. **Server Time Integrity**: All `createdAt` and `updatedAt` fields must equal `request.time` via `serverTimestamp()`.
+
+## 2. The "Dirty Dozen" Adversarial Payloads
+1. **Shadow Field Injection on Profile Create**: Adding `{ isAdmin: true }` to `/users/{uid}` -> rejected by `hasOnly(...)`.
+2. **UID Spoofing on Profile Create**: Creating `/users/victimUid` with `{ uid: "victimUid" }` while signed in as `attackerUid` -> rejected by `request.auth.uid == userId`.
+3. **PII Cross-User Read**: Reading `/users/victimUid/private/info` as `attackerUid` -> rejected by `isOwner(userId)`.
+4. **Unverified Clock Spoofing**: Creating `/ladder_entries/{uid}` with client ISO timestamp instead of `request.time` -> rejected by `updatedAt == request.time`.
+5. **1MB ID Poisoning**: Creating `/stud_market/<150-char-id>` -> rejected by `isValidId()`.
+6. **Stud Market Owner Hijack**: Updating `/stud_market/{id}` `ownerUid` to attacker UID -> rejected by `affectedKeys().hasOnly(...)` & `incoming().ownerUid == existing().ownerUid`.
+7. **Terminal Claim Bypass**: Updating a `claimed` stud listing back to `open` -> rejected by `existing().status == 'open'`.
+8. **Claim Identity Spoof**: Claiming a stud listing while setting `claimedByUid` to someone else -> rejected by `incoming().claimedByUid == request.auth.uid`.
+9. **Array Overflow DoS**: Creating a stud listing with 25 mutations -> rejected by `mutations.size() <= 6`.
+10. **Negative / Inflated Score Tampering**: Setting ladder `score: -10` or `score: 999999999` -> rejected by range validation (`0 <= score <= 1000000`).
+11. **Oversized Cloud Save Blob**: Saving > 250,000 byte `savePayload` -> rejected by `savePayload.size() <= 250000`.
+12. **Blanket User Scraping**: Calling `list` on `/users` or `/pack_saves` -> rejected by `allow list: if false`.

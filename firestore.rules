@@ -1,0 +1,260 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidSeason(s) {
+      return s in ['Spring', 'Summer', 'Autumn', 'Winter'];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'username', 'packName', 'wins', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'username', 'packName', 'hoardTitle', 'wins',
+          'bestSeason', 'bestKnowledge', 'mutationCount',
+          'gatherTurnsLeft', 'lastGatherDate', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.username is string && data.username.size() >= 2 && data.username.size() <= 24
+        && data.packName is string && data.packName.size() >= 1 && data.packName.size() <= 36
+        && data.wins is number && data.wins >= 0 && data.wins <= 100000
+        && (!('hoardTitle' in data) || (data.hoardTitle is string && data.hoardTitle.size() >= 1 && data.hoardTitle.size() <= 48))
+        && (!('bestSeason' in data) || (data.bestSeason is string && data.bestSeason.size() <= 16 && isValidSeason(data.bestSeason)))
+        && (!('bestKnowledge' in data) || (data.bestKnowledge is number && data.bestKnowledge >= 0 && data.bestKnowledge <= 1000000))
+        && (!('mutationCount' in data) || (data.mutationCount is number && data.mutationCount >= 0 && data.mutationCount <= 500))
+        && (!('gatherTurnsLeft' in data) || (data.gatherTurnsLeft is number && data.gatherTurnsLeft >= 0 && data.gatherTurnsLeft <= 30))
+        && (!('lastGatherDate' in data) || (data.lastGatherDate is string && data.lastGatherDate.size() >= 8 && data.lastGatherDate.size() <= 16))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateInfo(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMutationsList(list) {
+      return list is list
+        && list.size() <= 6
+        && (list.size() == 0 || (list[0] is string && list[0].size() >= 1 && list[0].size() <= 48));
+    }
+
+    function isValidStudListing(data, listingId) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'ownerUsername', 'packName', 'wolfName',
+          'coatPrimary', 'coatSecondary', 'marking', 'eyeColor',
+          'rarityTier', 'mutations', 'listingType', 'feeNote', 'status',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'ownerUsername', 'packName', 'wolfName',
+          'generation', 'coatPrimary', 'coatSecondary', 'marking', 'eyeColor',
+          'rarityTier', 'mutations', 'familiar', 'listingType', 'feeNote',
+          'status', 'claimedByUid', 'claimedByUsername', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == listingId && isValidId(data.id)
+        && data.ownerUid is string && isValidId(data.ownerUid)
+        && data.ownerUsername is string && data.ownerUsername.size() >= 2 && data.ownerUsername.size() <= 24
+        && data.packName is string && data.packName.size() >= 1 && data.packName.size() <= 36
+        && data.wolfName is string && data.wolfName.size() >= 1 && data.wolfName.size() <= 28
+        && (!('generation' in data) || (data.generation is number && data.generation >= 1 && data.generation <= 999))
+        && data.coatPrimary is string && data.coatPrimary.size() >= 4 && data.coatPrimary.size() <= 20
+        && data.coatSecondary is string && data.coatSecondary.size() >= 4 && data.coatSecondary.size() <= 20
+        && data.marking is string && data.marking.size() >= 1 && data.marking.size() <= 32
+        && data.eyeColor is string && data.eyeColor.size() >= 4 && data.eyeColor.size() <= 20
+        && data.rarityTier is string && data.rarityTier.size() <= 16 && data.rarityTier in ['Common', 'Uncommon', 'Rare', 'Mythic']
+        && isValidMutationsList(data.mutations)
+        && (!('familiar' in data) || (data.familiar is string && data.familiar.size() <= 40))
+        && data.listingType is string && data.listingType.size() <= 20 && data.listingType in ['stud', 'pup_exchange']
+        && data.feeNote is string && data.feeNote.size() >= 1 && data.feeNote.size() <= 64
+        && data.status is string && data.status.size() <= 16 && data.status in ['open', 'claimed']
+        && (!('claimedByUid' in data) || (data.claimedByUid is string && data.claimedByUid.size() <= 128))
+        && (!('claimedByUsername' in data) || (data.claimedByUsername is string && data.claimedByUsername.size() <= 24))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLadderEntry(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'username', 'packName', 'season', 'daysSurvived',
+          'blizzardsSurvived', 'knowledge', 'mutationCount', 'pvpWins', 'score', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'username', 'packName', 'season', 'daysSurvived',
+          'blizzardsSurvived', 'knowledge', 'mutationCount', 'pvpWins', 'score', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.username is string && data.username.size() >= 2 && data.username.size() <= 24
+        && data.packName is string && data.packName.size() >= 1 && data.packName.size() <= 36
+        && data.season is string && data.season.size() <= 16 && isValidSeason(data.season)
+        && data.daysSurvived is number && data.daysSurvived >= 0 && data.daysSurvived <= 100000
+        && data.blizzardsSurvived is number && data.blizzardsSurvived >= 0 && data.blizzardsSurvived <= 100000
+        && data.knowledge is number && data.knowledge >= 0 && data.knowledge <= 1000000
+        && data.mutationCount is number && data.mutationCount >= 0 && data.mutationCount <= 500
+        && data.pvpWins is number && data.pvpWins >= 0 && data.pvpWins <= 100000
+        && data.score is number && data.score >= 0 && data.score <= 10000000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPackSave(data, userId) {
+      return data.keys().hasAll(['uid', 'packName', 'savePayload', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'packName', 'savePayload', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.packName is string && data.packName.size() >= 1 && data.packName.size() <= 36
+        && data.savePayload is string && data.savePayload.size() >= 2 && data.savePayload.size() <= 250000
+        && data.updatedAt is timestamp;
+    }
+
+    // Health check document for connection validation
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Public Player Profiles (no PII)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'username', 'packName', 'hoardTitle', 'wins',
+          'bestSeason', 'bestKnowledge', 'mutationCount',
+          'gatherTurnsLeft', 'lastGatherDate', 'updatedAt'
+        ]);
+      allow delete: if false;
+
+      // Strictly isolated private PII
+      match /private/{docId} {
+        allow get: if isOwner(userId) && docId == 'info';
+        allow list: if false;
+        allow create: if isOwner(userId)
+          && docId == 'info'
+          && isValidUserPrivateInfo(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && docId == 'info'
+          && isValidUserPrivateInfo(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']);
+        allow delete: if false;
+      }
+    }
+
+    // Studding Market & Puppy Draft
+    match /stud_market/{listingId} {
+      allow get: if isSignedIn() && isValidId(listingId);
+      allow list: if isSignedIn() && (
+        existing().status == 'open' ||
+        existing().ownerUid == request.auth.uid ||
+        existing().claimedByUid == request.auth.uid
+      );
+      allow create: if isSignedIn()
+        && isValidId(listingId)
+        && isValidStudListing(incoming(), listingId)
+        && incoming().ownerUid == request.auth.uid
+        && incoming().status == 'open'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(listingId)
+        && isValidStudListing(incoming(), listingId)
+        && existing().status == 'open'
+        && incoming().id == existing().id
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().ownerUsername == existing().ownerUsername
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Owner updates fee note or cancels listing
+          (
+            existing().ownerUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['feeNote', 'status', 'updatedAt'])
+          ) ||
+          // Action 2: Another player claims an open stud/pup listing
+          (
+            existing().ownerUid != request.auth.uid
+            && incoming().status == 'claimed'
+            && incoming().claimedByUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'claimedByUid', 'claimedByUsername', 'updatedAt'])
+          )
+        );
+      allow delete: if isSignedIn() && isValidId(listingId) && existing().ownerUid == request.auth.uid;
+    }
+
+    // Seasonal Survival Ladder
+    match /ladder_entries/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn() && existing().score >= 0;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidLadderEntry(incoming(), userId)
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidLadderEntry(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'username', 'packName', 'season', 'daysSurvived',
+          'blizzardsSurvived', 'knowledge', 'mutationCount', 'pvpWins', 'score', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Private Cloud Pack Saves
+    match /pack_saves/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidPackSave(incoming(), userId)
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidPackSave(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['packName', 'savePayload', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+  }
+}
