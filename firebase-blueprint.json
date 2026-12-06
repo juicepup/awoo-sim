@@ -90,6 +90,53 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["uid", "packName", "savePayload", "updatedAt"]
+    },
+    "TerritoryClaim": {
+      "title": "TerritoryClaim",
+      "description": "Multiplayer pack territory placed by an authenticated player on a world map sector.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 5, "maxLength": 16, "pattern": "^S_[0-9]+_[0-9]+$" },
+        "gx": { "type": "number" },
+        "gy": { "type": "number" },
+        "zone": { "type": "string", "enum": ["clearing", "deep_woods", "riverbank", "rocky_ridge", "rival_borderlands"] },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUsername": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "packName": { "type": "string", "minLength": 1, "maxLength": 36 },
+        "royalTitle": { "type": "string", "minLength": 0, "maxLength": 48 },
+        "powerScore": { "type": "number" },
+        "defenseRating": { "type": "number" },
+        "fortify": { "type": "number" },
+        "shieldUntilMs": { "type": "number" },
+        "movedAtMs": { "type": "number" },
+        "wins": { "type": "number" },
+        "raidsFended": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "gx", "gy", "zone", "ownerUid", "ownerUsername", "packName", "powerScore", "defenseRating", "fortify", "shieldUntilMs", "movedAtMs", "wins", "raidsFended", "createdAt", "updatedAt"]
+    },
+    "TerritoryEvent": {
+      "title": "TerritoryEvent",
+      "description": "Cross-pack envoy visit or fair border raid targeting a player-placed territory.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["visit", "raid"] },
+        "sectorId": { "type": "string", "minLength": 5, "maxLength": 16, "pattern": "^S_[0-9]+_[0-9]+$" },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorUsername": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "actorPackName": { "type": "string", "minLength": 1, "maxLength": 36 },
+        "actorPower": { "type": "number" },
+        "targetUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetPackName": { "type": "string", "minLength": 1, "maxLength": 36 },
+        "outcome": { "type": "string", "enum": ["friendly", "victory", "repelled"] },
+        "spoilsNote": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "deltaIntegrity": { "type": "number" },
+        "createdAtMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "kind", "sectorId", "actorUid", "actorUsername", "actorPackName", "actorPower", "targetUid", "targetPackName", "outcome", "spoilsNote", "deltaIntegrity", "createdAtMs", "createdAt"]
     }
   },
   "firestore": {
@@ -112,6 +159,14 @@
     "/pack_saves/{userId}": {
       "schema": { "$ref": "#/entities/PackSaveDoc" },
       "description": "Private cloud save state belonging strictly to userId."
+    },
+    "/world_territories/{sectorId}": {
+      "schema": { "$ref": "#/entities/TerritoryClaim" },
+      "description": "Player-placed multiplayer pack territories keyed by sector coordinate."
+    },
+    "/territory_events/{eventId}": {
+      "schema": { "$ref": "#/entities/TerritoryEvent" },
+      "description": "Immutable cross-pack visit & fair raid interaction log tied to existing territories."
     }
   }
 }

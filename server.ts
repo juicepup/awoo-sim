@@ -139,6 +139,7 @@ const clients = new Map<WebSocket, ClientPresence>();
 const chatHistory: ChatMessage[] = [];
 const pvpRooms = new Map<string, PvpRoom>();
 const lastChatAt = new Map<string, number>();
+const lastTerritoryActAt = new Map<string, number>();
 
 let seqCounter = 1;
 function makeId(prefix: string): string {
@@ -892,6 +893,53 @@ async function startServer(): Promise<void> {
           finishPvpRoom(room, winnerSide, `${p.username} withdrew from the arena.`);
         }
         broadcastPresenceAndRooms();
+        return;
+      }
+
+      if (type === 'territory:placed') {
+        broadcastAll({
+          type: 'territory:refresh',
+          sectorId: cleanStr(msg.sectorId, 20),
+          actorUid: p.uid
+        });
+        return;
+      }
+
+      if (type === 'territory:interact') {
+        const now = Date.now();
+        if (now - (lastTerritoryActAt.get(p.clientId) || 0) < 2500) return;
+        lastTerritoryActAt.set(p.clientId, now);
+        const kind = msg.kind === 'raid' ? 'raid' : 'visit';
+        const targetUid = cleanStr(msg.targetUid, 128);
+        if (!targetUid || targetUid === p.uid) return;
+        const payload = {
+          type: 'territory:incoming',
+          kind,
+          event: {
+            id: cleanStr(msg.eventId, 128),
+            kind,
+            sectorId: cleanStr(msg.sectorId, 20),
+            actorUid: p.uid,
+            actorUsername: p.username,
+            actorPackName: p.packName,
+            actorPower: Math.round(clampNum(msg.actorPower, 10, 5000, 100)),
+            outcome: cleanStr(msg.outcome, 16, kind === 'visit' ? 'friendly' : 'repelled'),
+            spoilsNote: cleanStr(msg.spoilsNote, 140, ''),
+            deltaIntegrity: Math.round(clampNum(msg.deltaIntegrity, -20, 20, 0)),
+            coatPrimary: cleanStr(msg.coatPrimary, 20, '#6e7681'),
+            coatSecondary: cleanStr(msg.coatSecondary, 20, '#b5bdc4'),
+            eyeColor: cleanStr(msg.eyeColor, 20, '#e6b85c'),
+            mutation: cleanStr(msg.mutation, 48, ''),
+            envoyName: cleanStr(msg.envoyName, 28, 'Envoy'),
+            createdAtMs: now
+          }
+        };
+        for (const [sock, cp] of clients) {
+          if (sock.readyState === WebSocket.OPEN && cp.uid === targetUid) {
+            sendJson(sock, payload);
+          }
+        }
+        broadcastAll({ type: 'territory:refresh', sectorId: payload.event.sectorId, actorUid: p.uid });
       }
     });
 
@@ -912,6 +960,7 @@ async function startServer(): Promise<void> {
       }
       clients.delete(ws);
       lastChatAt.delete(clientId);
+      lastTerritoryActAt.delete(clientId);
       broadcastPresenceAndRooms();
     });
   });

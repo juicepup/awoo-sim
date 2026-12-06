@@ -14,6 +14,10 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isValidSectorId(id) {
+      return id is string && id.size() >= 5 && id.size() <= 16 && id.matches('^S_[0-9]+_[0-9]+$');
+    }
+
     function incoming() {
       return request.resource.data;
     }
@@ -28,6 +32,10 @@ service cloud.firestore {
 
     function isValidSeason(s) {
       return s in ['Spring', 'Summer', 'Autumn', 'Winter'];
+    }
+
+    function isValidZone(z) {
+      return z in ['clearing', 'deep_woods', 'riverbank', 'rocky_ridge', 'rival_borderlands'];
     }
 
     function isValidUserProfile(data, userId) {
@@ -130,6 +138,63 @@ service cloud.firestore {
         && data.packName is string && data.packName.size() >= 1 && data.packName.size() <= 36
         && data.savePayload is string && data.savePayload.size() >= 2 && data.savePayload.size() <= 250000
         && data.updatedAt is timestamp;
+    }
+
+    function isValidTerritoryClaim(data, sectorId) {
+      return data.keys().hasAll([
+          'id', 'gx', 'gy', 'zone', 'ownerUid', 'ownerUsername', 'packName',
+          'powerScore', 'defenseRating', 'fortify', 'shieldUntilMs', 'movedAtMs',
+          'wins', 'raidsFended', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'gx', 'gy', 'zone', 'ownerUid', 'ownerUsername', 'packName',
+          'royalTitle', 'powerScore', 'defenseRating', 'fortify', 'shieldUntilMs', 'movedAtMs',
+          'wins', 'raidsFended', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == sectorId && isValidSectorId(data.id)
+        && data.gx is number && data.gx >= 0 && data.gx <= 9
+        && data.gy is number && data.gy >= 0 && data.gy <= 6
+        && data.zone is string && data.zone.size() <= 24 && isValidZone(data.zone)
+        && data.ownerUid is string && isValidId(data.ownerUid)
+        && data.ownerUsername is string && data.ownerUsername.size() >= 2 && data.ownerUsername.size() <= 24
+        && data.packName is string && data.packName.size() >= 1 && data.packName.size() <= 36
+        && (!('royalTitle' in data) || (data.royalTitle is string && data.royalTitle.size() <= 48))
+        && data.powerScore is number && data.powerScore >= 10 && data.powerScore <= 5000
+        && data.defenseRating is number && data.defenseRating >= 10 && data.defenseRating <= 5000
+        && data.fortify is number && data.fortify >= 0 && data.fortify <= 3
+        && data.shieldUntilMs is number && data.shieldUntilMs >= 0 && data.shieldUntilMs <= 9999999999999
+        && data.movedAtMs is number && data.movedAtMs >= 0 && data.movedAtMs <= 9999999999999
+        && data.wins is number && data.wins >= 0 && data.wins <= 100000
+        && data.raidsFended is number && data.raidsFended >= 0 && data.raidsFended <= 100000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTerritoryEvent(data, eventId) {
+      return data.keys().hasAll([
+          'id', 'kind', 'sectorId', 'actorUid', 'actorUsername', 'actorPackName',
+          'actorPower', 'targetUid', 'targetPackName', 'outcome', 'spoilsNote',
+          'deltaIntegrity', 'createdAtMs', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'kind', 'sectorId', 'actorUid', 'actorUsername', 'actorPackName',
+          'actorPower', 'targetUid', 'targetPackName', 'outcome', 'spoilsNote',
+          'deltaIntegrity', 'createdAtMs', 'createdAt'
+        ])
+        && data.id is string && data.id == eventId && isValidId(data.id)
+        && data.kind is string && data.kind.size() <= 12 && data.kind in ['visit', 'raid']
+        && data.sectorId is string && isValidSectorId(data.sectorId)
+        && data.actorUid is string && isValidId(data.actorUid)
+        && data.actorUsername is string && data.actorUsername.size() >= 2 && data.actorUsername.size() <= 24
+        && data.actorPackName is string && data.actorPackName.size() >= 1 && data.actorPackName.size() <= 36
+        && data.actorPower is number && data.actorPower >= 10 && data.actorPower <= 5000
+        && data.targetUid is string && isValidId(data.targetUid)
+        && data.targetPackName is string && data.targetPackName.size() >= 1 && data.targetPackName.size() <= 36
+        && data.outcome is string && data.outcome.size() <= 16 && data.outcome in ['friendly', 'victory', 'repelled']
+        && data.spoilsNote is string && data.spoilsNote.size() >= 1 && data.spoilsNote.size() <= 140
+        && data.deltaIntegrity is number && data.deltaIntegrity >= -20 && data.deltaIntegrity <= 20
+        && data.createdAtMs is number && data.createdAtMs >= 0 && data.createdAtMs <= 9999999999999
+        && data.createdAt is timestamp;
     }
 
     // Health check document for connection validation
@@ -255,6 +320,49 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly(['packName', 'savePayload', 'updatedAt']);
       allow delete: if isOwner(userId) && isValidId(userId);
+    }
+
+    // Multiplayer Player-Placed Territories
+    match /world_territories/{sectorId} {
+      allow get: if isSignedIn() && isValidSectorId(sectorId);
+      allow list: if isSignedIn() && existing().powerScore >= 10;
+      allow create: if isSignedIn()
+        && isValidSectorId(sectorId)
+        && isValidTerritoryClaim(incoming(), sectorId)
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidSectorId(sectorId)
+        && isValidTerritoryClaim(incoming(), sectorId)
+        && existing().ownerUid == request.auth.uid
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().id == existing().id
+        && incoming().gx == existing().gx
+        && incoming().gy == existing().gy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'ownerUsername', 'packName', 'royalTitle', 'powerScore', 'defenseRating',
+          'fortify', 'shieldUntilMs', 'movedAtMs', 'wins', 'raidsFended', 'updatedAt'
+        ]);
+      allow delete: if isSignedIn() && isValidSectorId(sectorId) && existing().ownerUid == request.auth.uid;
+    }
+
+    // Cross-Pack Visit & Fair Raid Events
+    match /territory_events/{eventId} {
+      allow get: if isSignedIn() && isValidId(eventId);
+      allow list: if isSignedIn() && existing().createdAtMs >= 0;
+      allow create: if isSignedIn()
+        && isValidId(eventId)
+        && isValidTerritoryEvent(incoming(), eventId)
+        && incoming().actorUid == request.auth.uid
+        && incoming().targetUid != request.auth.uid
+        && exists(/databases/$(database)/documents/world_territories/$(incoming().sectorId))
+        && get(/databases/$(database)/documents/world_territories/$(incoming().sectorId)).data.ownerUid == incoming().targetUid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
     }
   }
 }

@@ -1,5 +1,5 @@
 // Phase 0 Security Test Specification for AWOO Firestore Rules
-// Verified against the 12 Dirty Dozen invariants in security_spec.md.
+// Verified against the invariants in security_spec.md.
 
 export const DIRTY_DOZEN_CASES = [
   { name: 'Shadow field injection on /users', path: '/users/u1', op: 'create', expect: 'PERMISSION_DENIED' },
@@ -13,5 +13,7 @@ export const DIRTY_DOZEN_CASES = [
   { name: 'Mutations array overflow (> 6)', path: '/stud_market/s2', op: 'create', expect: 'PERMISSION_DENIED' },
   { name: 'Invalid ladder score out of bounds', path: '/ladder_entries/u1', op: 'update', expect: 'PERMISSION_DENIED' },
   { name: 'Oversized pack save payload (> 250KB)', path: '/pack_saves/u1', op: 'update', expect: 'PERMISSION_DENIED' },
-  { name: 'Blanket list scraping on /users', path: '/users', op: 'list', expect: 'PERMISSION_DENIED' }
+  { name: 'Blanket list scraping on /users', path: '/users', op: 'list', expect: 'PERMISSION_DENIED' },
+  { name: 'Territory claim overwrite / hijack on /world_territories/S_1_1', path: '/world_territories/S_1_1', op: 'update', expect: 'PERMISSION_DENIED' },
+  { name: 'Phantom sector event on /territory_events/e1', path: '/territory_events/e1', op: 'create', expect: 'PERMISSION_DENIED' }
 ];

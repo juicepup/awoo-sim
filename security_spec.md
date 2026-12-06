@@ -5,6 +5,8 @@
 2. **PII Isolation**: User email addresses are stored exclusively inside `/users/{userId}/private/info` and are unreadable by any user other than `userId`.
 3. **Strict Stud Market State Machine**: A `/stud_market/{listingId}` listing can only be created with `status == 'open'`, `ownerUid == request.auth.uid`, bounded `mutations` (`<= 6`), and server timestamps. Once `status == 'claimed'`, the document is terminally locked against further edits.
 4. **Server Time Integrity**: All `createdAt` and `updatedAt` fields must equal `request.time` via `serverTimestamp()`.
+5. **Owner-Bound Multiplayer Territory Claims**: Each `/world_territories/{sectorId}` claim can only be created, updated, or deleted by the authenticated owner (`ownerUid == request.auth.uid`). Other players cannot hijack or overwrite an occupied sector.
+6. **Referentially Validated Territory Events**: Each `/territory_events/{eventId}` visit/raid log must verify `actorUid == request.auth.uid`, `targetUid != request.auth.uid`, that `/world_territories/{sectorId}` exists and belongs to `targetUid`, and remain immutable after creation.
 
 ## 2. The "Dirty Dozen" Adversarial Payloads
 1. **Shadow Field Injection on Profile Create**: Adding `{ isAdmin: true }` to `/users/{uid}` -> rejected by `hasOnly(...)`.
@@ -16,6 +18,8 @@
 7. **Terminal Claim Bypass**: Updating a `claimed` stud listing back to `open` -> rejected by `existing().status == 'open'`.
 8. **Claim Identity Spoof**: Claiming a stud listing while setting `claimedByUid` to someone else -> rejected by `incoming().claimedByUid == request.auth.uid`.
 9. **Array Overflow DoS**: Creating a stud listing with 25 mutations -> rejected by `mutations.size() <= 6`.
-10. **Negative / Inflated Score Tampering**: Setting ladder `score: -10` or `score: 999999999` -> rejected by range validation (`0 <= score <= 1000000`).
+10. **Negative / Inflated Score Tampering**: Setting ladder `score: -10` or `score: 999999999` -> rejected by range validation (`0 <= score <= 10000000`).
 11. **Oversized Cloud Save Blob**: Saving > 250,000 byte `savePayload` -> rejected by `savePayload.size() <= 250000`.
 12. **Blanket User Scraping**: Calling `list` on `/users` or `/pack_saves` -> rejected by `allow list: if false`.
+13. **Territory Claim Hijack**: Creating or updating `/world_territories/S_1_1` with `ownerUid: "victimUid"` or overwriting someone else's existing claim -> rejected by `ownerUid == request.auth.uid`.
+14. **Self-Raid / Phantom Territory Event**: Creating `/territory_events/{id}` targeting a non-existent sector or `targetUid == request.auth.uid` -> rejected by `targetUid != request.auth.uid` and `exists()`/`get()` check on `/world_territories/{sectorId}`.

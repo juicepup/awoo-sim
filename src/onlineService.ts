@@ -21,7 +21,8 @@ import {
   where,
   orderBy,
   limit,
-  serverTimestamp
+  serverTimestamp,
+  writeBatch
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from './firebase';
 
@@ -199,6 +200,59 @@ export interface PvpRoomState {
   winReason: string;
 }
 
+export interface TerritoryClaim {
+  id: string;
+  gx: number;
+  gy: number;
+  zone: string;
+  ownerUid: string;
+  ownerUsername: string;
+  packName: string;
+  royalTitle: string;
+  powerScore: number;
+  defenseRating: number;
+  fortify: number;
+  shieldUntilMs: number;
+  effectiveShieldUntilMs: number;
+  movedAtMs: number;
+  wins: number;
+  raidsFended: number;
+}
+
+export interface TerritoryEvent {
+  id: string;
+  kind: 'visit' | 'raid';
+  sectorId: string;
+  actorUid: string;
+  actorUsername: string;
+  actorPackName: string;
+  actorPower: number;
+  targetUid: string;
+  targetPackName: string;
+  outcome: 'friendly' | 'victory' | 'repelled';
+  spoilsNote: string;
+  deltaIntegrity: number;
+  createdAtMs: number;
+}
+
+export interface TerritoryFairnessCheck {
+  canVisit: boolean;
+  visitReason: string;
+  canAttack: boolean;
+  attackReason: string;
+  fairBandLabel: string;
+  shieldRemainingSec: number;
+  winChancePct: number;
+}
+
+const SETTLER_SHIELD_MS = 10 * 60 * 1000;
+const POST_RAID_SHIELD_MS = 10 * 60 * 1000;
+const RELOCATE_COOLDOWN_MS = 90 * 1000;
+const RAID_COOLDOWN_MS = 75 * 1000;
+const VISIT_COOLDOWN_MS = 45 * 1000;
+const FAIR_MIN_RATIO = 0.45;
+const FAIR_MAX_RATIO = 1.75;
+
 function sanitizeString(val: unknown, maxLen: number, fallback = ''): string {
   if (typeof val !== 'string') return fallback;
   return val.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, maxLen) || fallback;
@@ -259,6 +313,9 @@ class AwooOnlineService {
   activePvpRoom: PvpRoomState | null = null;
   studListings: StudListing[] = [];
   ladderEntries: LadderEntry[] = [];
+  worldTerritories: TerritoryClaim[] = [];
+  territoryEvents: TerritoryEvent[] = [];
+  myTerritory: TerritoryClaim | null = null;
 
   private ws: WebSocket | null = null;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
@@ -266,11 +323,42 @@ class AwooOnlineService {
   private localPackName = 'Hollow Creek Pack';
   private guestId: string;
   private lastRecordedRoomEndId: string | null = null;
+  private lastRaidAtMs = 0;
+  private lastVisitAtMs = 0;
+  private seenTerritoryEventIds = new Set<string>();
 
   constructor() {
     this.guestId = this.getOrCreateGuestId();
+    this.loadSeenTerritoryEvents();
     this.initAuth();
     this.connectWs();
+  }
+
+  private loadSeenTerritoryEvents(): void {
+    try {
+      const raw = localStorage.getItem('awoo_seen_territory_events');
+      if (raw) {
+        const arr = JSON.parse(raw) as unknown[];
+        if (Array.isArray(arr)) {
+          arr.slice(-120).forEach((id) => {
+            if (typeof id === 'string') this.seenTerritoryEventIds.add(id);
+          });
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  private markTerritoryEventSeen(id: string): void {
+    if (!id || this.seenTerritoryEventIds.has(id)) return;
+    this.seenTerritoryEventIds.add(id);
+    try {
+      const list = Array.from(this.seenTerritoryEventIds).slice(-120);
+      localStorage.setItem('awoo_seen_territory_events', JSON.stringify(list));
+    } catch {
+      // ignore storage errors
+    }
   }
 
   private getOrCreateGuestId(): string {
@@ -297,12 +385,19 @@ class AwooOnlineService {
         try {
           await this.ensureUserProfile(u, this.pendingUsername || undefined);
           this.pendingUsername = null;
-          await Promise.allSettled([this.fetchStudMarket(), this.fetchLadder()]);
+          await Promise.allSettled([
+            this.fetchStudMarket(),
+            this.fetchLadder(),
+            this.fetchWorldTerritories()
+          ]);
         } catch (err) {
           console.warn('Profile sync warning:', err);
         }
       } else {
         this.profile = null;
+        this.worldTerritories = [];
+        this.territoryEvents = [];
+        this.myTerritory = null;
       }
       this.identifyWs();
       this.emitUpdate();
@@ -830,6 +925,439 @@ class AwooOnlineService {
     }
   }
 
+  async fetchWorldTerritories(): Promise<TerritoryClaim[]> {
+    if (!this.user) {
+      this.worldTerritories = [];
+      this.territoryEvents = [];
+      this.myTerritory = null;
+      return [];
+    }
+    const terrPath = 'world_territories';
+    const eventsPath = 'territory_events';
+    let claimsSnap;
+    try {
+      claimsSnap = await getDocs(query(collection(db, 'world_territories'), limit(100)));
+    } catch (err) {
+      handleFirestoreError(err, OperationType.LIST, terrPath);
+    }
+
+    let events: TerritoryEvent[] = [];
+    try {
+      const evSnap = await getDocs(
+        query(collection(db, 'territory_events'), where('createdAtMs', '>=', 0), orderBy('createdAtMs', 'desc'), limit(50))
+      );
+      evSnap.forEach((dSnap) => {
+        const d = dSnap.data() as Record<string, unknown>;
+        events.push({
+          id: String(d.id || dSnap.id),
+          kind: d.kind === 'raid' ? 'raid' : 'visit',
+          sectorId: String(d.sectorId || ''),
+          actorUid: String(d.actorUid || ''),
+          actorUsername: String(d.actorUsername || 'Alpha'),
+          actorPackName: String(d.actorPackName || 'Pack'),
+          actorPower: Number(d.actorPower || 100),
+          targetUid: String(d.targetUid || ''),
+          targetPackName: String(d.targetPackName || 'Pack'),
+          outcome: d.outcome === 'victory' ? 'victory' : d.outcome === 'repelled' ? 'repelled' : 'friendly',
+          spoilsNote: String(d.spoilsNote || ''),
+          deltaIntegrity: Number(d.deltaIntegrity || 0),
+          createdAtMs: Number(d.createdAtMs || 0)
+        });
+      });
+    } catch (err) {
+      handleFirestoreError(err, OperationType.LIST, eventsPath);
+    }
+
+    const latestRaidOnTarget = new Map<string, number>();
+    for (const ev of events) {
+      if (ev.kind === 'raid') {
+        const prev = latestRaidOnTarget.get(ev.targetUid) || 0;
+        if (ev.createdAtMs > prev) latestRaidOnTarget.set(ev.targetUid, ev.createdAtMs);
+      }
+      if (ev.actorUid === this.user.uid && ev.kind === 'raid' && ev.createdAtMs > this.lastRaidAtMs) {
+        this.lastRaidAtMs = ev.createdAtMs;
+      }
+      if (ev.actorUid === this.user.uid && ev.kind === 'visit' && ev.createdAtMs > this.lastVisitAtMs) {
+        this.lastVisitAtMs = ev.createdAtMs;
+      }
+    }
+
+    const list: TerritoryClaim[] = [];
+    claimsSnap.forEach((docSnap) => {
+      const d = docSnap.data() as Record<string, unknown>;
+      const ownerUid = String(d.ownerUid || '');
+      const baseShield = Number(d.shieldUntilMs || 0);
+      const raidTime = latestRaidOnTarget.get(ownerUid) || 0;
+      const postRaidShield = raidTime > 0 ? raidTime + POST_RAID_SHIELD_MS : 0;
+      list.push({
+        id: String(d.id || docSnap.id),
+        gx: Number(d.gx || 0),
+        gy: Number(d.gy || 0),
+        zone: String(d.zone || 'deep_woods'),
+        ownerUid,
+        ownerUsername: String(d.ownerUsername || 'Alpha'),
+        packName: String(d.packName || 'Wild Pack'),
+        royalTitle: String(d.royalTitle || ''),
+        powerScore: Number(d.powerScore || 100),
+        defenseRating: Number(d.defenseRating || 100),
+        fortify: Number(d.fortify || 0),
+        shieldUntilMs: baseShield,
+        effectiveShieldUntilMs: Math.max(baseShield, postRaidShield),
+        movedAtMs: Number(d.movedAtMs || 0),
+        wins: Number(d.wins || 0),
+        raidsFended: Number(d.raidsFended || 0)
+      });
+    });
+
+    this.worldTerritories = list;
+    this.territoryEvents = events;
+    this.myTerritory = list.find((c) => c.ownerUid === this.user?.uid) || null;
+
+    // Deliver unseen incoming visits/raids that happened recently (including offline raids)
+    const now = Date.now();
+    const myUid = this.user.uid;
+    const recentIncoming = events
+      .filter((ev) => ev.targetUid === myUid && now - ev.createdAtMs < 24 * 60 * 60 * 1000 && !this.seenTerritoryEventIds.has(ev.id))
+      .slice(0, 4)
+      .reverse();
+    for (const ev of recentIncoming) {
+      this.markTerritoryEventSeen(ev.id);
+      window.dispatchEvent(new CustomEvent('awoo-territory-incoming', { detail: { kind: ev.kind, event: ev, fromSync: true } }));
+    }
+
+    this.emitUpdate();
+    return list;
+  }
+
+  async claimWorldTerritory(input: {
+    sectorId: string;
+    gx: number;
+    gy: number;
+    zone: string;
+    packName: string;
+    royalTitle: string;
+    powerScore: number;
+    defenseRating: number;
+    fortify: number;
+  }): Promise<{ ok: boolean; error?: string; claim?: TerritoryClaim }> {
+    if (!this.user || !this.profile) {
+      return { ok: false, error: 'Sign in required to claim a multiplayer territory.' };
+    }
+    if (!/^S_[0-9]+_[0-9]+$/.test(input.sectorId)) {
+      return { ok: false, error: 'Invalid territory sector.' };
+    }
+    const uid = this.user.uid;
+    const now = Date.now();
+    const existingMine = this.myTerritory;
+    const isSameSector = existingMine && existingMine.id === input.sectorId;
+
+    if (existingMine && !isSameSector && now - (existingMine.movedAtMs || 0) < RELOCATE_COOLDOWN_MS) {
+      const waitSec = Math.ceil((RELOCATE_COOLDOWN_MS - (now - existingMine.movedAtMs)) / 1000);
+      return { ok: false, error: `Relocation cooldown active (${waitSec}s left before moving your citadel again).` };
+    }
+
+    const targetRef = doc(db, 'world_territories', input.sectorId);
+    const path = `world_territories/${input.sectorId}`;
+    const powerScore = Math.max(10, Math.min(5000, Math.round(input.powerScore || 100)));
+    const defenseRating = Math.max(10, Math.min(5000, Math.round(input.defenseRating || 100)));
+    const fortify = Math.max(0, Math.min(3, Math.round(input.fortify || 0)));
+    const packName = sanitizeString(input.packName || this.localPackName, 36, this.profile.packName);
+    const royalTitle = sanitizeString(input.royalTitle || '', 48, '');
+
+    try {
+      const snap = await getDoc(targetRef);
+      if (snap.exists() && String(snap.data()?.ownerUid || '') !== uid) {
+        return { ok: false, error: 'That sector is already claimed by another player pack.' };
+      }
+
+      if (snap.exists() && isSameSector) {
+        await updateDoc(targetRef, {
+          ownerUsername: this.profile.username,
+          packName,
+          royalTitle,
+          powerScore,
+          defenseRating,
+          fortify,
+          wins: Math.max(0, Math.min(100000, Math.round(this.profile.wins || 0))),
+          updatedAt: serverTimestamp()
+        });
+      } else {
+        const myExistingSnap = await getDocs(query(collection(db, 'world_territories'), where('ownerUid', '==', uid)));
+        const batch = writeBatch(db);
+        myExistingSnap.forEach((oldDoc) => {
+          if (oldDoc.id !== input.sectorId) {
+            batch.delete(oldDoc.ref);
+          }
+        });
+        const shieldUntilMs = existingMine
+          ? Math.max(existingMine.shieldUntilMs || 0, now + 120 * 1000)
+          : now + SETTLER_SHIELD_MS;
+        batch.set(targetRef, {
+          id: input.sectorId,
+          gx: Math.max(0, Math.min(9, Math.round(input.gx))),
+          gy: Math.max(0, Math.min(6, Math.round(input.gy))),
+          zone: sanitizeString(input.zone, 24, 'deep_woods'),
+          ownerUid: uid,
+          ownerUsername: this.profile.username,
+          packName,
+          royalTitle,
+          powerScore,
+          defenseRating,
+          fortify,
+          shieldUntilMs,
+          movedAtMs: now,
+          wins: Math.max(0, Math.min(100000, Math.round(this.profile.wins || 0))),
+          raidsFended: existingMine?.raidsFended || 0,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        });
+        await batch.commit();
+      }
+
+      this.sendWs({ type: 'territory:placed', sectorId: input.sectorId });
+      await this.fetchWorldTerritories();
+      return { ok: true, claim: this.myTerritory || undefined };
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, path);
+    }
+  }
+
+  async vacateWorldTerritory(): Promise<{ ok: boolean; error?: string }> {
+    if (!this.user) return { ok: false, error: 'Sign in required.' };
+    const path = 'world_territories';
+    try {
+      const myExistingSnap = await getDocs(query(collection(db, 'world_territories'), where('ownerUid', '==', this.user.uid)));
+      const batch = writeBatch(db);
+      myExistingSnap.forEach((d) => batch.delete(d.ref));
+      await batch.commit();
+      this.myTerritory = null;
+      this.sendWs({ type: 'territory:placed', sectorId: '' });
+      await this.fetchWorldTerritories();
+      return { ok: true };
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, path);
+    }
+  }
+
+  evaluateTerritoryFairness(target: TerritoryClaim, myPower: number): TerritoryFairnessCheck {
+    const now = Date.now();
+    const shieldRemainingSec = Math.max(0, Math.ceil((target.effectiveShieldUntilMs - now) / 1000));
+    const safeMyPower = Math.max(10, myPower);
+    const ratio = safeMyPower / Math.max(10, target.powerScore || 100);
+    const fairBandLabel = ratio > FAIR_MAX_RATIO
+      ? 'Too Strong (Fair Play Protected)'
+      : ratio < FAIR_MIN_RATIO
+        ? 'Too Weak (Dangerously Outmatched)'
+        : ratio < 0.85
+          ? 'Fair Match (Underdog Bonus)'
+          : 'Fair Match';
+
+    if (!this.user) {
+      return {
+        canVisit: false,
+        visitReason: 'Sign in to visit player territories.',
+        canAttack: false,
+        attackReason: 'Sign in to raid player territories.',
+        fairBandLabel,
+        shieldRemainingSec,
+        winChancePct: 50
+      };
+    }
+    if (target.ownerUid === this.user.uid) {
+      return {
+        canVisit: false,
+        visitReason: 'Your own pack citadel.',
+        canAttack: false,
+        attackReason: 'Cannot attack your own territory.',
+        fairBandLabel: 'Home Pack',
+        shieldRemainingSec,
+        winChancePct: 0
+      };
+    }
+
+    const visitWait = Math.max(0, Math.ceil((VISIT_COOLDOWN_MS - (now - this.lastVisitAtMs)) / 1000));
+    const canVisit = visitWait <= 0;
+    const visitReason = canVisit ? 'Send a friendly envoy with gifts.' : `Envoy resting (${visitWait}s cooldown).`;
+
+    const raidWait = Math.max(0, Math.ceil((RAID_COOLDOWN_MS - (now - this.lastRaidAtMs)) / 1000));
+    const underdogBonus = ratio < 1 ? Math.min(0.18, (1 - ratio) * 0.36) : 0;
+    const attEff = safeMyPower * (1 + underdogBonus);
+    const defEff = Math.max(20, target.defenseRating * 1.15 + target.fortify * 18);
+    const winChancePct = Math.max(18, Math.min(82, Math.round((attEff / (attEff + defEff)) * 100)));
+
+    let canAttack = true;
+    let attackReason = `Balanced border raid (~${winChancePct}% odds).`;
+    if (shieldRemainingSec > 0) {
+      canAttack = false;
+      const mins = Math.floor(shieldRemainingSec / 60);
+      const secs = shieldRemainingSec % 60;
+      attackReason = `Peace Shield active (${mins}m ${String(secs).padStart(2, '0')}s remaining).`;
+    } else if (ratio > FAIR_MAX_RATIO) {
+      canAttack = false;
+      attackReason = `Fair Play Guard: your power (${safeMyPower}) exceeds 1.75× target (${target.powerScore}).`;
+    } else if (ratio < FAIR_MIN_RATIO) {
+      canAttack = false;
+      attackReason = `Fair Play Guard: target (${target.powerScore}) is >2.2× stronger than your pack (${safeMyPower}).`;
+    } else if (raidWait > 0) {
+      canAttack = false;
+      attackReason = `War Party recovering (${raidWait}s raid cooldown).`;
+    }
+
+    return {
+      canVisit,
+      visitReason,
+      canAttack,
+      attackReason,
+      fairBandLabel,
+      shieldRemainingSec,
+      winChancePct
+    };
+  }
+
+  async sendTerritoryVisit(
+    target: TerritoryClaim,
+    envoy: { name: string; coatPrimary: string; coatSecondary: string; eyeColor: string; mutation: string },
+    myPackStats: { packName: string; powerScore: number }
+  ): Promise<{ ok: boolean; error?: string }> {
+    if (!this.user || !this.profile) {
+      return { ok: false, error: 'Sign in required to send an envoy visit.' };
+    }
+    const check = this.evaluateTerritoryFairness(target, myPackStats.powerScore);
+    if (!check.canVisit) {
+      return { ok: false, error: check.visitReason };
+    }
+
+    const now = Date.now();
+    const id = `tev_${this.user.uid.slice(0, 6)}_${now.toString(36)}`;
+    const path = `territory_events/${id}`;
+    const actorPackName = sanitizeString(myPackStats.packName || this.localPackName, 36, this.profile.packName);
+    const spoilsNote = sanitizeString(`${envoy.name} brought friendly herbs & berries to ${target.packName}.`, 140);
+
+    try {
+      await setDoc(doc(db, 'territory_events', id), {
+        id,
+        kind: 'visit',
+        sectorId: target.id,
+        actorUid: this.user.uid,
+        actorUsername: this.profile.username,
+        actorPackName,
+        actorPower: Math.max(10, Math.min(5000, Math.round(myPackStats.powerScore || 100))),
+        targetUid: target.ownerUid,
+        targetPackName: sanitizeString(target.packName, 36, 'Wild Pack'),
+        outcome: 'friendly',
+        spoilsNote,
+        deltaIntegrity: 4,
+        createdAtMs: now,
+        createdAt: serverTimestamp()
+      });
+      this.lastVisitAtMs = now;
+      this.markTerritoryEventSeen(id);
+      this.sendWs({
+        type: 'territory:interact',
+        eventId: id,
+        kind: 'visit',
+        sectorId: target.id,
+        targetUid: target.ownerUid,
+        actorPower: myPackStats.powerScore,
+        outcome: 'friendly',
+        spoilsNote,
+        deltaIntegrity: 4,
+        envoyName: envoy.name,
+        coatPrimary: envoy.coatPrimary,
+        coatSecondary: envoy.coatSecondary,
+        eyeColor: envoy.eyeColor,
+        mutation: envoy.mutation
+      });
+      await this.fetchWorldTerritories();
+      return { ok: true };
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, path);
+    }
+  }
+
+  async launchTerritoryRaid(
+    target: TerritoryClaim,
+    myPackStats: { packName: string; powerScore: number },
+    raider: { name: string; coatPrimary: string; coatSecondary: string; eyeColor: string; mutation: string }
+  ): Promise<{ ok: boolean; error?: string; won?: boolean; winChancePct?: number; spoilsNote?: string }> {
+    if (!this.user || !this.profile) {
+      return { ok: false, error: 'Sign in required to launch a fair territory raid.' };
+    }
+    const check = this.evaluateTerritoryFairness(target, myPackStats.powerScore);
+    if (!check.canAttack) {
+      return { ok: false, error: check.attackReason };
+    }
+
+    const now = Date.now();
+    const won = Math.random() * 100 < check.winChancePct;
+    const outcome = won ? 'victory' : 'repelled';
+    const deltaIntegrity = won ? -10 : 5;
+    const actorPackName = sanitizeString(myPackStats.packName || this.localPackName, 36, this.profile.packName);
+    const spoilsNote = sanitizeString(
+      won
+        ? `${actorPackName} raided ${target.packName}'s border cache (+2 Jerky, +1 Flint, +10 Knowledge).`
+        : `${target.packName}'s Watchtower & Wardens repelled ${actorPackName}'s raiders!`,
+      140
+    );
+
+    const id = `ter_${this.user.uid.slice(0, 6)}_${now.toString(36)}`;
+    const path = `territory_events/${id}`;
+    try {
+      await setDoc(doc(db, 'territory_events', id), {
+        id,
+        kind: 'raid',
+        sectorId: target.id,
+        actorUid: this.user.uid,
+        actorUsername: this.profile.username,
+        actorPackName,
+        actorPower: Math.max(10, Math.min(5000, Math.round(myPackStats.powerScore || 100))),
+        targetUid: target.ownerUid,
+        targetPackName: sanitizeString(target.packName, 36, 'Wild Pack'),
+        outcome,
+        spoilsNote,
+        deltaIntegrity,
+        createdAtMs: now,
+        createdAt: serverTimestamp()
+      });
+
+      // Fair play: launching a raid forfeits your own territory's Peace Shield and records wins
+      if (this.myTerritory) {
+        const nextWins = won ? (this.myTerritory.wins || 0) + 1 : this.myTerritory.wins || 0;
+        await updateDoc(doc(db, 'world_territories', this.myTerritory.id), {
+          shieldUntilMs: 0,
+          wins: nextWins,
+          updatedAt: serverTimestamp()
+        }).catch(() => undefined);
+      }
+      if (won) {
+        await this.updateProfileFields({ wins: (this.profile.wins || 0) + 1 }).catch(() => undefined);
+      }
+
+      this.lastRaidAtMs = now;
+      this.markTerritoryEventSeen(id);
+      this.sendWs({
+        type: 'territory:interact',
+        eventId: id,
+        kind: 'raid',
+        sectorId: target.id,
+        targetUid: target.ownerUid,
+        actorPower: myPackStats.powerScore,
+        outcome,
+        spoilsNote,
+        deltaIntegrity,
+        envoyName: raider.name,
+        coatPrimary: raider.coatPrimary,
+        coatSecondary: raider.coatSecondary,
+        eyeColor: raider.eyeColor,
+        mutation: raider.mutation
+      });
+      await this.fetchWorldTerritories();
+      return { ok: true, won, winChancePct: check.winChancePct, spoilsNote };
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, path);
+    }
+  }
+
   private connectWs(): void {
     if (typeof window === 'undefined') return;
     if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) return;
@@ -894,6 +1422,24 @@ class AwooOnlineService {
             window.dispatchEvent(new CustomEvent('awoo-pvp-end', { detail: { room, won, mySide } }));
           }
           this.emitUpdate();
+        }
+      } else if (type === 'territory:refresh') {
+        if (this.user) {
+          void this.fetchWorldTerritories();
+        }
+      } else if (type === 'territory:incoming') {
+        const ev = msg.event as (TerritoryEvent & {
+          coatPrimary?: string;
+          coatSecondary?: string;
+          eyeColor?: string;
+          mutation?: string;
+          envoyName?: string;
+        }) | undefined;
+        if (ev && ev.id && !this.seenTerritoryEventIds.has(ev.id)) {
+          this.markTerritoryEventSeen(ev.id);
+          window.dispatchEvent(new CustomEvent('awoo-territory-incoming', {
+            detail: { kind: ev.kind, event: ev, fromSync: false }
+          }));
         }
       }
     });
