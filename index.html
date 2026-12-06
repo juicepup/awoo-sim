@@ -11401,6 +11401,16 @@
         if ((wolf.betrayalTimer || 0) > 0) wolf.betrayalTimer = Math.max(0, wolf.betrayalTimer - dt);
         if ((wolf.courtshipCooldown || 0) > 0) wolf.courtshipCooldown = Math.max(0, wolf.courtshipCooldown - dt);
         if ((wolf.postpartumCooldown || 0) > 0) wolf.postpartumCooldown = Math.max(0, wolf.postpartumCooldown - dt);
+        if (wolf.actionCooldowns) {
+          for (const k of Object.keys(wolf.actionCooldowns)) {
+            wolf.actionCooldowns[k] = Math.max(0, wolf.actionCooldowns[k] - dt);
+            if (wolf.actionCooldowns[k] <= 0) delete wolf.actionCooldowns[k];
+          }
+        }
+        if (wolf.commitLock) {
+          wolf.commitLock.untilTimer -= dt;
+          if (wolf.commitLock.untilTimer <= 0) wolf.commitLock = null;
+        }
 
         if (wolf.pregnancy && !wolf.isVisitor) {
           const pregSpeed = 100 / (wolf.pregnancy.durationSec || 44);
@@ -11432,24 +11442,28 @@
         }
 
         const season = getSeason();
+        const nightNow = isNightTime();
         const summerDrain = state.weather === "Heatwave" ? 1.65 : (season === "Summer" ? 1.2 : 1.0);
-        const nightFactor = isNightTime() && !wolf.mutations.includes("Bioluminescent Tail") ? 1.3 : 1.0;
+        const nightFactor = nightNow && !wolf.mutations.includes("Bioluminescent Tail") ? 1.3 : 1.0;
         const socialMult = 0.55 + (p.sociability / 100) * 1.1;
         const isolationDrain = p.sociability >= 66 && wolf.isolatedSec > 8 ? 0.35 : 0;
         const crowdStress = p.sociability <= 34 && wolf.crowdedSec > 6 ? 0.32 : 0;
+        const hungerResilience = hasDisorder(wolf, "pica_hoarder") ? 0.88 : 1.0;
+        const energyInsomnia = hasDisorder(wolf, "nocturnal_insomniac") && !nightNow ? 1.14 : 1.0;
+        const curiosityWanderMult = hasDisorder(wolf, "wanderlust") ? 2.0 : 1.0;
+        const paranoidSafetyMult = hasDisorder(wolf, "anxious_paranoid") ? 2.0 : 1.0;
 
-        wolf.needs.hunger = Math.max(0, wolf.needs.hunger - dt * 0.34 * summerDrain);
-        wolf.needs.energy = Math.max(0, wolf.needs.energy - dt * ((wolf.state === "SLEEPING" || wolf.state === "FIREPIT_REST") ? 0 : 0.25 * summerDrain));
+        wolf.needs.hunger = Math.max(0, wolf.needs.hunger - dt * 0.34 * summerDrain * hungerResilience);
+        wolf.needs.energy = Math.max(0, wolf.needs.energy - dt * ((wolf.state === "SLEEPING" || wolf.state === "FIREPIT_REST" || wolf.state === "NARCOLEPSY_NAP") ? 0 : 0.25 * summerDrain * energyInsomnia));
         wolf.needs.curiosity = Math.max(
           0,
-          wolf.needs.curiosity - dt * (wolf.mutations.includes("Bioluminescent Tail") ? 0.12 : 0.22)
+          wolf.needs.curiosity - dt * (wolf.mutations.includes("Bioluminescent Tail") ? 0.12 : 0.22) * curiosityWanderMult
         );
         wolf.needs.social = Math.max(0, wolf.needs.social - dt * 0.22 * socialMult);
         const outsideClearing = !isInsideClearing(wolf.x, wolf.y);
-        wolf.needs.safety = Math.max(
-          0,
-          Math.min(100, wolf.needs.safety + dt * ((outsideClearing && !wolf.isVisitor ? -0.75 * nightFactor : 0.25) - isolationDrain - crowdStress))
-        );
+        const baseSafetyDelta = (outsideClearing && !wolf.isVisitor ? -0.75 * nightFactor : 0.25) - isolationDrain - crowdStress;
+        const safetyDelta = baseSafetyDelta < 0 ? baseSafetyDelta * paranoidSafetyMult : baseSafetyDelta;
+        wolf.needs.safety = Math.max(0, Math.min(100, wolf.needs.safety + dt * safetyDelta));
 
         if (!wolf.isVisitor && wolf.needs.hunger <= 0) {
           wolf.parts.torso.hp = Math.max(0, wolf.parts.torso.hp - dt * 0.3);
@@ -11528,11 +11542,39 @@
             }
             break;
           }
+          case "IDLE_MANUAL": {
+            wolf.vx = 0;
+            wolf.vy = 0;
+            if ((wolf.commandQueue && wolf.commandQueue.length > 0) || wolf.autonomyEnabled !== false) {
+              finishWolfTask(wolf);
+              break;
+            }
+            const criticalHunger = wolf.needs.hunger < 18 && getTotalFoodCount() > 0;
+            const criticalHp = isWolfInjured(wolf) && Object.values(wolf.parts).some((bp) => bp.hp < 34);
+            if (criticalHunger || criticalHp) {
+              assignAutonomousTask(wolf);
+            }
+            break;
+          }
+          case "NARCOLEPSY_NAP": {
+            wolf.vx = 0;
+            wolf.vy = 0;
+            wolf.needs.energy = Math.min(100, wolf.needs.energy + dt * 20.4);
+            for (const bp of BODY_PARTS) {
+              if (wolf.parts[bp.key].hp > 0 && wolf.parts[bp.key].hp < 100) {
+                wolf.parts[bp.key].hp = Math.min(100, wolf.parts[bp.key].hp + dt * 1.5);
+              }
+            }
+            if (wolf.stateTimer >= 4.5) {
+              finishWolfTask(wolf, "NARCOLEPSY_NAP", 18);
+            }
+            break;
+          }
           case "PONDER": {
             wolf.vx = 0;
             wolf.vy = 0;
             if (wolf.stateTimer >= (wolf.ponderDuration || 3.4)) {
-              assignAutonomousTask(wolf);
+              finishWolfTask(wolf, "PONDER", 10);
             }
             break;
           }
@@ -11556,14 +11598,14 @@
             }
             if (wolf.stateTimer >= 8.5) {
               wolf.howledOnce = false;
-              assignAutonomousTask(wolf);
+              finishWolfTask(wolf, "LEISURE_ACT", 10);
             }
             break;
           }
           case "GO_LEISURE_SOCIAL": {
             const pal = state.wolves.find((w) => w.id === wolf.target.wolfId && w.alive);
             if (!pal) {
-              assignAutonomousTask(wolf);
+              finishWolfTask(wolf, "GO_LEISURE_SOCIAL", 6);
               break;
             }
             if (moveToward(wolf, pal.x + 18, pal.y + 4, dt)) {
@@ -11574,19 +11616,20 @@
               adjustRelationship(wolf, pal, isSpar ? 7 : 11);
               if (canCourt(wolf, pal)) adjustRomance(wolf, pal, isSpar ? 4 : 7);
               if (wolf.familiar) wolf.familiarBond = (wolf.familiarBond || 0) + 1;
+              recordWolfSkill(wolf, "social", 1);
               if (isSpar) {
                 addThought(wolf, `Shared a spirited sparring match with ${pal.name}!`, true);
               } else {
                 addThought(wolf, `Paused to groom pine needles out of ${pal.name}'s coat.`, true);
               }
               spawnCourtshipParticles((wolf.x + pal.x) / 2, (wolf.y + pal.y) / 2, 3);
-              assignAutonomousTask(wolf);
+              finishWolfTask(wolf, "GO_LEISURE_SOCIAL", 9);
             }
             break;
           }
           case "ROAM": {
             const arrived = moveToward(wolf, wolf.target.x, wolf.target.y, dt);
-            if (arrived || wolf.stateTimer > 12.5) assignAutonomousTask(wolf);
+            if (arrived || wolf.stateTimer > 12.5) finishWolfTask(wolf, "ROAM", 6);
             break;
           }
           case "FLEEING": {
@@ -11595,7 +11638,7 @@
               if (isWolfInjured(wolf)) {
                 setWolfTask(wolf, "GO_MEDICAL", getMedicalTarget(), "Seeking Medical Nest");
               } else {
-                assignAutonomousTask(wolf);
+                finishWolfTask(wolf, "ROAM", 5);
               }
             }
             break;
@@ -11615,7 +11658,6 @@
               wolf.stateTimer = 0;
               wolf.stateLabel = "Resting by Communal Firepit";
               addThought(wolf, "Sitting by the new firepit makes my aching leg feel a lot better.", true);
-              // Shared hearth warmth nurtures romance drips
               const nearPartner = state.wolves.find(
                 (o) => o.alive && o.id !== wolf.id && Math.hypot(o.x - wolf.x, o.y - wolf.y) < 62 && canCourt(wolf, o)
               );
@@ -11630,9 +11672,9 @@
             wolf.needs.safety = Math.min(100, wolf.needs.safety + dt * 4.5);
             wolf.coldExposure = Math.max(0, (wolf.coldExposure || 0) - dt * 18);
             if (wolf.coldExposure <= 12 && wolf.needs.energy >= 88 && wolf.stateTimer > 7) {
-              assignAutonomousTask(wolf);
+              finishWolfTask(wolf, "FIREPIT_SOCIAL", 9);
             } else if (wolf.stateTimer > 12) {
-              assignAutonomousTask(wolf);
+              finishWolfTask(wolf, "FIREPIT_SOCIAL", 9);
             }
             break;
           }
@@ -11652,25 +11694,28 @@
               setWolfTask(wolf, "GO_INTERCEPT", { raiderId: raider.id, x: raider.x, y: raider.y }, `Intercepting ${raider.name}`);
               break;
             }
-            if (wolf.stateTimer > 10) assignAutonomousTask(wolf);
+            if (wolf.stateTimer > 10) {
+              recordWolfSkill(wolf, "patrol", 0.5);
+              finishWolfTask(wolf, "GO_GUARD", 8);
+            }
             break;
           }
           case "GO_INTERCEPT": {
             const raider = state.raiders.find((r) => r.id === wolf.target.raiderId && r.alive && !r.retreating);
             if (!raider) {
-              assignAutonomousTask(wolf);
+              finishWolfTask(wolf, "GO_INTERCEPT", 4);
               break;
             }
             if (moveToward(wolf, raider.x, raider.y, dt) || Math.hypot(raider.x - wolf.x, raider.y - wolf.y) < 18) {
               resolveRaiderClash(wolf, raider);
-              assignAutonomousTask(wolf);
+              finishWolfTask(wolf, "GO_INTERCEPT", 6);
             }
             break;
           }
           case "GO_HUNT_PREY": {
             const prey = (state.prey || []).find((pr) => pr.id === wolf.target.preyId && pr.alive && !pr.bolted);
             if (!prey) {
-              assignAutonomousTask(wolf);
+              finishWolfTask(wolf, "GO_HUNT_PREY", 4);
               break;
             }
             let destX = prey.x;
@@ -11689,7 +11734,7 @@
           case "HUNTING": {
             const prey = (state.prey || []).find((pr) => pr.id === wolf.target.preyId && pr.alive && !pr.bolted);
             if (!prey) {
-              assignAutonomousTask(wolf);
+              finishWolfTask(wolf, "GO_HUNT_PREY", 5);
               break;
             }
             moveToward(wolf, prey.x, prey.y, dt);
@@ -11704,15 +11749,16 @@
               if (moveToward(wolf, LANDMARKS.den.x + 12, LANDMARKS.den.y + 8, dt)) {
                 state.inventory.meat += wolf.target.returningMeat;
                 state.inventory.knowledge += 2;
+                recordWolfSkill(wolf, "hunt", 1);
                 addThought(wolf, `Stashed ${wolf.target.returningMeat} Raw Meat from ${wolf.target.preyName}.`, true);
                 playSound("craft");
-                assignAutonomousTask(wolf);
+                finishWolfTask(wolf, "GO_HAUL_CARCASS", 6);
               }
               break;
             }
             const carcass = (state.carcasses || []).find((c) => c.id === wolf.target.carcassId && c.meatLeft > 0);
             if (!carcass) {
-              assignAutonomousTask(wolf);
+              finishWolfTask(wolf, "GO_HAUL_CARCASS", 5);
               break;
             }
             if (moveToward(wolf, carcass.x, carcass.y, dt)) {
@@ -11726,7 +11772,7 @@
           case "GO_ARGUE": {
             const targetW = state.wolves.find((w) => w.id === wolf.target.wolfId && w.alive);
             if (!targetW) {
-              assignAutonomousTask(wolf);
+              finishWolfTask(wolf, "GO_ARGUE", 8);
               break;
             }
             if (moveToward(wolf, targetW.x, targetW.y, dt)) {
@@ -11735,14 +11781,14 @@
               addThought(wolf, `Snapped at ${targetW.name}—trust isn't mended with soft words!`, true);
               addThought(targetW, `${wolf.name} snarled at me... the tension is thick.`, true);
               playSound("growl");
-              assignAutonomousTask(wolf);
+              finishWolfTask(wolf, "GO_ARGUE", 12);
             }
             break;
           }
           case "GO_GIFT_CRUSH": {
             const targetW = state.wolves.find((w) => w.id === wolf.target.wolfId && w.alive);
             if (!targetW) {
-              assignAutonomousTask(wolf);
+              finishWolfTask(wolf, "GO_GIFT_CRUSH", 8);
               break;
             }
             if (moveToward(wolf, targetW.x, targetW.y, dt)) {
@@ -11755,17 +11801,18 @@
               adjustRomance(wolf, targetW, 14);
               spawnCourtshipParticles(targetW.x, targetW.y, 6);
               wolf.courtshipCooldown = 20;
+              recordWolfSkill(wolf, "social", 1);
               addThought(wolf, `Brought a gift to ${targetW.name} and caught their tail wagging!`, true);
               addThought(targetW, `${wolf.name} brought me a sweet gift...`, true);
               playSound("heal");
-              assignAutonomousTask(wolf);
+              finishWolfTask(wolf, "GO_GIFT_CRUSH", 12);
             }
             break;
           }
           case "GO_COURTSHIP": {
             const targetW = state.wolves.find((w) => w.id === wolf.target.wolfId && w.alive);
             if (!targetW) {
-              assignAutonomousTask(wolf);
+              finishWolfTask(wolf, "GO_COURTSHIP", 8);
               break;
             }
             if (moveToward(wolf, targetW.x, targetW.y, dt)) {
@@ -11789,11 +11836,12 @@
                 adjustRelationship(wolf, targetW, 11);
                 adjustRomance(wolf, targetW, 15);
                 wolf.courtshipCooldown = 20;
+                recordWolfSkill(wolf, "social", 1);
                 if (wolf.mateId === targetW.id && !wolf.pregnancy && !targetW.pregnancy && Math.random() < 0.65) {
                   tryConceiveLitter(wolf, targetW);
                 }
               }
-              assignAutonomousTask(wolf);
+              finishWolfTask(wolf, "GO_COURTSHIP", 12);
             }
             break;
           }
@@ -11818,7 +11866,8 @@
                 life: 0.45, maxLife: 0.45, color: "#e29b3b", size: 2.2
               });
             }
-            if (wolf.stateTimer >= 4.2) {
+            const buildMult = (hasDisorder(wolf, "hyper_fixation") ? 1.35 : 1.0) * (hasDisorder(wolf, "nocturnal_insomniac") && nightNow ? 1.35 : 1.0);
+            if (wolf.stateTimer * buildMult >= 4.2) {
               if (wolf.target.buildType) {
                 placeBuilding(wolf.target.buildType, wolf.target.x, wolf.target.y, wolf.name);
               } else if (wolf.target.upgradeId) {
@@ -11826,7 +11875,8 @@
                 if (b) upgradeBuilding(b);
               }
               wolf.needs.curiosity = Math.min(100, wolf.needs.curiosity + 20);
-              assignAutonomousTask(wolf);
+              recordWolfSkill(wolf, "craft", 1.5);
+              finishWolfTask(wolf, "GO_BUILD", 9);
             }
             break;
           }
@@ -11847,7 +11897,7 @@
               } else {
                 addThought(wolf, "Food stores are empty! Someone needs to forage or hunt.");
               }
-              assignAutonomousTask(wolf);
+              finishWolfTask(wolf, "GO_EAT", 8);
             }
             break;
           }
@@ -11868,7 +11918,7 @@
             }
             if (wolf.needs.energy >= 96 || wolf.stateTimer > 14) {
               addThought(wolf, "Woke rested from the Den stones.");
-              assignAutonomousTask(wolf);
+              finishWolfTask(wolf, "GO_SLEEP", 8);
             }
             break;
           }
@@ -11881,10 +11931,10 @@
             break;
           }
           case "GATHERING": {
-            if (wolf.stateTimer > 3.6) {
+            const gatherMult = hasDisorder(wolf, "nocturnal_insomniac") && nightNow ? 1.35 : 1.0;
+            if (wolf.stateTimer * gatherMult > 3.6) {
               const k = wolf.target.kind;
               const bonus = wolf.gear.basket ? 1 : 0;
-              const season = getSeason();
               if (k === "berries" && LANDMARKS.berries.stock > 0) {
                 const autumnBonus = season === "Autumn" ? 2 : 0;
                 const take = Math.min(LANDMARKS.berries.stock, 2 + bonus + autumnBonus);
@@ -11909,7 +11959,8 @@
                 state.inventory.herbs += totalHerbs;
                 addEvent(`${wolf.name} picked ${totalHerbs} medicinal Herbs from the garden.`, "pack");
               }
-              assignAutonomousTask(wolf);
+              recordWolfSkill(wolf, "gather", 1);
+              finishWolfTask(wolf, "GATHER_" + String(k || "BERRIES").toUpperCase(), 7);
             }
             break;
           }
@@ -11939,17 +11990,19 @@
             const workshopMult = 1 + getBuildingLevel("workshop") * 0.2;
             const concussPenalty = wolf.statuses.concussed ? 0.55 : 1.0;
             const intellectSpeed = 0.84 + ((wolf.personality?.intellect ?? 50) / 100) * 0.54;
-            const craftDuration = 5.2 / (TRAITS[wolf.trait].craftSpeedMult * knowledgeSpeed * workshopMult * concussPenalty * intellectSpeed);
+            const fixMult = hasDisorder(wolf, "hyper_fixation") ? 1.35 : 1.0;
+            const noctCraftMult = hasDisorder(wolf, "nocturnal_insomniac") && nightNow ? 1.35 : 1.0;
+            const craftDuration = 5.2 / (TRAITS[wolf.trait].craftSpeedMult * knowledgeSpeed * workshopMult * concussPenalty * intellectSpeed * fixMult * noctCraftMult);
             if (wolf.stateTimer >= craftDuration) {
               const chosen = RECIPES.find((r) => r.id === wolf.target.recipeId) || pickSmartRecipe();
               executeCraft(wolf, chosen);
               wolf.needs.curiosity = Math.min(100, wolf.needs.curiosity + 18);
-              // Shared crafting beside a compatible wolf nudges romance!
+              recordWolfSkill(wolf, "craft", 1);
               const helper = state.wolves.find(
                 (o) => o.alive && o.id !== wolf.id && Math.hypot(o.x - wolf.x, o.y - wolf.y) < 55 && canCourt(wolf, o)
               );
               if (helper) adjustRomance(wolf, helper, 5);
-              assignAutonomousTask(wolf);
+              finishWolfTask(wolf, "GO_CRAFT", 7);
             }
             break;
           }
@@ -11974,27 +12027,28 @@
             }
             if (!isWolfInjured(wolf) || wolf.stateTimer > 11) {
               wolf.inMedicalNest = false;
-              assignAutonomousTask(wolf);
+              finishWolfTask(wolf, "GO_MEDICAL", 8);
             }
             break;
           }
           case "GO_TREAT": {
             const patient = state.wolves.find((w) => w.id === wolf.target.wolfId && w.alive);
             if (!patient) {
-              assignAutonomousTask(wolf);
+              finishWolfTask(wolf, "GO_TREAT", 6);
               break;
             }
             if (moveToward(wolf, patient.x, patient.y, dt)) {
               treatWolfInjury(wolf, patient);
+              recordWolfSkill(wolf, "heal", 1);
               if (canCourt(wolf, patient)) adjustRomance(wolf, patient, 4);
-              assignAutonomousTask(wolf);
+              finishWolfTask(wolf, "GO_TREAT", 8);
             }
             break;
           }
           case "GO_DELIVER_FOOD": {
             const hungry = state.wolves.find((w) => w.id === wolf.target.wolfId && w.alive);
             if (!hungry || getTotalFoodCount() <= 0) {
-              assignAutonomousTask(wolf);
+              finishWolfTask(wolf, "GO_DELIVER_FOOD", 6);
               break;
             }
             if (moveToward(wolf, hungry.x, hungry.y, dt)) {
@@ -12003,19 +12057,20 @@
                 hungry.needs.social = Math.min(100, hungry.needs.social + 14);
                 adjustRelationship(wolf, hungry, 15);
                 if (canCourt(wolf, hungry)) adjustRomance(wolf, hungry, 6);
+                recordWolfSkill(wolf, "heal", 0.8);
                 addThought(wolf, `Brought ${meal.kind} to ${hungry.name} (${wolf.target.reason || "caretaking"}).`, true);
                 addThought(hungry, `${wolf.name} shared ${meal.kind} with me!`, true);
                 addEvent(`${wolf.name} delivered ${meal.kind} to ${wolf.target.reason || "hungry"} ${hungry.name}.`, "pack");
                 playSound("eat");
               }
-              assignAutonomousTask(wolf);
+              finishWolfTask(wolf, "GO_DELIVER_FOOD", 8);
             }
             break;
           }
           case "GO_COMFORT": {
             const grieving = state.wolves.find((w) => w.id === wolf.target.wolfId && w.alive);
             if (!grieving) {
-              assignAutonomousTask(wolf);
+              finishWolfTask(wolf, "GO_COMFORT", 8);
               break;
             }
             if (moveToward(wolf, grieving.x, grieving.y, dt)) {
@@ -12024,17 +12079,18 @@
               grieving.needs.social = Math.min(100, grieving.needs.social + 22);
               adjustRelationship(wolf, grieving, 16);
               if (canCourt(wolf, grieving)) adjustRomance(wolf, grieving, 5);
+              recordWolfSkill(wolf, "social", 1);
               addThought(wolf, `Sat quietly beside ${grieving.name} through the grief.`, true);
               addThought(grieving, `Having ${wolf.name} nearby helps steady my breath.`, true);
               addEvent(`${wolf.name} comforted grieving ${grieving.name}.`, "heal");
-              assignAutonomousTask(wolf);
+              finishWolfTask(wolf, "GO_COMFORT", 10);
             }
             break;
           }
           case "GO_SOCIAL": {
             const mate = state.wolves.find((w) => w.id === wolf.target.wolfId && w.alive);
             if (!mate) {
-              assignAutonomousTask(wolf);
+              finishWolfTask(wolf, "GO_SOCIAL", 6);
               break;
             }
             if (moveToward(wolf, mate.x, mate.y, dt)) {
@@ -12042,6 +12098,7 @@
               wolf.needs.social = Math.min(100, wolf.needs.social + socBoost);
               mate.needs.social = Math.min(100, mate.needs.social + 20);
               wolf.needs.safety = Math.min(100, wolf.needs.safety + 8);
+              recordWolfSkill(wolf, "social", 1);
               const empA = wolf.personality?.empathy ?? 50;
               const empB = mate.personality?.empathy ?? 50;
               if (empA < 30 && empB < 35 && Math.random() < 0.35) {
@@ -12059,7 +12116,7 @@
                 state.inventory.berries = Math.min(getFoodCapacity(), state.inventory.berries + 1);
                 addEvent(`${wolf.name} greeted visitor ${mate.name} (+1 Berry, +4 Knowledge).`, "pack");
               }
-              assignAutonomousTask(wolf);
+              finishWolfTask(wolf, "GO_SOCIAL", 8);
             }
             break;
           }
@@ -12078,7 +12135,7 @@
             break;
           }
           default:
-            assignAutonomousTask(wolf);
+            finishWolfTask(wolf);
         }
       }
 
@@ -12102,7 +12159,7 @@
             }
           : defaultP;
 
-        return {
+        const wolf = {
           id,
           name: opts.name,
           isPup: !!opts.isPup,
@@ -12204,26 +12261,44 @@
           departed: false,
           familiar: opts.familiar || "",
           familiarBond: opts.familiarBond || 0,
-          bio: opts.bio || ""
+          bio: opts.bio || "",
+          autonomyEnabled: opts.autonomyEnabled !== false,
+          commandQueue: Array.isArray(opts.commandQueue) ? [...opts.commandQueue] : [],
+          skillMemory: opts.skillMemory
+            ? { craft: 0, hunt: 0, heal: 0, gather: 0, patrol: 0, social: 0, ...opts.skillMemory }
+            : { craft: 0, hunt: 0, heal: 0, gather: 0, patrol: 0, social: 0 },
+          actionCooldowns: {},
+          commitLock: null,
+          behaviorGenotype: opts.behaviorGenotype
+            ? JSON.parse(JSON.stringify(opts.behaviorGenotype))
+            : createEmptyBehaviorGenotype(opts.carrierGenes || [], opts.expressedDisorders || []),
+          expressedDisorders: [],
+          carrierGenes: []
         };
+        syncBehaviorPhenotype(wolf);
+        return wolf;
       }
 
       const DEFAULT_PACK_DRAFT = [
         {
           name: "Bramble", trait: "Tinkerer", coatPrimary: "#766758", coatSecondary: "#b2a18f", eyeColor: "#e6aa3d",
-          marking: "Paws & Muzzle", mutation: "", personality: { bravery: 45, empathy: 55, intellect: 85, sociability: 48 }
+          marking: "Paws & Muzzle", mutation: "", carrierGenes: ["hyper_fixation", "nocturnal_insomniac"],
+          personality: { bravery: 45, empathy: 55, intellect: 85, sociability: 48 }
         },
         {
           name: "Sable", trait: "Caretaker", coatPrimary: "#3a404a", coatSecondary: "#6f7987", eyeColor: "#63d2a5",
-          marking: "Mask", mutation: "", personality: { bravery: 35, empathy: 90, intellect: 58, sociability: 82 }
+          marking: "Mask", mutation: "", carrierGenes: ["anxious_paranoid", "pica_hoarder"],
+          personality: { bravery: 35, empathy: 90, intellect: 58, sociability: 82 }
         },
         {
           name: "Kestrel", trait: "Wanderer", coatPrimary: "#9a5739", coatSecondary: "#d29f79", eyeColor: "#f2c14e",
-          marking: "Dorsal Stripe", mutation: "Bioluminescent Tail", personality: { bravery: 78, empathy: 48, intellect: 64, sociability: 30 }
+          marking: "Dorsal Stripe", mutation: "Bioluminescent Tail", carrierGenes: ["wanderlust", "glass_cannon"],
+          personality: { bravery: 78, empathy: 48, intellect: 64, sociability: 30 }
         },
         {
           name: "Fang", trait: "Aggressor", coatPrimary: "#493d3c", coatSecondary: "#857674", eyeColor: "#e36557",
-          marking: "Dappled", mutation: "", personality: { bravery: 88, empathy: 24, intellect: 38, sociability: 50 }
+          marking: "Dappled", mutation: "", carrierGenes: ["spontaneous_aggression", "narcolepsy"],
+          personality: { bravery: 88, empathy: 24, intellect: 38, sociability: 50 }
         }
       ];
 
@@ -12240,6 +12315,7 @@
       const state = {
         packName: "AWOO Pack",
         hoardTitle: "Wandering Pack",
+        packFocusMode: "free_roam",
         hasStarted: false,
         speed: 0,
         day: 1,
@@ -12332,6 +12408,7 @@
       function initWorld(customPackName, customWolves) {
         nextWolfId = 1;
         state.packName = (customPackName || "AWOO Pack").trim() || "AWOO Pack";
+        state.packFocusMode = "free_roam";
         state.day = 1;
         state.timeOfDaySec = 45;
         state.seasonIndex = 0;
@@ -12416,6 +12493,7 @@
             eyeColor: w.eyeColor || "#e6aa3d",
             marking: w.marking || "None",
             mutations: w.mutation ? [w.mutation] : [],
+            carrierGenes: Array.isArray(w.carrierGenes) ? [...w.carrierGenes] : [],
             spear: giveSpear,
             generation: 1,
             ageDays: 3,
@@ -14886,6 +14964,7 @@
         tooltipMeta: document.getElementById("tooltipMeta"),
         tooltipDesc: document.getElementById("tooltipDesc"),
         packRoster: document.getElementById("packRoster"),
+        packFocusBar: document.getElementById("packFocusBar"),
         packCountLabel: document.getElementById("packCountLabel"),
         knowledgeBonusLabel: document.getElementById("knowledgeBonusLabel"),
         eventList: document.getElementById("eventList"),
@@ -14893,6 +14972,12 @@
         inspectorEmpty: document.getElementById("inspectorEmpty"),
         inspectorContent: document.getElementById("inspectorContent"),
         inspNameInput: document.getElementById("inspNameInput"),
+        btnToggleWolfAutonomy: document.getElementById("btnToggleWolfAutonomy"),
+        wolfAutonomyLabel: document.getElementById("wolfAutonomyLabel"),
+        inspCmdQueueStrip: document.getElementById("inspCmdQueueStrip"),
+        inspCmdQueueList: document.getElementById("inspCmdQueueList"),
+        btnClearCmdQueue: document.getElementById("btnClearCmdQueue"),
+        btnForceHunt: document.getElementById("btnForceHunt"),
         inspMetaLine: document.getElementById("inspMetaLine"),
         inspTaskLine: document.getElementById("inspTaskLine"),
         inspAgeDetail: document.getElementById("inspAgeDetail"),
@@ -15292,6 +15377,13 @@
             .join("");
         }
 
+        if (el.packFocusBar) {
+          const curFocus = state.packFocusMode || "free_roam";
+          el.packFocusBar.querySelectorAll("[data-focus-mode]").forEach((b) => {
+            b.classList.toggle("active", b.dataset.focusMode === curFocus);
+          });
+        }
+
         renderWorldEventHud();
         renderWorkbench();
         if (inspectedBuildingId !== null) renderBuildingInspectCard();
@@ -15502,6 +15594,34 @@
         }
         el.inspTaskLine.innerHTML = `${t("insp.currentTask")} <strong>${escapeHtml(tTaskLabel(wolf.stateLabel))}</strong>`;
 
+        if (el.btnToggleWolfAutonomy) {
+          if (wolf.isVisitor) {
+            el.btnToggleWolfAutonomy.style.display = "none";
+          } else {
+            const autoOn = wolf.autonomyEnabled !== false;
+            el.btnToggleWolfAutonomy.style.display = "inline-flex";
+            el.btnToggleWolfAutonomy.classList.toggle("on", autoOn);
+            el.btnToggleWolfAutonomy.classList.toggle("off", !autoOn);
+            if (el.wolfAutonomyLabel) el.wolfAutonomyLabel.textContent = autoOn ? t("auto.on") : t("auto.off");
+          }
+        }
+        if (el.inspCmdQueueStrip && el.inspCmdQueueList) {
+          if (!wolf.isVisitor && Array.isArray(wolf.commandQueue) && wolf.commandQueue.length > 0) {
+            el.inspCmdQueueStrip.classList.add("visible");
+            el.inspCmdQueueList.innerHTML = `<strong>${escapeHtml(t("insp.queuePrefix"))}</strong> ${wolf.commandQueue.map((c) => escapeHtml(c.short || c.label)).join(" → ")}`;
+          } else {
+            el.inspCmdQueueStrip.classList.remove("visible");
+            el.inspCmdQueueList.innerHTML = "";
+          }
+        }
+
+        const needIcons = {
+          hunger: `<svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="#e29b3b" stroke-width="1.5" aria-hidden="true"><circle cx="6.5" cy="9.5" r="2.5"/><circle cx="10.5" cy="9.5" r="2.2"/><path d="M8 6.5V4l2-1"/></svg>`,
+          energy: `<svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="#57c4c9" stroke-width="1.5" aria-hidden="true"><polygon points="9,2 4,9 8,9 7,14 12,7 8,7"/></svg>`,
+          curiosity: `<svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="#9e7ce8" stroke-width="1.5" aria-hidden="true"><circle cx="7" cy="7" r="4"/><line x1="10" y1="10" x2="13.5" y2="13.5"/></svg>`,
+          social: `<svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="#48a978" stroke-width="1.5" aria-hidden="true"><path d="M8 13s-4.5-2.8-4.5-6a2.5 2.5 0 0 1 4.5-1.5A2.5 2.5 0 0 1 12.5 7c0 3.2-4.5 6-4.5 6z"/></svg>`,
+          safety: `<svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="#7aa6d8" stroke-width="1.5" aria-hidden="true"><path d="M8 2.5l5 2v3.5c0 3-2 4.8-5 5.8-3-1-5-2.8-5-5.8V4.5l5-2z"/></svg>`
+        };
         const needDefs = [
           { key: "hunger", color: "#e29b3b" },
           { key: "energy", color: "#57c4c9" },
@@ -15515,7 +15635,7 @@
             const barColor = val < 25 ? "#d9534f" : n.color;
             const lowTag = val < 28 ? ` <span style="color:#d9534f;font-size:10px;font-weight:600;">${t("insp.low")}</span>` : "";
             return `<div class="need-row">
-              <span class="need-label">${tNeed(n.key)}${lowTag}</span>
+              <span class="need-label">${needIcons[n.key] || ""}<span>${tNeed(n.key)}${lowTag}</span></span>
               <div class="need-track"><div class="need-fill" style="width:${val}%;background:${barColor}"></div></div>
               <span class="need-num">${val}%</span>
             </div>`;
@@ -15687,12 +15807,42 @@
               </div>`
             : "";
 
+          const specKey = getWolfTopSpecialty(wolf);
+          const specLabels = { craft: "Master Crafter", hunt: "Pack Hunter", heal: "Camp Healer", gather: "Forager", patrol: "Sentinel", social: "Mediator" };
+          const specialtyHtml = specKey
+            ? `<div class="detail-item"><span>${t("insp.specialty")}</span><strong style="color:var(--accent-amber);">${escapeHtml(specLabels[specKey] || specKey)}</strong></div>`
+            : "";
+
+          const disorders = Array.isArray(wolf.expressedDisorders) ? wolf.expressedDisorders : [];
+          const disorderHtml = disorders.length
+            ? `<div style="margin-top:4px;display:flex;flex-direction:column;gap:5px;">
+                <div class="detail-item"><span>${t("insp.disorders")}</span><span style="color:#d6c5ff;font-weight:600;">${disorders.length} active</span></div>
+                ${disorders.map((dk) => {
+                  const def = BEHAVIOR_GENES[dk];
+                  if (!def) return "";
+                  return `<div class="disorder-card">
+                    <div class="disorder-head"><span>${escapeHtml(def.name)}</span><span style="font-size:10px;color:var(--text-muted);">${escapeHtml(def.triggerType)}</span></div>
+                    <div class="disorder-flaw">− ${escapeHtml(def.flaw)}</div>
+                    <div class="disorder-perk">+ ${escapeHtml(def.perk)}</div>
+                  </div>`;
+                }).join("")}
+              </div>`
+            : `<div class="detail-item"><span>${t("insp.disorders")}</span><span>${t("insp.none")}</span></div>`;
+
+          const carriers = Array.isArray(wolf.carrierGenes) ? wolf.carrierGenes : [];
+          const carrierHtml = carriers.length
+            ? `<div class="carrier-line"><strong>${escapeHtml(t("insp.carriers"))}:</strong> ${escapeHtml(carriers.map((k) => tBehaviorGene(k, "name")).join(", "))} (recessive)</div>`
+            : "";
+
           el.inspGeneticsList.innerHTML = `
             <div class="detail-item"><span>${t("insp.rarity")}</span><span class="rarity-badge rarity-${rarity}">${rarity} · Gen ${wolf.generation || 1}</span></div>
             <div class="detail-item"><span>${t("insp.roleTrait")} <strong>${tTrait(wolf.trait)}</strong></span></div>
             <div class="axis-explain" style="margin-bottom:6px;">${tTraitDesc(wolf.trait)}</div>
+            ${specialtyHtml}
             ${mutHtml}
-            <div class="detail-item" style="margin-bottom:6px;"><span>${t("insp.equipped")}</span><span class="gear-name">${gearText}</span></div>
+            ${disorderHtml}
+            ${carrierHtml}
+            <div class="detail-item" style="margin-bottom:6px;margin-top:4px;"><span>${t("insp.equipped")}</span><span class="gear-name">${gearText}</span></div>
             ${bioSection}
             ${axesCompactHtml}
             <div class="detail-item" style="margin-top:6px;"><span>${t("insp.bestFriend")}</span><span style="color:var(--accent-moss);">${bfText}</span></div>
@@ -16202,15 +16352,126 @@
         }
       });
 
-      document.getElementById("btnForceEat").addEventListener("click", () => {
+      if (el.packFocusBar) {
+        el.packFocusBar.addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-focus-mode]");
+          if (!btn) return;
+          const mode = btn.dataset.focusMode || "free_roam";
+          if (state.packFocusMode === mode) return;
+          state.packFocusMode = mode;
+          playSound("click");
+          for (const w of state.wolves) {
+            if (w.alive && !w.isVisitor && !w.forced && w.autonomyEnabled !== false && (w.state === "ROAM" || w.state === "PONDER" || w.state === "GUARDING")) {
+              assignAutonomousTask(w);
+            }
+          }
+          renderHUD();
+          renderInspector();
+        });
+      }
+
+      if (el.btnToggleWolfAutonomy) {
+        el.btnToggleWolfAutonomy.addEventListener("click", () => {
+          const wolf = getSelectedWolf();
+          if (!wolf || wolf.isVisitor) return;
+          wolf.autonomyEnabled = wolf.autonomyEnabled === false;
+          playSound("click");
+          if (!wolf.autonomyEnabled && !wolf.forced) {
+            setWolfTask(wolf, "IDLE_MANUAL", { x: wolf.x, y: wolf.y }, t("insp.manualIdle"), false);
+            addThought(wolf, "Holding position until you give me an order.", false);
+          } else if (wolf.autonomyEnabled && wolf.state === "IDLE_MANUAL") {
+            assignAutonomousTask(wolf);
+          }
+          renderInspector();
+        });
+      }
+
+      if (el.btnClearCmdQueue) {
+        el.btnClearCmdQueue.addEventListener("click", () => {
+          const wolf = getSelectedWolf();
+          if (!wolf) return;
+          wolf.commandQueue = [];
+          playSound("click");
+          renderInspector();
+        });
+      }
+
+      function issueWolfPlayerOrder(wolf, cmd, e) {
+        if (!wolf || !wolf.alive || wolf.isVisitor) return false;
+        if (e && e.shiftKey) {
+          if (!Array.isArray(wolf.commandQueue)) wolf.commandQueue = [];
+          if (wolf.commandQueue.length >= 4) {
+            addEvent(`${wolf.name}'s command queue is full (4 max).`, "pack");
+            return false;
+          }
+          wolf.commandQueue.push(cmd);
+          playSound("click");
+          if (wolf.state === "IDLE_MANUAL" && wolf.commandQueue.length === 1) {
+            const first = wolf.commandQueue.shift();
+            startQueuedOrder(wolf, first);
+          } else if (cmd.short) {
+            addThought(wolf, `Queued next: ${cmd.short}.`, false);
+          }
+          renderInspector();
+          return true;
+        }
+        wolf.commandQueue = [];
+        startQueuedOrder(wolf, cmd);
+        playSound("click");
+        renderInspector();
+        return true;
+      }
+
+      document.getElementById("btnForceEat").addEventListener("click", (e) => {
         const wolf = getSelectedWolf();
         if (!wolf) return;
-        setWolfTask(wolf, "GO_EAT", { x: LANDMARKS.berries.x + 12, y: LANDMARKS.berries.y + 16 }, "Ordered: Eat Berries", true);
-        addThought(wolf, "Heading straight for the Berry Bush.", true);
-        renderInspector();
+        const useCellar = (state.inventory.meat || 0) > 0 || (state.inventory.jerky || 0) > 0 || state.inventory.berries <= 0;
+        const cellar = useCellar ? getBestBuilding("root_cellar") : null;
+        const eatTarget = cellar
+          ? { x: cellar.x + 12, y: cellar.y + 16 }
+          : useCellar
+            ? { x: LANDMARKS.den.x + 18, y: LANDMARKS.den.y + 14 }
+            : { x: LANDMARKS.berries.x + 12, y: LANDMARKS.berries.y + 16 };
+        issueWolfPlayerOrder(wolf, {
+          state: "GO_EAT",
+          target: eatTarget,
+          label: "Ordered: Eat Food",
+          short: "Eat",
+          thought: useCellar ? "Heading to the food stores for Meat." : "Heading straight for the Berry Bush."
+        }, e);
       });
 
-      document.getElementById("btnForceCraft").addEventListener("click", () => {
+      if (el.btnForceHunt) {
+        el.btnForceHunt.addEventListener("click", (e) => {
+          const wolf = getSelectedWolf();
+          if (!wolf) return;
+          if (wolf.isPup) {
+            addThought(wolf, "Too young to hunt in the Outer Forest!", true);
+            renderInspector();
+            return;
+          }
+          let preyList = (state.prey || []).filter((pr) => pr.alive && !pr.bolted);
+          if (preyList.length === 0) {
+            const spawned = spawnPrey(Math.random() < 0.65 ? "small" : "medium");
+            if (spawned) preyList = [spawned];
+          }
+          const targetPrey = pickAutonomousPreyTarget(wolf, preyList) || preyList[0];
+          if (!targetPrey) {
+            addEvent("No prey tracks spotted nearby right now.", "scavenge");
+            return;
+          }
+          wolf.huntRole = "Striker";
+          issueWolfPlayerOrder(wolf, {
+            state: "GO_HUNT_PREY",
+            target: { preyId: targetPrey.id, x: targetPrey.x, y: targetPrey.y },
+            label: `Ordered: Hunt ${targetPrey.name}`,
+            short: `Hunt ${targetPrey.name}`,
+            thought: `Stalking ${targetPrey.name} on your command!`
+          }, e);
+        });
+      }
+
+      document.getElementById("btnForceCraft").addEventListener("click", (e) => {
         const wolf = getSelectedWolf();
         if (!wolf) return;
         if (wolf.isPup) {
@@ -16226,40 +16487,57 @@
           return;
         }
         const bench = getBestBuilding("workshop") || LANDMARKS.crafting;
-        setWolfTask(wolf, "GO_CRAFT", { x: bench.x, y: bench.y, recipeId: recipe.id }, `Ordered: Craft ${recipe.name}`, true);
-        addThought(wolf, `On my way to craft a ${recipe.name}.`, true);
-        renderInspector();
+        issueWolfPlayerOrder(wolf, {
+          state: "GO_CRAFT",
+          target: { x: bench.x, y: bench.y, recipeId: recipe.id },
+          label: `Ordered: Craft ${recipe.name}`,
+          short: `Craft ${recipe.name}`,
+          thought: `On my way to craft a ${recipe.name}.`
+        }, e);
       });
 
-      document.getElementById("btnForceTreat").addEventListener("click", () => {
+      document.getElementById("btnForceTreat").addEventListener("click", (e) => {
         const wolf = getSelectedWolf();
         if (!wolf) return;
         if (!isWolfInjured(wolf)) {
           const injuredMate = state.wolves.find((w) => w.alive && w.id !== wolf.id && isWolfInjured(w));
           if (injuredMate) {
-            setWolfTask(wolf, "GO_TREAT", { wolfId: injuredMate.id, x: injuredMate.x, y: injuredMate.y }, `Ordered: Treat ${injuredMate.name}`, true);
-            addThought(wolf, `Rushing over to patch up ${injuredMate.name}.`, true);
+            issueWolfPlayerOrder(wolf, {
+              state: "GO_TREAT",
+              target: { wolfId: injuredMate.id, x: injuredMate.x, y: injuredMate.y },
+              label: `Ordered: Treat ${injuredMate.name}`,
+              short: `Heal ${injuredMate.name}`,
+              thought: `Rushing over to patch up ${injuredMate.name}.`
+            }, e);
           } else {
             addThought(wolf, "Everyone in the pack looks healthy right now.", true);
+            renderInspector();
           }
-          renderInspector();
           return;
         }
         const med = getMedicalTarget();
-        setWolfTask(wolf, "GO_MEDICAL", med, "Ordered: Medical Nest", true);
-        addThought(wolf, "Limping to the Medical Nest for treatment.", true);
-        renderInspector();
+        issueWolfPlayerOrder(wolf, {
+          state: "GO_MEDICAL",
+          target: med,
+          label: "Ordered: Medical Nest",
+          short: "Medical Nest",
+          thought: "Limping to the Medical Nest for treatment."
+        }, e);
       });
 
-      document.getElementById("btnForceSleep").addEventListener("click", () => {
+      document.getElementById("btnForceSleep").addEventListener("click", (e) => {
         const wolf = getSelectedWolf();
         if (!wolf) return;
-        setWolfTask(wolf, "GO_SLEEP", { x: LANDMARKS.den.x, y: LANDMARKS.den.y }, "Ordered: Sleep in Den", true);
-        addThought(wolf, "Curling up by the Safe Den embers.", true);
-        renderInspector();
+        issueWolfPlayerOrder(wolf, {
+          state: "GO_SLEEP",
+          target: { x: LANDMARKS.den.x, y: LANDMARKS.den.y },
+          label: "Ordered: Sleep in Den",
+          short: "Sleep",
+          thought: "Curling up by the Safe Den embers."
+        }, e);
       });
 
-      document.getElementById("btnForceScavenge").addEventListener("click", () => {
+      document.getElementById("btnForceScavenge").addEventListener("click", (e) => {
         const wolf = getSelectedWolf();
         if (!wolf) return;
         if (wolf.isPup) {
@@ -16275,9 +16553,13 @@
           return;
         }
         const node = OUTER_NODES[Math.floor(Math.random() * OUTER_NODES.length)];
-        setWolfTask(wolf, "GO_SCAVENGE_OUTER", { x: node.x, y: node.y, nodeName: node.name }, `Ordered: Scavenge ${node.name}`, true);
-        addThought(wolf, `Venturing into ${node.name}. Eyes sharp.`, true);
-        renderInspector();
+        issueWolfPlayerOrder(wolf, {
+          state: "GO_SCAVENGE_OUTER",
+          target: { x: node.x, y: node.y, nodeName: node.name },
+          label: `Ordered: Scavenge ${node.name}`,
+          short: `Edge (${node.name})`,
+          thought: `Venturing into ${node.name}. Eyes sharp.`
+        }, e);
       });
 
       // Time & Audio Controls
@@ -16752,10 +17034,11 @@
       // Save/Load & JSON Serialization
       function serializeGameState() {
         return {
-          version: 5,
+          version: 6,
           savedAt: new Date().toISOString(),
           packName: state.packName,
           hoardTitle: state.hoardTitle || "Wandering Pack",
+          packFocusMode: state.packFocusMode || "free_roam",
           day: state.day,
           timeOfDaySec: state.timeOfDaySec,
           seasonIndex: state.seasonIndex,
@@ -16811,6 +17094,7 @@
 
         state.packName = data.packName || "AWOO Pack";
         state.hoardTitle = data.hoardTitle || "Wandering Pack";
+        state.packFocusMode = data.packFocusMode || "free_roam";
         state.hasStarted = true;
         state.day = Math.max(1, Number(data.day) || 1);
         state.timeOfDaySec = Number(data.timeOfDaySec) || 45;
@@ -16903,8 +17187,15 @@
               frontLegs: { hp: raw.parts?.frontLegs?.hp ?? 100 },
               backLegs: { hp: raw.parts?.backLegs?.hp ?? 100 }
             },
-            statuses: { ...base.statuses, ...(raw.statuses || {}) }
+            statuses: { ...base.statuses, ...(raw.statuses || {}) },
+            skillMemory: { ...base.skillMemory, ...(raw.skillMemory || {}) },
+            autonomyEnabled: raw.autonomyEnabled !== false,
+            commandQueue: Array.isArray(raw.commandQueue) ? [...raw.commandQueue] : [],
+            actionCooldowns: {},
+            commitLock: null,
+            behaviorGenotype: raw.behaviorGenotype ? JSON.parse(JSON.stringify(raw.behaviorGenotype)) : base.behaviorGenotype
           };
+          syncBehaviorPhenotype(merged);
           if (merged.id >= maxWId) maxWId = merged.id + 1;
           return merged;
         });
@@ -17521,6 +17812,7 @@
           if (w.statuses.hypothermia) flags.push(`<span class="dir-status-flag warn">${t("st.hypothermia").split(" · ")[0]}</span>`);
           if (w.pregnancy) flags.push(`<span class="dir-status-flag mut">${t("insp.expecting")} (${Math.min(100, Math.round((w.pregnancy.progress / w.pregnancy.durationSec) * 100))}%)</span>`);
           if (w.mutations.length) flags.push(`<span class="dir-status-flag mut">${t("dir.mutatedFlag", { list: escapeHtml(w.mutations.map((m) => tMutation(m)).join(", ")) })}</span>`);
+          if (Array.isArray(w.expressedDisorders) && w.expressedDisorders.length) flags.push(`<span class="dir-status-flag mut">${escapeHtml(w.expressedDisorders.map((k) => tBehaviorGene(k, "name")).join(", "))}</span>`);
           if (w.scars.length) flags.push(`<span class="dir-status-flag warn">${t("dir.scarredFlag", { n: w.scars.length })}</span>`);
           if (w.gear && w.gear.prosthetic) flags.push(`<span class="dir-status-flag warn">${w.gear.prosthetic === "frontLegs" ? t("dir.prostheticFront") : t("dir.prostheticBack")}</span>`);
           if (flags.length === 0) flags.push(`<span class="dir-status-flag ok">${w.alive ? t("dir.healthyFlag") : t("dir.unmarkedFlag")}</span>`);
@@ -19014,6 +19306,9 @@
                 eyeColor: g.eyeColor,
                 marking: g.marking,
                 mutations: g.mutations.slice(0, 3),
+                behaviorGenotype: g.behaviorGenotype,
+                expressedDisorders: g.expressedDisorders,
+                carrierGenes: g.carrierGenes,
                 scars: g.scars,
                 lineage: `Cross-Pack Market Hybrid (${listing.packName})`
               });
@@ -19146,10 +19441,13 @@
               const g = rollPupGenetics(pA, pB);
               const rarity = computeWolfRarity({
                 mutations: g.mutations,
+                expressedDisorders: g.expressedDisorders,
                 generation: (pA.generation || 1) + 1,
                 marking: g.marking,
                 lineage: scryParentBSelect?.value?.startsWith("stud:") ? "Hybrid" : ""
               });
+              const disStr = (g.expressedDisorders || []).map((k) => tBehaviorGene(k, "name")).join(", ") || "None";
+              const carStr = (g.carrierGenes || []).map((k) => tBehaviorGene(k, "name")).join(", ") || "None";
               cards.push(`<div class="scry-card">
                 <div style="display:flex;align-items:center;gap:10px;">
                   ${buildMiniWolfSvg({ coatPrimary: g.coatPrimary, coatSecondary: g.coatSecondary, marking: g.marking, eyeColor: g.eyeColor, mutation: g.mutations[0] })}
@@ -19163,6 +19461,8 @@
                 </div>
                 <div class="panel-sub">Coat: <span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${escapeHtml(g.coatPrimary)};vertical-align:middle;"></span> / <span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${escapeHtml(g.coatSecondary)};vertical-align:middle;"></span></div>
                 <div class="panel-sub"><strong>Mutations:</strong> ${escapeHtml(g.mutations.join(", ") || "None")}</div>
+                <div class="panel-sub"><strong>Disorders:</strong> ${escapeHtml(disStr)}</div>
+                <div class="panel-sub" style="font-size:10.5px;color:var(--text-muted);"><strong>Carriers:</strong> ${escapeHtml(carStr)}</div>
               </div>`);
             }
             scryPreviewGrid.innerHTML = cards.join("");
