@@ -2,7 +2,7 @@
 
 An autonomous wolf pack simulation and survival colony game built with HTML5 Canvas, Web Audio, and vanilla JavaScript.
 
-**Play Online (GitHub Pages):** https://juicepup.github.io/awoo-sim/ *(once GitHub Pages is enabled for `main` / `/ (root)`)*
+**Play Online (GitHub Pages):** https://juicepup.github.io/awoo-sim/ 
 
 ---
 
