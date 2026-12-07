@@ -903,7 +903,7 @@
     .mood-Terrified { color: var(--accent-crimson); }
 
     .task-line {
-      margin-top: 5px;
+      margin-top: 6px;
       font-size: 11.5px;
       color: var(--text-muted);
     }
@@ -911,6 +911,42 @@
     .task-line strong {
       color: var(--text-primary);
       font-weight: 600;
+    }
+
+    .task-meter-wrap {
+      margin-top: 5px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .task-meter-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10.5px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .task-meter-track {
+      width: 100%;
+      height: 5px;
+      background-color: rgba(8, 12, 16, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .task-meter-fill {
+      height: 100%;
+      border-radius: 1px;
+      transition: width 0.2s linear;
+    }
+
+    .task-meter-pace {
+      font-size: 10px;
+      color: var(--text-muted);
     }
 
     .cmd-queue-strip {
@@ -3490,6 +3526,106 @@
       background: var(--accent-amber);
       transition: width 200ms linear;
     }
+
+    /* Alpha Account Sign Up CTA */
+    .btn-alpha-signup {
+      background: linear-gradient(135deg, rgba(226, 155, 59, 0.22), rgba(72, 169, 120, 0.2));
+      border: 1px solid rgba(226, 155, 59, 0.6);
+      color: #ffd896;
+      font-weight: 700;
+      border-radius: var(--radius-sm);
+      padding: 5px 10px;
+      font-size: 11.5px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 140ms ease, border-color 140ms ease;
+    }
+    .btn-alpha-signup:hover {
+      background: linear-gradient(135deg, rgba(226, 155, 59, 0.34), rgba(72, 169, 120, 0.3));
+      border-color: var(--accent-amber);
+      color: #fff2d6;
+    }
+
+    /* Wolf Gender Symbol */
+    .sex-symbol {
+      display: inline-block;
+      font-weight: 800;
+      font-size: 12px;
+      line-height: 1;
+      vertical-align: middle;
+    }
+    .sex-symbol.male { color: #7ac7f5; }
+    .sex-symbol.female { color: #f095a8; }
+
+    /* Significant Wolf Decision Confirmation Modal */
+    #decisionConfirmModal {
+      z-index: 80;
+    }
+    .decision-card {
+      width: min(500px, 95vw);
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+      overflow: hidden;
+    }
+    .decision-badge-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .decision-category {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-amber);
+    }
+    .decision-queue-count {
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+    }
+    .decision-headline {
+      font-family: var(--font-display);
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+      line-height: 1.25;
+    }
+    .decision-body-text {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+    }
+    .decision-preview-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      margin-bottom: 4px;
+    }
+    .decision-preview-meta {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+    .decision-preview-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
   </style>
 </head>
 <body>
@@ -3634,6 +3770,7 @@
           <span data-i18n="btn.arenaHub">Arena</span>
         </button>
         <button type="button" class="account-btn-pill btn-ico" id="btnOpenAuthModal" data-i18n="btn.signIn">Sign In</button>
+        <button type="button" class="btn-alpha-signup btn-ico" id="btnOpenSignUpModal" data-i18n="btn.signUp" title="Create a new Alpha Account for Cloud Saves, Multiplayer Territory & Studding Market">Sign Up</button>
         <button type="button" id="btnOpenHelp" data-i18n-title="tip.guide" title="Field Guide — Seasons, Hunting, Genetics & Buildings" aria-label="Guide" style="padding:5px 8px;">?</button>
         <div class="popover-wrap">
           <button type="button" id="btnToggleMore" aria-expanded="false" data-i18n="btn.menu">Menu ▾</button>
@@ -4107,6 +4244,7 @@
       </div>
       <div class="modal-foot">
         <button type="button" id="btnLoadSavedFromSetup" style="display:none;margin-right:auto;" data-i18n="setup.loadSaved">Load Saved Pack</button>
+        <button type="button" class="btn-alpha-signup" id="btnOpenSignUpFromSetup" data-i18n="btn.makeAlpha" title="Create an Alpha Account to save packs online & claim a territory">Make Alpha Account</button>
         <button type="button" id="btnCancelPackSetup" style="display:none;" data-i18n="setup.resume">Resume Current Pack</button>
         <button type="button" class="btn-primary" id="btnStartColony" data-i18n="setup.start">Start Colony</button>
       </div>
@@ -4264,6 +4402,7 @@
             <button type="button" class="hub-tab-btn active" id="btnAuthModeLogin" data-i18n="auth.signInTab">Sign In</button>
             <button type="button" class="hub-tab-btn" id="btnAuthModeRegister" data-i18n="auth.registerTab">Create Account</button>
           </div>
+          <div class="panel-sub" id="authModeHint" style="margin-bottom:8px;">Sign in or create an Alpha Account with username, email &amp; password for cloud saves, multiplayer territories, and stud listings.</div>
           <div style="display:flex;flex-direction:column;gap:9px;">
             <div id="authUsernameRow" style="display:none;">
               <label class="field-label" for="authUsernameInput" data-i18n="auth.username">Alpha Username</label>
@@ -4578,6 +4717,28 @@
     </div>
   </div>
 
+  <!-- SIGNIFICANT WOLF DECISION CONFIRMATION POP-UP -->
+  <div class="modal-backdrop" id="decisionConfirmModal" role="dialog" aria-modal="true" aria-labelledby="decisionModalTitle">
+    <div class="modal-card decision-card">
+      <div class="modal-head">
+        <span class="modal-title" id="decisionModalTitle">Pack Decision</span>
+        <span class="decision-queue-count" id="decisionQueueLabel"></span>
+      </div>
+      <div class="modal-body">
+        <div class="decision-badge-row">
+          <span class="decision-category" id="decisionCategoryLabel">Significant Event</span>
+        </div>
+        <div class="decision-headline" id="decisionHeadline"></div>
+        <div class="decision-body-text" id="decisionBodyText"></div>
+        <div class="decision-preview-box" id="decisionPreviewArea" style="display:none;"></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" id="btnDecisionDecline">Decline</button>
+        <button type="button" class="btn-primary" id="btnDecisionConfirm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Floating Stat Formula Breakdown Tooltip -->
   <div class="stat-formula-tooltip" id="statTooltip" role="tooltip" aria-hidden="true">
     <div class="stat-tip-title" id="statTipTitle"></div>
@@ -4588,6 +4749,7 @@
   <script>
     (function () {
       "use strict";
+      let state = null;
 
       /* =========================================================================
          1. CONFIGURATION & CONSTANTS
@@ -4600,9 +4762,9 @@
       const CLEARING_CENTER = { x: 550, y: 350 };
       const CLEARING_RADIUS_X = 415;
       const CLEARING_RADIUS_Y = 248;
-      const DAY_LENGTH_SEC = 180; // 3 minutes per full day-night cycle at 1x
+      const DAY_LENGTH_SEC = 260; // Slower ~4.3 minute day-night cycle at 1x
       const DAYS_PER_SEASON = 3;
-      const PUP_MATURATION_SEC = 120;
+      const PUP_MATURATION_SEC = 180;
       const MAX_PACK_WOLVES = 12;
       const SAVE_STORAGE_KEY = "awoo_save_v1";
       const LEGACY_SAVE_STORAGE_KEY = "packhollow_save_v1";
@@ -4983,6 +5145,8 @@
           "btn.arenaHub": "Arena",
           "tip.arenaHub": "Live PvP Arena, Studding Market, Survival Ladder, Scrying & Gathering",
           "btn.signIn": "Sign In",
+          "btn.signUp": "Sign Up",
+          "btn.makeAlpha": "Make Alpha Account",
           "side.inspectorTab": "Wolf Inspector",
           "side.chatTab": "Global Chat",
           "chat.postTrade": "+ Trade",
@@ -8061,7 +8225,7 @@
         if (svgF) svgF.textContent = t("svg.front");
         if (svgB) svgB.textContent = t("svg.back");
         const soundBtn = document.getElementById("btnSound");
-        if (soundBtn && typeof state !== "undefined") {
+        if (soundBtn && state) {
           soundBtn.textContent = state.soundEnabled ? t("menu.audioOn") : t("menu.audioOff");
         }
         const s1 = document.getElementById("langSelect");
@@ -8380,6 +8544,254 @@
 
       const VISITOR_PACKS = Object.keys(RIVAL_PACKS);
 
+      const PROC_PACK_PREFIXES = [
+        "Ash", "Frost", "Moss", "Cinder", "Briar", "Rime", "Shadow", "Iron",
+        "Storm", "Hollow", "Mist", "Thorn", "Silver", "Dusk", "Crag", "Amber"
+      ];
+      const PROC_PACK_ROOTS = [
+        "fang", "claw", "glow", "veil", "pine", "ridge", "pelt", "howl",
+        "watch", "heart", "brook", "thorn"
+      ];
+      const PROC_PACK_TITLES = [
+        "Pack", "Clan", "Collective", "Raiders", "Exiles", "Wardens", "Stalkers", "Covenant"
+      ];
+      const PROC_PACK_ARCHETYPES = [
+        {
+          disposition: "Hostile",
+          standingMin: -42,
+          standingMax: -14,
+          coatPrimary: "#6e3230",
+          coatSecondary: "#b56a5b",
+          eyeColor: "#e36557",
+          badgeColor: "#d9534f",
+          furPref: "short",
+          sizeBias: 1.12,
+          signatureMutation: "Redfang Berserker Fangs",
+          territoryStyle: "Border Raiders"
+        },
+        {
+          disposition: "Cautious",
+          standingMin: -4,
+          standingMax: 18,
+          coatPrimary: "#354f46",
+          coatSecondary: "#78a68e",
+          eyeColor: "#63d2a5",
+          badgeColor: "#48a978",
+          furPref: "medium",
+          sizeBias: 0.96,
+          signatureMutation: "Mossglow Bioluminescent Spores",
+          territoryStyle: "Forager Kin"
+        },
+        {
+          disposition: "Guarded",
+          standingMin: -22,
+          standingMax: 4,
+          coatPrimary: "#5d6e7d",
+          coatSecondary: "#c4d7e6",
+          eyeColor: "#7ac7f5",
+          badgeColor: "#57c4c9",
+          furPref: "dire",
+          sizeBias: 1.18,
+          signatureMutation: "Frostbound Ice-Pelt",
+          territoryStyle: "Ridge Sentinels"
+        },
+        {
+          disposition: "Warm",
+          standingMin: 10,
+          standingMax: 30,
+          coatPrimary: "#7c5b43",
+          coatSecondary: "#d2b48c",
+          eyeColor: "#f2c14e",
+          badgeColor: "#e29b3b",
+          furPref: "long",
+          sizeBias: 1.02,
+          signatureMutation: "Echo-Ear",
+          territoryStyle: "Nomad Traders"
+        },
+        {
+          disposition: "Guarded",
+          standingMin: -18,
+          standingMax: 8,
+          coatPrimary: "#433b52",
+          coatSecondary: "#8e83ab",
+          eyeColor: "#b388ff",
+          badgeColor: "#9e7ce8",
+          furPref: "long",
+          sizeBias: 0.94,
+          signatureMutation: "Bioluminescent Tail",
+          territoryStyle: "Twilight Mystics"
+        },
+        {
+          disposition: "Hostile",
+          standingMin: -36,
+          standingMax: -10,
+          coatPrimary: "#4b4138",
+          coatSecondary: "#948472",
+          eyeColor: "#e6aa3d",
+          badgeColor: "#c87a3b",
+          furPref: "medium",
+          sizeBias: 1.08,
+          signatureMutation: "Venom Fang",
+          territoryStyle: "Canyon Stalkers"
+        }
+      ];
+      const PROC_WOLF_SYLLABLES_A = [
+        "Krag", "Lark", "Rime", "Vex", "Sleet", "Thorn", "Mire", "Sorrel",
+        "Tarn", "Rook", "Bram", "Fenn", "Skadi", "Vane", "Ochre", "Flax",
+        "Kite", "Wren", "Gale", "Cairn", "Nyx", "Bryn", "Riven", "Kova"
+      ];
+
+      function randomWolfSex() {
+        return Math.random() < 0.5 ? "Male" : "Female";
+      }
+
+      function getWolfSexSymbol(sex) {
+        return sex === "Female" ? "♀" : "♂";
+      }
+
+      function formatWolfSexHtml(sex) {
+        const isF = sex === "Female";
+        return `<span class="sex-symbol ${isF ? "female" : "male"}" title="${isF ? "Female" : "Male"}">${isF ? "♀" : "♂"}</span>`;
+      }
+
+      function generateProceduralRivalPacks(count = 4) {
+        const packs = {};
+        const usedNames = new Set();
+        const usedWolfNames = new Set();
+        const shuffledArch = [...PROC_PACK_ARCHETYPES].sort(() => Math.random() - 0.5);
+        const traitKeys = Object.keys(TRAITS);
+
+        for (let i = 0; i < count; i++) {
+          const arch = shuffledArch[i % shuffledArch.length];
+          let packName = "";
+          for (let attempt = 0; attempt < 24; attempt++) {
+            const p = PROC_PACK_PREFIXES[Math.floor(Math.random() * PROC_PACK_PREFIXES.length)];
+            const r = PROC_PACK_ROOTS[Math.floor(Math.random() * PROC_PACK_ROOTS.length)];
+            const t = PROC_PACK_TITLES[Math.floor(Math.random() * PROC_PACK_TITLES.length)];
+            const cand = `${p}${r} ${t}`;
+            if (!usedNames.has(cand)) {
+              packName = cand;
+              break;
+            }
+          }
+          if (!packName) packName = `Wildpine Pack ${i + 1}`;
+          usedNames.add(packName);
+
+          const rosterCount = 3 + Math.floor(Math.random() * 3);
+          const roster = [];
+          const scoutNames = [];
+          for (let j = 0; j < rosterCount; j++) {
+            const pool = PROC_WOLF_SYLLABLES_A.filter((n) => !usedWolfNames.has(n));
+            const wName = pool.length
+              ? pool[Math.floor(Math.random() * pool.length)]
+              : `${packName.split(" ")[0].slice(0, 4)}-${j + 1}`;
+            usedWolfNames.add(wName);
+            scoutNames.push(wName);
+            const sex = j === 0 ? "Female" : j === 1 ? "Male" : randomWolfSex();
+            const wTrait = traitKeys[Math.floor(Math.random() * traitKeys.length)];
+            roster.push({
+              id: 7000 + i * 20 + j,
+              name: wName,
+              sex,
+              trait: wTrait,
+              furLength: arch.furPref,
+              sizeGene: clampSizeGene(arch.sizeBias + (Math.random() - 0.5) * 0.22)
+            });
+          }
+
+          const defaultStanding = Math.round(
+            arch.standingMin + Math.random() * (arch.standingMax - arch.standingMin)
+          );
+          packs[packName] = {
+            name: packName,
+            procedural: true,
+            disposition: arch.disposition,
+            territoryStyle: arch.territoryStyle,
+            defaultStanding,
+            standing: defaultStanding,
+            note: `${arch.disposition} · ${arch.territoryStyle}`,
+            signatureMutation: arch.signatureMutation,
+            coatPrimary: blendColors(arch.coatPrimary, arch.coatSecondary, Math.floor(Math.random() * 18)),
+            coatSecondary: arch.coatSecondary,
+            eyeColor: arch.eyeColor,
+            badgeColor: arch.badgeColor,
+            furPref: arch.furPref,
+            sizeBias: arch.sizeBias,
+            aiPower: 42 + Math.floor(Math.random() * 36),
+            scoutNames,
+            roster
+          };
+        }
+        return packs;
+      }
+
+      function getRivalPackNames() {
+        const keys = state?.rivalPacks ? Object.keys(state.rivalPacks) : [];
+        return keys.length ? keys : Object.keys(RIVAL_PACKS);
+      }
+
+      function getRivalPackDef(packName) {
+        const entry = state?.rivalPacks?.[packName];
+        if (entry && entry.coatPrimary && Array.isArray(entry.scoutNames)) return entry;
+        if (RIVAL_PACKS[packName]) {
+          return { ...RIVAL_PACKS[packName], ...(entry || {}) };
+        }
+        const firstKey = getRivalPackNames()[0];
+        if (firstKey && state?.rivalPacks?.[firstKey]?.coatPrimary) {
+          return state.rivalPacks[firstKey];
+        }
+        return RIVAL_PACKS["Redfang Raiders"];
+      }
+
+      function pickProceduralPackWolf(packName, preferredSex = null) {
+        const def = getRivalPackDef(packName);
+        const roster = Array.isArray(def.roster) ? def.roster : [];
+        if (roster.length) {
+          const filtered = preferredSex ? roster.filter((r) => r.sex === preferredSex) : roster;
+          const pool = filtered.length ? filtered : roster;
+          return pool[Math.floor(Math.random() * pool.length)];
+        }
+        const names = def.scoutNames || VISITOR_NAMES;
+        return {
+          id: 8000 + Math.floor(Math.random() * 1800),
+          name: names[Math.floor(Math.random() * names.length)],
+          sex: preferredSex || randomWolfSex(),
+          trait: Math.random() < 0.5 ? "Wanderer" : "Aggressor",
+          furLength: def.furPref || "medium",
+          sizeGene: clampSizeGene(def.sizeBias || 1.0)
+        };
+      }
+
+      function evolveProceduralRivalPacks() {
+        if (!state.rivalPacks) return;
+        for (const [packName, entry] of Object.entries(state.rivalPacks)) {
+          if (!entry) continue;
+          const powerShift = Math.floor(Math.random() * 9) - 3;
+          entry.aiPower = Math.max(25, Math.min(180, (entry.aiPower || 50) + powerShift));
+          if (Math.random() < 0.35) {
+            const standShift = Math.floor(Math.random() * 7) - 3;
+            entry.standing = Math.max(-100, Math.min(100, (entry.standing || 0) + standShift));
+          }
+          if (Array.isArray(entry.roster) && entry.roster.length < 6 && Math.random() < 0.18) {
+            const traitKeys = Object.keys(TRAITS);
+            const newName = PROC_WOLF_SYLLABLES_A[Math.floor(Math.random() * PROC_WOLF_SYLLABLES_A.length)] + (Math.random() < 0.35 ? "-Paw" : "");
+            if (!entry.roster.some((r) => r.name === newName)) {
+              entry.roster.push({
+                id: 7000 + Math.floor(Math.random() * 2500),
+                name: newName,
+                sex: randomWolfSex(),
+                trait: traitKeys[Math.floor(Math.random() * traitKeys.length)],
+                furLength: entry.furPref || "medium",
+                sizeGene: clampSizeGene(entry.sizeBias || 1.0)
+              });
+              if (!entry.scoutNames) entry.scoutNames = [];
+              entry.scoutNames.push(newName);
+              entry.note = `${getStandingLabel(entry.standing)} · Welcomed pup ${newName}`;
+            }
+          }
+        }
+      }
+
       const WORLD_EVENT_DEFS = {
         great_migration: {
           id: "great_migration",
@@ -8400,7 +8812,7 @@
           durationSec: 78,
           accent: "#e29b3b",
           icon: "tournament",
-          startDesc: "Redfang, Mossglow & Frostbound hunters entered the Outer Forest to compete for prey! Outscore rival packs before time expires.",
+          startDesc: "Neighboring rival hunters entered the Outer Forest to compete for prey! Outscore rival packs before time expires.",
           endDesc: "Hunting horns echo across the pines as the tournament concludes."
         },
         verdant_bloom: {
@@ -8648,7 +9060,17 @@
         };
       }
 
-      function createDefaultWorldMapSectors() {
+      function createDefaultWorldMapSectors(rivalPacksObj = null) {
+        const packKeys = rivalPacksObj && Object.keys(rivalPacksObj).length
+          ? Object.keys(rivalPacksObj)
+          : (state?.rivalPacks && Object.keys(state.rivalPacks).length
+            ? Object.keys(state.rivalPacks)
+            : Object.keys(RIVAL_PACKS));
+        const p0 = packKeys[0] || "Redfang Raiders";
+        const p1 = packKeys[1 % packKeys.length] || p0;
+        const p2 = packKeys[2 % packKeys.length] || p0;
+        const p3 = packKeys[3 % packKeys.length] || p1;
+
         const sectors = [];
         for (let gy = 0; gy < WAR_MAP_ROWS; gy++) {
           for (let gx = 0; gx < WAR_MAP_COLS; gx++) {
@@ -8664,10 +9086,11 @@
 
             let owner = isCore ? "pack" : "neutral";
             let rivalPack = "";
-            if (gx === 9 && gy === 0) { owner = "rival"; rivalPack = "Frostbound Exiles"; }
-            else if (gx === 9 && (gy === 3 || gy === 4)) { owner = "rival"; rivalPack = "Redfang Raiders"; }
-            else if (gx === 0 && gy === 6) { owner = "rival"; rivalPack = "Mossglow Collective"; }
-            else if (gx === 8 && (gy === 1 || gy === 5)) { owner = "rival"; rivalPack = gy === 1 ? "Frostbound Exiles" : "Redfang Raiders"; }
+            if (gx === 9 && gy === 0) { owner = "rival"; rivalPack = p2; }
+            else if (gx === 9 && (gy === 3 || gy === 4)) { owner = "rival"; rivalPack = p0; }
+            else if (gx === 0 && gy === 6) { owner = "rival"; rivalPack = p1; }
+            else if (gx === 8 && (gy === 1 || gy === 5)) { owner = "rival"; rivalPack = gy === 1 ? p2 : p3; }
+            else if (gx === 7 && gy === 0 && packKeys.length >= 4) { owner = "rival"; rivalPack = p3; }
 
             const nearCore = gx >= 3 && gx <= 6 && gy >= 1 && gy <= 4;
             const explored = isCore || nearCore;
@@ -9328,7 +9751,7 @@
         const hungerRate = Number(Math.max(0.68, Math.min(1.52, 1.0 + szDelta * 0.72 + build.hungerDelta)).toFixed(2));
         const physicalSpeedMult = Number(Math.max(0.68, Math.min(1.38, 1.0 - szDelta * 0.42 + fur.speedBonus + (build.key === "lean" ? 0.04 : build.key === "stocky" ? -0.03 : 0))).toFixed(2));
         const seasonNow = typeof getSeason === "function" ? getSeason() : "Spring";
-        const weatherNow = typeof state !== "undefined" ? state.weather : "Clear";
+        const weatherNow = state ? state.weather : "Clear";
         const isWarmWeather = seasonNow === "Summer" || weatherNow === "Heatwave";
         const energyDrainMult = Number(
           Math.max(0.65, Math.min(1.55, (1.0 - (stamina.value - 10) * 0.02) * (isWarmWeather ? fur.heatDrainMult : 1.0))).toFixed(2)
@@ -9864,9 +10287,109 @@
         }
       }
 
+      let decisionQueue = [];
+      let activeDecision = null;
+      let savedSpeedBeforeDecision = null;
+
+      function renderDecisionModal() {
+        const modal = document.getElementById("decisionConfirmModal");
+        if (!modal) return;
+        if (!activeDecision) {
+          modal.classList.remove("open");
+          return;
+        }
+        const qLabel = document.getElementById("decisionQueueLabel");
+        const catLabel = document.getElementById("decisionCategoryLabel");
+        const headlineEl = document.getElementById("decisionHeadline");
+        const bodyEl = document.getElementById("decisionBodyText");
+        const prevEl = document.getElementById("decisionPreviewArea");
+        const declBtn = document.getElementById("btnDecisionDecline");
+        const confBtn = document.getElementById("btnDecisionConfirm");
+
+        if (qLabel) qLabel.textContent = decisionQueue.length > 0 ? `+${decisionQueue.length} waiting` : "";
+        if (catLabel) catLabel.textContent = activeDecision.category || "Pack Decision";
+        if (headlineEl) headlineEl.innerHTML = activeDecision.headline || "Significant Moment";
+        if (bodyEl) bodyEl.innerHTML = activeDecision.body || "";
+        if (prevEl) {
+          if (activeDecision.previewHtml) {
+            prevEl.innerHTML = activeDecision.previewHtml;
+            prevEl.style.display = "flex";
+          } else {
+            prevEl.innerHTML = "";
+            prevEl.style.display = "none";
+          }
+        }
+        if (declBtn) declBtn.textContent = activeDecision.declineLabel || "Decline";
+        if (confBtn) confBtn.textContent = activeDecision.confirmLabel || "Confirm";
+        modal.classList.add("open");
+      }
+
+      function closeDecisionModal(accepted) {
+        if (!activeDecision) return;
+        const current = activeDecision;
+        activeDecision = null;
+        try {
+          if (accepted && typeof current.onConfirm === "function") {
+            current.onConfirm();
+          } else if (!accepted && typeof current.onDecline === "function") {
+            current.onDecline();
+          }
+        } catch (err) {
+          console.error("Decision modal callback error:", err);
+        }
+
+        if (decisionQueue.length > 0) {
+          activeDecision = decisionQueue.shift();
+          renderDecisionModal();
+        } else {
+          renderDecisionModal();
+          if (savedSpeedBeforeDecision !== null) {
+            const restore = savedSpeedBeforeDecision;
+            savedSpeedBeforeDecision = null;
+            setSpeed(restore);
+          }
+          renderHUD();
+          renderInspector();
+        }
+      }
+
+      function queueDecisionModal(opts) {
+        if (!opts || !opts.headline) return false;
+        if (opts.dedupeKey) {
+          if (activeDecision?.dedupeKey === opts.dedupeKey) return false;
+          if (decisionQueue.some((d) => d.dedupeKey === opts.dedupeKey)) return false;
+        }
+        if (activeDecision) {
+          decisionQueue.push(opts);
+          renderDecisionModal();
+          return true;
+        }
+        if (savedSpeedBeforeDecision === null) {
+          savedSpeedBeforeDecision = state.speed || 1;
+          if (state.speed !== 0) setSpeed(0);
+        }
+        activeDecision = opts;
+        renderDecisionModal();
+        return true;
+      }
+
+      (function wireDecisionModalButtons() {
+        const modal = document.getElementById("decisionConfirmModal");
+        const confBtn = document.getElementById("btnDecisionConfirm");
+        const declBtn = document.getElementById("btnDecisionDecline");
+        if (confBtn) confBtn.addEventListener("click", () => closeDecisionModal(true));
+        if (declBtn) declBtn.addEventListener("click", () => closeDecisionModal(false));
+        if (modal) {
+          modal.addEventListener("click", (e) => {
+            if (e.target === modal) closeDecisionModal(false);
+          });
+        }
+      })();
+
       function checkMateBonding(wolfA, wolfB) {
         if (!wolfA || !wolfB || !wolfA.alive || !wolfB.alive) return false;
         if (wolfA.isPup || wolfB.isPup || areWolvesRelated(wolfA, wolfB)) return false;
+        if ((wolfA.mateDeclineCooldown || 0) > 0 || (wolfB.mateDeclineCooldown || 0) > 0) return false;
         const mateA = getWolfMate(wolfA);
         const mateB = getWolfMate(wolfB);
         if ((mateA && mateA.alive) || (mateB && mateB.alive)) return false;
@@ -9874,34 +10397,67 @@
         const rAB = wolfA.romance[wolfB.id] || 0;
         const rBA = wolfB.romance[wolfA.id] || 0;
         const fAB = wolfA.relationships[wolfB.id] || 0;
-        if (rAB >= 58 && rBA >= 52 && fAB >= 18) {
-          wolfA.mateId = wolfB.id;
-          wolfA.mateName = wolfB.name;
-          wolfA.crushId = null;
-          wolfA.crushName = "";
-          wolfB.mateId = wolfA.id;
-          wolfB.mateName = wolfA.name;
-          wolfB.crushId = null;
-          wolfB.crushName = "";
+        if (rAB >= 82 && rBA >= 78 && fAB >= 40) {
+          const idLow = Math.min(wolfA.id, wolfB.id);
+          const idHigh = Math.max(wolfA.id, wolfB.id);
+          const isSameSex = wolfA.sex && wolfB.sex && wolfA.sex === wolfB.sex;
+          const comp = computeCompatibility(wolfA, wolfB);
+          const familyNote = isSameSex
+            ? "As a same-sex pair, they will raise orphaned stray pups rescued from the pines."
+            : "As an opposite-sex pair, they can raise biological litters together.";
 
-          syncFamilyTreeWolf(wolfA);
-          syncFamilyTreeWolf(wolfB);
-          spawnCourtshipParticles((wolfA.x + wolfB.x) / 2, (wolfA.y + wolfB.y) / 2, 8);
-          playSound("heal");
+          queueDecisionModal({
+            dedupeKey: `mate:${idLow}_${idHigh}`,
+            category: isSameSex ? "Mate Proposal · Same-Sex Pair" : "Mate Proposal · Pack Bond",
+            headline: `${wolfA.name} ${formatWolfSexHtml(wolfA.sex)} & ${wolfB.name} ${formatWolfSexHtml(wolfB.sex)} Want to Become Mates`,
+            body: `After slow, steady courtship (${comp.label}, ${comp.score}% compatibility), <b>${wolfA.name}</b> and <b>${wolfB.name}</b> are ready to pledge a lifelong mate bond. ${familyNote}`,
+            previewHtml: `
+              <div style="display:flex;align-items:center;gap:6px;">${buildMiniWolfSvg(wolfA)}${buildMiniWolfSvg(wolfB)}</div>
+              <div class="decision-preview-meta">
+                <div><b>${wolfA.name}</b> (${wolfA.sex} · ${tTrait(wolfA.trait)}) &amp; <b>${wolfB.name}</b> (${wolfB.sex} · ${tTrait(wolfB.trait)})</div>
+                <div class="sub">Romance ${Math.round(rAB)}/${Math.round(rBA)} · Bond ${Math.round(fAB)} · ${comp.label}</div>
+              </div>
+            `,
+            confirmLabel: "Bless Mate Bond",
+            declineLabel: "Stay Friends",
+            onConfirm: () => {
+              if (!wolfA.alive || !wolfB.alive || getWolfMate(wolfA)?.alive || getWolfMate(wolfB)?.alive) return;
+              wolfA.mateId = wolfB.id;
+              wolfA.mateName = wolfB.name;
+              wolfA.crushId = null;
+              wolfA.crushName = "";
+              wolfB.mateId = wolfA.id;
+              wolfB.mateName = wolfA.name;
+              wolfB.crushId = null;
+              wolfB.crushName = "";
 
-          if (wolfA.isVisitor || wolfB.isVisitor) {
-            const vis = wolfA.isVisitor ? wolfA : wolfB;
-            const packW = wolfA.isVisitor ? wolfB : wolfA;
-            vis.visitTimer = Math.max(vis.visitTimer, 30);
-            adjustRivalStanding(vis.visitorPack, 14, "Cross-pack mate bond");
-            addThought(packW, `${vis.name} and I pledged ourselves as Mates—even across pack borders.`, true);
-            addEvent(`Cross-Pack Bond! ${packW.name} and visitor ${vis.name} (${vis.visitorPack}) became Mates!`, "genetics");
-          } else {
-            addThought(wolfA, `${wolfB.name} and I pledged ourselves as Mates beneath the pines.`, true);
-            addThought(wolfB, `My heart belongs to ${wolfA.name} now.`, true);
-            addEvent(`${wolfA.name} & ${wolfB.name} bonded as Mates after heartfelt courtship!`, "genetics");
-          }
-          return true;
+              syncFamilyTreeWolf(wolfA);
+              syncFamilyTreeWolf(wolfB);
+              spawnCourtshipParticles((wolfA.x + wolfB.x) / 2, (wolfA.y + wolfB.y) / 2, 8);
+              playSound("heal");
+
+              if (wolfA.isVisitor || wolfB.isVisitor) {
+                const vis = wolfA.isVisitor ? wolfA : wolfB;
+                const packW = wolfA.isVisitor ? wolfB : wolfA;
+                vis.visitTimer = Math.max(vis.visitTimer, 35);
+                adjustRivalStanding(vis.visitorPack, 14, "Cross-pack mate bond");
+                addThought(packW, `${vis.name} and I pledged ourselves as Mates—even across pack borders.`, true);
+                addEvent(`Cross-Pack Bond! ${packW.name} and visitor ${vis.name} (${vis.visitorPack}) became Mates!`, "genetics");
+              } else {
+                addThought(wolfA, `${wolfB.name} and I pledged ourselves as Mates beneath the pines.`, true);
+                addThought(wolfB, `My heart belongs to ${wolfA.name} now.`, true);
+                addEvent(`${wolfA.name} & ${wolfB.name} bonded as Mates after heartfelt courtship!`, "genetics");
+              }
+            },
+            onDecline: () => {
+              wolfA.mateDeclineCooldown = 140;
+              wolfB.mateDeclineCooldown = 140;
+              wolfA.romance[wolfB.id] = Math.min(wolfA.romance[wolfB.id] || 0, 72);
+              wolfB.romance[wolfA.id] = Math.min(wolfB.romance[wolfA.id] || 0, 72);
+              addEvent(`${wolfA.name} and ${wolfB.name} decided to remain close companions for now.`, "pack");
+            }
+          });
+          return false;
         }
         return false;
       }
@@ -9929,6 +10485,7 @@
         return {
           id: wolf.id,
           name: wolf.name,
+          sex: wolf.sex || randomWolfSex(),
           trait: wolf.trait,
           personality: { ...(wolf.personality || getDefaultPersonality(wolf.trait)) },
           coatPrimary: wolf.coatPrimary,
@@ -9973,6 +10530,7 @@
         const snapshot = {
           id: wolf.id,
           name: wolf.name,
+          sex: wolf.sex || "Female",
           trait: wolf.trait,
           generation: wolf.generation || 1,
           parentIds: Array.isArray(wolf.parentIds) ? [...wolf.parentIds] : [],
@@ -10002,6 +10560,7 @@
         const node = {
           id: loverData.id,
           name: loverData.name,
+          sex: loverData.sex || randomWolfSex(),
           trait: loverData.trait || "Wanderer",
           generation: Math.max(1, (childGen || 2) - 1),
           parentIds: [],
@@ -10051,7 +10610,7 @@
         const mutations = [];
 
         // Hybrid cross-pack signature mutation chance!
-        const rivalDef = rivalPackName ? RIVAL_PACKS[rivalPackName] : null;
+        const rivalDef = rivalPackName ? getRivalPackDef(rivalPackName) : null;
         if (rivalDef && Math.random() < 0.78) {
           mutations.push(rivalDef.signatureMutation);
         } else if (Math.random() < mutChance1) {
@@ -10115,6 +10674,7 @@
         const buildType = Math.random() < 0.44 ? bA : Math.random() < 0.88 ? bB : BUILD_TYPE_KEYS[Math.floor(Math.random() * BUILD_TYPE_KEYS.length)];
 
         return {
+          sex: randomWolfSex(),
           coatPrimary,
           coatSecondary,
           eyeColor,
@@ -10164,14 +10724,24 @@
       }
 
       function applyTrauma(wolf, partKey, rawDamage, statusesToAdd, sourceLabel) {
+        const stats = computeWolfStats(wolf);
+        const isDodgable = /Raider|Scout|Charge|Venomous Bite|Border Skirmish/i.test(sourceLabel || "");
+        if (isDodgable && stats && Math.random() < (stats.dodgeChancePct || 0) / 100) {
+          addThought(wolf, "Twisted clear of the strike at the last heartbeat!", true);
+          state.particles.push({
+            x: wolf.x, y: wolf.y - 10,
+            vx: (Math.random() - 0.5) * 24, vy: -22,
+            life: 0.55, maxLife: 0.55, color: "#7aa6d8", size: 2.3
+          });
+          return;
+        }
         const royal = getRoyalAuraMods();
-        let resist = royal.coldResist * 0.45;
-        if (wolf.mutations.includes("Chitin Armor")) resist += MUTATIONS["Chitin Armor"].traumaResist;
-        if (wolf.gear.armor) resist += 0.28;
+        let resist = royal.coldResist * 0.45 + ((stats?.furArmorPct || 0) / 100);
         if (wolf.gear.spear && (sourceLabel === "Rival Scout" || sourceLabel === "Rival Raider")) resist += 0.2;
         if (hasDisorder(wolf, "glass_cannon")) resist -= 0.10;
 
-        const dmg = Math.max(4, Math.round(rawDamage * (1 - Math.min(0.68, resist))));
+        const hpScale = stats?.maxHealthMult || 1.0;
+        const dmg = Math.max(3, Math.round((rawDamage * (1 - Math.min(0.72, resist))) / hpScale));
         const part = wolf.parts[partKey];
         part.hp = Math.max(0, part.hp - dmg);
 
@@ -10304,7 +10874,9 @@
         // Winter Cold Exposure, Hypothermia & Frostbite
         if (season === "Winter") {
           const hasIcePelt = wolf.mutations.includes("Frostbound Ice-Pelt");
-          if (warmCheck.warm || wolf.gear.cloak || hasIcePelt || nearNursery) {
+          const stats = computeWolfStats(wolf);
+          const coldResPct = stats?.coldResistancePct ?? 0;
+          if (warmCheck.warm || wolf.gear.cloak || hasIcePelt || nearNursery || coldResPct >= 85) {
             const coolRate = warmCheck.warm ? 14 : (hasIcePelt ? 12 : nearNursery ? 11 : 6);
             wolf.coldExposure = Math.max(0, (wolf.coldExposure || 0) - dt * coolRate);
             if (wolf.coldExposure < 35 && wolf.statuses.hypothermia) {
@@ -10314,7 +10886,7 @@
           } else {
             const baseRate = state.weather === "Blizzard" ? 7.8 : 3.0;
             const edgeMult = isInsideClearing(wolf.x, wolf.y) ? 1.0 : 1.45;
-            const coldMult = Math.max(0.55, 1 - royal.coldResist);
+            const coldMult = Math.max(0.14, (1 - coldResPct / 100) * Math.max(0.55, 1 - royal.coldResist));
             wolf.coldExposure = Math.min(100, (wolf.coldExposure || 0) + dt * baseRate * edgeMult * coldMult);
 
             if (wolf.coldExposure >= 55 && !wolf.statuses.hypothermia) {
@@ -11113,9 +11685,11 @@
 
         const p = wolf.personality || getDefaultPersonality(wolf.trait);
         const royal = getRoyalAuraMods();
+        const stats = computeWolfStats(wolf);
         const intellectBonus = p.intellect >= 65 ? 2 : p.intellect >= 48 ? 1 : 0;
+        const statIntBonus = stats ? Math.max(0, Math.round((stats.attributes.intelligence.value - 10) * 0.35)) : 0;
         const workshopBonus = getBuildingLevel("workshop") * 3;
-        let kGain = recipe.knowledgeGain + getTraitDef(wolf.trait).knowledgeBonus + intellectBonus + workshopBonus;
+        let kGain = recipe.knowledgeGain + getTraitDef(wolf.trait).knowledgeBonus + intellectBonus + statIntBonus + workshopBonus;
         if (wolf.mutations.includes("Third Eye")) {
           kGain = Math.round(kGain * MUTATIONS["Third Eye"].knowledgeMult);
         }
@@ -11324,7 +11898,9 @@
         let speed = wolf.isPup ? 38 : 48;
         const tDef = getTraitDef(wolf.trait);
         const royal = getRoyalAuraMods();
+        const physStats = computeWolfStats(wolf);
         speed *= 1 + (tDef.speedBonus || 0) + (wolf.isVisitor ? 0 : (royal.scoutSpeedBonus || 0));
+        if (physStats) speed *= physStats.physicalSpeedMult;
         if (wolf.mutations.includes("Twin Tails")) speed *= 1 + MUTATIONS["Twin Tails"].speedBonus;
         if (hasDisorder(wolf, "wanderlust")) speed *= 1.20;
         if (hasDisorder(wolf, "pyrophobia")) speed *= 1.18;
@@ -11360,6 +11936,8 @@
         wolf.target = targetObj;
         wolf.stateLabel = label;
         wolf.stateTimer = 0;
+        wolf.leisureTime = 0;
+        wolf.taskStartEnergy = wolf.needs?.energy ?? 60;
         wolf.forced = forced;
         wolf.inMedicalNest = false;
         wolf.commitLock = commitKey ? { key: commitKey, untilTimer: commitMinSec } : null;
@@ -11401,7 +11979,7 @@
           if (!other.alive || other.id === wolf.id || other.isVisitor) continue;
           const dist = Math.hypot(other.x - wolf.x, other.y - wolf.y);
           if (dist > 175) continue;
-          if (category === "social" && (other.state === "LEISURE_HOWL" || other.state === "GO_FIREPIT_HUB" || other.state === "FIREPIT_REST")) boost += 14;
+          if (category === "social" && (other.state === "LEISURE_HOWL" || other.state === "GO_FIREPIT_HUB" || other.state === "FIREPIT_REST" || other.state === "LEISURE_SOCIALIZING" || other.state === "SOCIALIZING")) boost += 14;
           if (category === "hunt" && (other.state === "GO_HUNT_PREY" || other.state === "HUNTING")) boost += 16;
           if (category === "patrol" && (other.state === "GUARDING" || other.state === "GO_INTERCEPT")) boost += 15;
           if (category === "craft" && (other.state === "CRAFTING" || other.state === "BUILDING")) boost += 13;
@@ -11606,6 +12184,13 @@
         const skillMem = wolf.skillMemory || {};
         const cooldowns = wolf.actionCooldowns || {};
         const royal = getRoyalAuraMods();
+        const stats = computeWolfStats(wolf);
+        const strVal = stats?.attributes?.strength?.value || 10;
+        const agiVal = stats?.attributes?.agility?.value || 10;
+        const intVal = stats?.attributes?.intelligence?.value || 10;
+        const stlVal = stats?.attributes?.stealth?.value || 10;
+        const domVal = stats?.attributes?.dominance?.value || 9;
+        const coldResPct = stats?.coldResistancePct ?? 0;
         const moraleLowPenalty = (state.packMorale ?? 76) < 35 ? 0.78 : 1.0;
         const borderUrgentBoost = (state.borderIntegrity ?? 78) < 55 ? 24 : 0;
 
@@ -11670,9 +12255,10 @@
         }
 
         // Smart Object: Warmth / Communal Firepit against Winter Cold
-        if (season === "Winter" && ((wolf.coldExposure || 0) >= 34 || wolf.statuses.hypothermia) && !wolf.gear.cloak && !wolf.mutations.includes("Frostbound Ice-Pelt")) {
+        const warmTrigger = coldResPct >= 40 ? 54 : coldResPct <= -20 ? 22 : 34;
+        if (season === "Winter" && ((wolf.coldExposure || 0) >= warmTrigger || wolf.statuses.hypothermia) && !wolf.gear.cloak && !wolf.mutations.includes("Frostbound Ice-Pelt") && coldResPct < 85) {
           const warmSrc = getNearestWarmthSource(wolf.x, wolf.y);
-          const warmScore = 110 + (wolf.coldExposure || 0) * 0.9 + (wolf.statuses.hypothermia ? 45 : 0);
+          const warmScore = 110 + (wolf.coldExposure || 0) * 0.9 + (wolf.statuses.hypothermia ? 45 : 0) + (coldResPct < 0 ? 18 : 0);
           addCand("GO_WARM", warmScore, "GO_WARM", { x: warmSrc.x + (Math.random() - 0.5) * 26, y: warmSrc.y + (Math.random() - 0.5) * 22, kind: warmSrc.kind }, `Warming at ${warmSrc.kind}`);
         }
 
@@ -11681,7 +12267,7 @@
           const targetRaider = state.raiders.find((r) => r.alive && !r.retreating);
           if (targetRaider) {
             const roleCombat = (wolf.trait === "Aggressor" || wolf.trait === "Vanguard" ? 38 : wolf.trait === "Warden" ? 32 : 0);
-            let defScore = 76 + (isReckless ? 44 : 0) + roleCombat + (wolf.gear.spear ? 24 : 0) + royal.patrolBonus;
+            let defScore = 76 + (isReckless ? 44 : 0) + roleCombat + (wolf.gear.spear ? 24 : 0) + royal.patrolBonus + (strVal - 10) * 2.5 + (domVal - 9) * 1.5;
             defScore += (hasDisorder(wolf, "anxious_paranoid") ? 30 : 0) + getPackAuraBoost(wolf, "patrol") + focusBonus(["defense"]) + borderUrgentBoost;
             defScore *= skillBias("patrol");
             addCand("GO_INTERCEPT", defScore, "GO_INTERCEPT", { raiderId: targetRaider.id, x: targetRaider.x, y: targetRaider.y }, `Intercepting ${targetRaider.name}`);
@@ -11724,7 +12310,8 @@
             const chosenPrey = pickAutonomousPreyTarget(wolf, preyList);
             if (chosenPrey) {
               const eventBoost = (state.worldEvent?.id === "hunting_tournament" || state.worldEvent?.id === "great_migration") ? 28 : 0;
-              let huntScore = (totalFood <= 2 ? 42 : totalFood <= 5 ? 20 : 6) + uHunger * 1.25 + eventBoost + royal.huntBonus * 45;
+              const physHuntBoost = (agiVal - 10) * 1.8 + (stlVal - 10) * 1.6 + (strVal - 10) * 1.4;
+              let huntScore = (totalFood <= 2 ? 42 : totalFood <= 5 ? 20 : 6) + uHunger * 1.25 + eventBoost + royal.huntBonus * 45 + physHuntBoost;
               if (hungryForHunt && totalFood <= 2) huntScore = Math.max(huntScore, 108 + uHunger * 0.5);
               if (isReckless || isInstinctive || wolf.trait === "Aggressor" || wolf.trait === "Vanguard" || wolf.trait === "Wanderer" || wolf.trait === "Scout") huntScore *= 1.28;
               if (hasDisorder(wolf, "spontaneous_aggression")) huntScore *= 1.24;
@@ -11757,7 +12344,7 @@
         if ((state.carcasses || []).length > 0 && !isWolfInjured(wolf) && !(state.weather === "Blizzard" && isCautious)) {
           const carcass = state.carcasses.find((c) => c.meatLeft > 0);
           if (carcass) {
-            const haulScore = (58 + (totalFood <= 4 ? 32 : 0) + focusBonus(["hunt"])) * skillBias("hunt");
+            const haulScore = (58 + (totalFood <= 4 ? 32 : 0) + (stats?.carryBonus || 0) * 14 + focusBonus(["hunt"])) * skillBias("hunt");
             addCand("GO_HAUL_CARCASS", haulScore, "GO_HAUL_CARCASS", { carcassId: carcass.id, x: carcass.x, y: carcass.y }, `Hauling ${carcass.preyName} cuts`, { commitMinSec: 4.5 });
           }
         }
@@ -11834,7 +12421,7 @@
           if ((isInventive || wolf.trait === "Architect" || focus === "craft" || hasDisorder(wolf, "hyper_fixation") || hasDisorder(wolf, "obsessive_neatfreak")) && !isWolfInjured(wolf)) {
             const hasAbundance = (cost) => Object.entries(cost).every(([k, v]) => (state.inventory[k] || 0) >= Math.ceil(v * 1.25));
             const missingType = BUILDING_ORDER.find((t) => !hasBuilding(t) && hasAbundance(BUILDING_DEFS[t].baseCost));
-            let buildScore = (22 + uCuriosity * 0.45 + (p.intellect / 100) * 18 + (wolf.trait === "Architect" ? 28 : 0) + focusBonus(["craft"])) * skillBias("craft") * moraleLowPenalty;
+            let buildScore = (22 + uCuriosity * 0.45 + (p.intellect / 100) * 18 + (intVal - 10) * 1.4 + (wolf.trait === "Architect" ? 28 : 0) + focusBonus(["craft"])) * skillBias("craft") * moraleLowPenalty;
             if (hasDisorder(wolf, "hyper_fixation")) buildScore *= 2.8;
             if (hasDisorder(wolf, "obsessive_neatfreak")) buildScore *= 1.65;
             if (hasDisorder(wolf, "nocturnal_insomniac") && nightNow) buildScore *= 1.85;
@@ -11854,7 +12441,7 @@
           // Smart Object: Crafting Station / Tinkering Workshop
           const recipe = pickSmartRecipe();
           if (recipe) {
-            let craftScore = 18 + uCuriosity * 0.52 + ((wolf.trait === "Tinkerer" || wolf.trait === "Architect") ? 26 : 0) + (p.intellect / 100) * 24 - (isInstinctive ? 12 : 0);
+            let craftScore = 18 + uCuriosity * 0.52 + ((wolf.trait === "Tinkerer" || wolf.trait === "Architect") ? 26 : 0) + (p.intellect / 100) * 24 + (intVal - 10) * 1.6 - (isInstinctive ? 12 : 0);
             if (hasDisorder(wolf, "hyper_fixation")) craftScore *= 3.0;
             if (hasDisorder(wolf, "nocturnal_insomniac") && nightNow) craftScore *= 2.0;
             craftScore = (craftScore + getPackAuraBoost(wolf, "craft") + focusBonus(["craft"])) * skillBias("craft") * moraleLowPenalty * royal.craftSpeedMult;
@@ -11866,7 +12453,7 @@
           const guardBldg = getBestBuilding("guard_tower") || getBestBuilding("watchtower");
           if (guardBldg && !isWolfInjured(wolf)) {
             const guardRoleBonus = (wolf.trait === "Warden" ? 26 : (wolf.trait === "Aggressor" || wolf.trait === "Vanguard") ? 20 : 0);
-            let guardScore = 16 + (isReckless ? 18 : 0) + guardRoleBonus + royal.patrolBonus + borderUrgentBoost + (hasDisorder(wolf, "anxious_paranoid") ? 28 : 0);
+            let guardScore = 16 + (isReckless ? 18 : 0) + guardRoleBonus + royal.patrolBonus + borderUrgentBoost + (hasDisorder(wolf, "anxious_paranoid") ? 28 : 0) + (strVal - 10) * 1.2 + (domVal - 9) * 1.0;
             guardScore = (guardScore + getPackAuraBoost(wolf, "patrol") + focusBonus(["defense"])) * skillBias("patrol");
             addCand("GO_GUARD", guardScore, "GO_GUARD", { x: guardBldg.x + (Math.random() - 0.5) * 18, y: guardBldg.y + (Math.random() - 0.5) * 18 }, guardBldg.type === "guard_tower" ? "Patrolling Guard Tower" : "Standing guard at Watchtower");
           }
@@ -11919,7 +12506,7 @@
           // Smart Object: Outer Forest Edge Scavenge
           const canRiskEdge = (!isCautious || wolf.gear.spear) && !(state.weather === "Blizzard" && isCautious);
           if (canRiskEdge && !isWolfInjured(wolf) && wolf.needs.energy > 38 && wolf.needs.safety > (isReckless ? 25 : 46)) {
-            let edgeScore = 12 + uCuriosity * 0.65 + getTraitDef(wolf.trait).scavengeAffinity * 14 + (p.bravery / 100) * 16;
+            let edgeScore = 12 + uCuriosity * 0.65 + getTraitDef(wolf.trait).scavengeAffinity * 14 + (p.bravery / 100) * 16 + (stlVal - 10) * 1.4;
             if (hasDisorder(wolf, "wanderlust")) edgeScore *= 2.3;
             if (hasDisorder(wolf, "kleptomania")) edgeScore *= 1.65;
             if (hasDisorder(wolf, "nocturnal_insomniac") && nightNow) edgeScore *= 1.85;
@@ -11930,7 +12517,7 @@
           }
 
           // Smart Object: Courtship & Gift Giving
-          if ((wolf.courtshipCooldown || 0) <= 0 && (wolf.betrayalTimer || 0) <= 0 && wolf.needs.hunger > 45 && wolf.needs.energy > 40 && !isWolfInjured(wolf) && !wolf.pregnancy) {
+          if ((wolf.courtshipCooldown || 0) <= 0 && (wolf.adoptionCooldown || 0) <= 0 && (wolf.betrayalTimer || 0) <= 0 && wolf.needs.hunger > 45 && wolf.needs.energy > 40 && !isWolfInjured(wolf) && !wolf.pregnancy) {
             const mate = getWolfMate(wolf);
             let romanticTarget = mate && mate.alive && mate.id !== wolf.jealousTargetId ? mate : null;
             if (!romanticTarget && wolf.crushId) {
@@ -11984,11 +12571,13 @@
             addCand("PONDER", (18 + Math.random() * 14) * ponderBoost, "PONDER", { x: wolf.x, y: wolf.y }, hasDisorder(wolf, "melancholic_detachment") ? "Brooding quietly" : "Pausing to think", {
               onPick: () => {
                 wolf.justPondered = true;
-                wolf.ponderDuration = 2.6 + Math.random() * 2.2;
+                const dur = 4.8 + Math.random() * 2.8;
+                wolf.ponderDuration = dur;
                 if (hasDisorder(wolf, "melancholic_detachment")) {
                   state.inventory.knowledge = (state.inventory.knowledge || 0) + 1;
                 }
                 setWolfTask(wolf, "PONDER", { x: wolf.x, y: wolf.y }, hasDisorder(wolf, "melancholic_detachment") ? "Brooding quietly (+Knowledge)" : "Pausing to think", false);
+                wolf.ponderDuration = dur;
               }
             });
           } else {
@@ -12069,11 +12658,14 @@
         if (crossPup) {
           const info = crossPup.visitorParentInfo;
           info.visited = true;
-          const packDef = RIVAL_PACKS[info.packName] || RIVAL_PACKS["Redfang Raiders"];
+          const packDef = getRivalPackDef(info.packName);
           const visitor = createWolf({
             id: info.id,
             name: info.name,
+            sex: info.sex || randomWolfSex(),
             trait: info.trait || "Wanderer",
+            sizeGene: info.sizeGene || packDef.sizeBias || 1.0,
+            furLength: info.furLength || packDef.furPref || "medium",
             personality: { bravery: 72, empathy: 60, intellect: 55, sociability: 64 },
             coatPrimary: info.coatPrimary || packDef.coatPrimary,
             coatSecondary: info.coatSecondary || packDef.coatSecondary,
@@ -12098,16 +12690,20 @@
           return visitor;
         }
 
-        const packName = VISITOR_PACKS[Math.floor(Math.random() * VISITOR_PACKS.length)];
-        const packDef = RIVAL_PACKS[packName];
+        const packNames = getRivalPackNames();
+        const packName = packNames[Math.floor(Math.random() * packNames.length)];
+        const packDef = getRivalPackDef(packName);
+        const procWolf = pickProceduralPackWolf(packName);
         const usedNames = new Set(state.wolves.map((w) => w.name));
-        const pool = [...VISITOR_NAMES, ...(packDef?.scoutNames || [])].filter((n) => !usedNames.has(n));
-        const name = pool.length ? pool[Math.floor(Math.random() * pool.length)] : `Stranger ${nextWolfId}`;
+        const pool = [...(packDef?.scoutNames || []), ...VISITOR_NAMES].filter((n) => !usedNames.has(n));
+        const name = (procWolf?.name && !usedNames.has(procWolf.name))
+          ? procWolf.name
+          : (pool.length ? pool[Math.floor(Math.random() * pool.length)] : `Stranger ${nextWolfId}`);
 
         const preset = COAT_PRESETS[Math.floor(Math.random() * COAT_PRESETS.length)];
         const eye = EYE_PRESETS[Math.floor(Math.random() * EYE_PRESETS.length)];
         const traitKeys = Object.keys(TRAITS);
-        const trait = traitKeys[Math.floor(Math.random() * traitKeys.length)];
+        const trait = procWolf?.trait && TRAITS[procWolf.trait] ? procWolf.trait : traitKeys[Math.floor(Math.random() * traitKeys.length)];
 
         const roleRoll = Math.random();
         const visitorRole = roleRoll < 0.45 ? "Trader" : roleRoll < 0.78 ? "Injured Wanderer" : "Border Scout";
@@ -12122,14 +12718,16 @@
         else if (visitorRole === "Injured Wanderer") baseP.empathy = clampAxis(baseP.empathy + 14);
 
         const visPhys = inferPhysicalTraits({ trait, mutations });
-        if (packName === "Frostbound Exiles") visPhys.furLength = Math.random() < 0.65 ? "dire" : "long";
-        else if (Math.random() < 0.25) {
+        if (packDef?.furPref && FUR_LENGTHS[packDef.furPref]) {
+          visPhys.furLength = packDef.furPref;
+        } else if (Math.random() < 0.25) {
           visPhys.furLength = FUR_LENGTH_KEYS[1 + Math.floor(Math.random() * 4)];
         }
-        visPhys.sizeGene = clampSizeGene(visPhys.sizeGene + (Math.random() - 0.5) * 0.22);
+        visPhys.sizeGene = clampSizeGene((packDef?.sizeBias || visPhys.sizeGene) + (Math.random() - 0.5) * 0.2);
 
         const visitor = createWolf({
           name,
+          sex: procWolf?.sex || randomWolfSex(),
           trait,
           sizeGene: visPhys.sizeGene,
           furLength: visPhys.furLength,
@@ -12372,6 +12970,7 @@
         if (!prey.alive || prey.bolted) return;
         const def = PREY_DEFS[prey.type] || PREY_DEFS.rabbit;
         const p = wolf.personality || getDefaultPersonality(wolf.trait);
+        const stats = computeWolfStats(wolf);
 
         // Identify active co-hunters near/assigned to same prey
         const coHunters = state.wolves.filter(
@@ -12380,8 +12979,8 @@
         const hasTracker = coHunters.some((w) => w.huntRole === "Tracker" || w.mutations.includes("Echo-Ear") || w.mutations.includes("Third Eye"));
         const hasFlanker = coHunters.some((w) => w.huntRole === "Flanker" || w.mutations.includes("Twin Tails"));
 
-        // Bolt check for alert deer / small game
-        let boltChance = def.boltChance;
+        // Bolt check for alert deer / small game (scaled by wolf Stealth!)
+        let boltChance = def.boltChance * (stats?.boltAvoidMult || 1.0);
         if (hasTracker) boltChance *= 0.52;
         if (hasFlanker) boltChance *= 0.45;
         if (wolf.gear.cloak) boltChance *= 0.78;
@@ -12394,16 +12993,13 @@
           return;
         }
 
-        // Calculate wolf strike damage
+        // Calculate wolf strike damage using Strength-scaled Bite Damage + Role/Buffs
         const royal = getRoyalAuraMods();
-        let strike = 16 + (p.bravery / 100) * 14 + getTraitDef(wolf.trait).combatBonus * 20 + royal.huntBonus * 22 + getBuildingLevel("war_room") * 4;
+        let strike = (stats ? stats.biteDamage * 0.94 : 20) + (p.bravery / 100) * 12 + getTraitDef(wolf.trait).combatBonus * 18 + royal.huntBonus * 22 + getBuildingLevel("war_room") * 4;
         if (wolf.huntRole === "Striker") strike += 11;
-        if (wolf.gear.spear) strike += 14;
         if (wolf.mutations.includes("Venom Fang")) {
-          strike += 13;
           prey.bleedTimer = Math.max(prey.bleedTimer, 9);
         }
-        if (wolf.mutations.includes("Redfang Berserker Fangs")) strike += 12;
         if (hasDisorder(wolf, "spontaneous_aggression")) strike *= 1.24;
         if (hasDisorder(wolf, "glass_cannon") && !isWolfInjured(wolf)) strike *= 1.22;
         if (state.worldEvent?.id === "crimson_eclipse") strike *= 1.2;
@@ -12443,7 +13039,7 @@
             playSound("craft");
             finishWolfTask(wolf, "GO_HUNT_PREY", 7);
           } else {
-            const firstCut = Math.min(3, def.meat);
+            const firstCut = Math.min(stats?.carryWeight || 3, def.meat);
             const leftOnCarcass = Math.max(0, def.meat - firstCut);
             if (leftOnCarcass > 0) {
               state.carcasses.push({
@@ -12471,8 +13067,8 @@
             // Co-hunters bond over successful takedowns!
             for (const other of coHunters) {
               if (other.id !== wolf.id) {
-                adjustRelationship(wolf, other, 12);
-                adjustRomance(wolf, other, 4);
+                adjustRelationship(wolf, other, 10);
+                adjustRomance(wolf, other, 2);
               }
             }
             wolf.state = "GO_HAUL_CARCASS";
@@ -12555,10 +13151,13 @@
       }
 
       function spawnRivalHunter(packName, entryNode) {
-        const def = RIVAL_PACKS[packName] || RIVAL_PACKS["Redfang Raiders"];
+        const def = getRivalPackDef(packName);
+        const procWolf = pickProceduralPackWolf(packName);
         const used = new Set((state.rivalHunters || []).map((h) => h.name));
         const pool = (def.scoutNames || ["Scout"]).filter((n) => !used.has(n));
-        const name = pool.length ? pool[Math.floor(Math.random() * pool.length)] : `${packName.split(" ")[0]} Hunter`;
+        const name = (procWolf?.name && !used.has(procWolf.name))
+          ? procWolf.name
+          : (pool.length ? pool[Math.floor(Math.random() * pool.length)] : `${packName.split(" ")[0]} Hunter`);
         const hunter = {
           id: state.nextRivalHunterId++,
           name,
@@ -12665,12 +13264,10 @@
         const season = getSeason();
         const def = (forcedId && WORLD_EVENT_DEFS[forcedId]) ? WORLD_EVENT_DEFS[forcedId] : pickSeasonalWorldEvent(season);
 
-        const killsByPack = {
-          [state.packName]: 0,
-          "Redfang Raiders": 0,
-          "Mossglow Collective": 0,
-          "Frostbound Exiles": 0
-        };
+        const killsByPack = { [state.packName]: 0 };
+        for (const pk of getRivalPackNames()) {
+          killsByPack[pk] = 0;
+        }
 
         state.worldEvent = {
           id: def.id,
@@ -12689,7 +13286,7 @@
             if ((state.prey || []).length < 13) spawnPrey(tier);
           }
         } else if (def.id === "hunting_tournament") {
-          const packKeys = Object.keys(RIVAL_PACKS);
+          const packKeys = getRivalPackNames().slice(0, 3);
           packKeys.forEach((pk, idx) => {
             const node = OUTER_NODES[(idx + Math.floor(Math.random() * OUTER_NODES.length)) % OUTER_NODES.length];
             spawnRivalHunter(pk, node);
@@ -12742,7 +13339,7 @@
             state.inventory.knowledge += 25;
             state.inventory.sharpFlint += 2;
             state.inventory.rareHerbs += 2;
-            for (const pk of Object.keys(RIVAL_PACKS)) adjustRivalStanding(pk, 10, "Tournament Champion");
+            for (const pk of getRivalPackNames()) adjustRivalStanding(pk, 10, "Tournament Champion");
             endSummary = t("ev.tourneyWin", { pack: state.packName, scores: scoreLine });
           } else if (topScore > 0) {
             if (myScore > 0) state.inventory.knowledge += 8;
@@ -12850,12 +13447,15 @@
       function resolveRaiderClash(wolf, raider) {
         if (!raider.alive || raider.retreating) return;
         const p = wolf.personality || getDefaultPersonality(wolf.trait);
+        const stats = computeWolfStats(wolf);
         const royal = getRoyalAuraMods();
         const towerDefense = getBuildingLevel("watchtower") * 0.15 + getBuildingLevel("guard_tower") * 0.18;
+        const physClashBonus = (((stats?.attributes?.strength?.value || 10) - 10) * 0.024) + (((stats?.attributes?.dominance?.value || 9) - 9) * 0.02) + ((stats?.furArmorPct || 0) / 100) * 0.35;
         const power = (wolf.gear.spear ? 0.34 : 0.14) +
           (wolf.gear.armor ? 0.16 : 0) +
           getTraitDef(wolf.trait).combatBonus +
           royal.combatBonus +
+          physClashBonus +
           (wolf.mutations.includes("Redfang Berserker Fangs") ? 0.22 : 0) +
           (hasDisorder(wolf, "spontaneous_aggression") ? 0.24 : 0) +
           (hasDisorder(wolf, "anxious_paranoid") ? 0.16 : 0) +
@@ -12863,7 +13463,7 @@
           towerDefense;
 
         recordWolfSkill(wolf, "patrol", 1);
-        raider.hp -= Math.round(28 + power * 42);
+        raider.hp -= Math.round(20 + (stats?.biteDamage || 22) * 0.55 + power * 36);
         if (raider.hp <= 0 || Math.random() < power) {
           raider.retreating = true;
           state.inventory.bones += 1;
@@ -12914,21 +13514,207 @@
         }, `Visiting (${wolf.visitorRole})`);
       }
 
-      function tryConceiveLitter(mother, father, crossPackLover = null) {
-        if (!mother || !mother.alive || mother.isPup || mother.isVisitor) return false;
-        if (mother.pregnancy || (mother.postpartumCooldown || 0) > 0) return false;
+      function tryTriggerStrayPupAdoption(parentA, parentB = null, crossPackLover = null) {
+        if (!parentA || !parentA.alive || parentA.isPup || parentA.isVisitor) return false;
+        if ((parentA.adoptionCooldown || 0) > 0) return false;
+        if (parentB && (!parentB.alive || parentB.isPup || (parentB.adoptionCooldown || 0) > 0)) return false;
         const alivePack = state.wolves.filter((w) => w.alive && !w.isVisitor);
         if (alivePack.length >= MAX_PACK_WOLVES) return false;
+        if (parentA.needs.hunger < 34) return false;
+
+        const usedNames = new Set(state.wolves.map((w) => w.name));
+        const availNames = PUP_NAME_POOL.filter((n) => !usedNames.has(n));
+        const pupName = availNames.length
+          ? availNames[Math.floor(Math.random() * availNames.length)]
+          : `Stray ${nextWolfId}`;
+        const pupSex = randomWolfSex();
+        const preset = COAT_PRESETS[Math.floor(Math.random() * COAT_PRESETS.length)];
+        const eye = EYE_PRESETS[Math.floor(Math.random() * EYE_PRESETS.length)];
+        const traitKeys = Object.keys(TRAITS);
+        const pupTrait = traitKeys[Math.floor(Math.random() * traitKeys.length)];
+        const allMuts = getMutationKeys();
+        const mutations = Math.random() < 0.25 ? [allMuts[Math.floor(Math.random() * allMuts.length)]] : [];
+        const pupSize = clampSizeGene(0.76 + Math.random() * 0.44);
+        const pupFur = FUR_LENGTH_KEYS[1 + Math.floor(Math.random() * 4)];
+        const pupBuild = BUILD_TYPE_KEYS[Math.floor(Math.random() * BUILD_TYPE_KEYS.length)];
+        const pupMark = MARKINGS[Math.floor(Math.random() * MARKINGS.length)];
+
+        const coatPrimary = crossPackLover?.coatPrimary
+          ? blendColors(preset.primary, crossPackLover.coatPrimary, 14)
+          : preset.primary;
+        const coatSecondary = crossPackLover?.coatSecondary
+          ? blendColors(preset.secondary, crossPackLover.coatSecondary, 14)
+          : preset.secondary;
+
+        const behaviorKeys = Object.keys(BEHAVIOR_GENES);
+        const expressedDisorders = Math.random() < 0.15
+          ? [behaviorKeys[Math.floor(Math.random() * behaviorKeys.length)]]
+          : [];
+
+        const previewPup = {
+          name: pupName,
+          sex: pupSex,
+          trait: pupTrait,
+          coatPrimary,
+          coatSecondary,
+          eyeColor: eye.hex,
+          marking: pupMark,
+          sizeGene: pupSize,
+          furLength: pupFur,
+          buildType: pupBuild,
+          mutations
+        };
+
+        const coupleLabel = parentB
+          ? `<b>${parentA.name}</b> ${formatWolfSexHtml(parentA.sex)} &amp; <b>${parentB.name}</b> ${formatWolfSexHtml(parentB.sex)}`
+          : `<b>${parentA.name}</b> ${formatWolfSexHtml(parentA.sex)}${crossPackLover ? ` &amp; ${crossPackLover.name}` : ""}`;
+        const dedupeKey = parentB
+          ? `adopt:${Math.min(parentA.id, parentB.id)}_${Math.max(parentA.id, parentB.id)}`
+          : `adopt:${parentA.id}`;
+        const mutBadge = mutations.length ? ` · Mutation: ${mutations.join(", ")}` : "";
+
+        parentA.adoptionCooldown = 90;
+        if (parentB) parentB.adoptionCooldown = 90;
+
+        queueDecisionModal({
+          dedupeKey,
+          category: "Orphaned Stray Pup",
+          headline: `${parentA.name}${parentB ? " & " + parentB.name : ""} Found a Stray Pup (${pupName})`,
+          body: `${coupleLabel} discovered a shivering orphaned pup hidden under a fallen cedar. They want to adopt <b>${pupName}</b> into <b>${state.packName}</b> as their own.`,
+          previewHtml: `
+            ${buildMiniWolfSvg(previewPup)}
+            <div class="decision-preview-meta">
+              <div><b>${pupName}</b> ${formatWolfSexHtml(pupSex)} · ${pupSex} Stray Pup · ${tTrait(pupTrait)}</div>
+              <div class="sub">${getSizeTierInfo(pupSize).label} (${pupSize.toFixed(2)}x) · ${getFurLengthInfo(pupFur).label} Coat${mutBadge}</div>
+            </div>
+          `,
+          confirmLabel: "Adopt Stray Pup",
+          declineLabel: "Guide to Safe Wilds",
+          onConfirm: () => {
+            const currentCount = state.wolves.filter((w) => w.alive && !w.isVisitor).length;
+            if (currentCount >= MAX_PACK_WOLVES) {
+              addEvent(`Den is at full capacity (${MAX_PACK_WOLVES}) — guided stray pup ${pupName} to a neighboring burrow.`, "pack");
+              return;
+            }
+            const parents = parentB ? [parentA.id, parentB.id] : [parentA.id];
+            const lineageText = parentB
+              ? `${parentA.name} × ${parentB.name} (Adopted)`
+              : crossPackLover
+                ? `${parentA.name} × ${crossPackLover.name} (Border Stray)`
+                : `${parentA.name} (Adopted Stray)`;
+            const pup = createWolf({
+              name: pupName,
+              sex: pupSex,
+              isPup: true,
+              trait: pupTrait,
+              sizeGene: pupSize,
+              furLength: pupFur,
+              buildType: pupBuild,
+              coatPrimary,
+              coatSecondary,
+              eyeColor: eye.hex,
+              marking: pupMark,
+              mutations,
+              expressedDisorders,
+              lineage: lineageText,
+              parentIds: parents,
+              generation: Math.max(parentA.generation || 1, parentB?.generation || 1) + 1,
+              dayBorn: state.day,
+              ageDays: 0,
+              x: LANDMARKS.den.x + (Math.random() - 0.5) * 40,
+              y: LANDMARKS.den.y + 24,
+              initialThought: `Found a warm home with ${parentA.name}${parentB ? " & " + parentB.name : ""}!`
+            });
+            state.wolves.push(pup);
+            syncFamilyTreeWolf(pup);
+            adjustRelationship(parentA, pup, 32);
+            if (parentB) adjustRelationship(parentB, pup, 32);
+            parentA.adoptionCooldown = 150;
+            if (parentB) parentB.adoptionCooldown = 150;
+            state.packMorale = Math.min(100, (state.packMorale ?? 76) + 5);
+            spawnCourtshipParticles(pup.x, pup.y, 10);
+            playSound("heal");
+            addThought(parentA, `We rescued stray pup ${pup.name}—our family just grew warmer.`, true);
+            if (parentB) addThought(parentB, `${pup.name} is safe in our den now.`, true);
+            addEvent(`Adoption! ${parentA.name}${parentB ? " & " + parentB.name : ""} adopted orphaned stray pup ${pup.name} (${pup.sex}).`, "genetics");
+            state.selectedWolfId = pup.id;
+          },
+          onDecline: () => {
+            parentA.adoptionCooldown = 135;
+            if (parentB) parentB.adoptionCooldown = 135;
+            addThought(parentA, `Left food for ${pupName} near a sheltered burrow.`, true);
+            addEvent(`${parentA.name}${parentB ? " & " + parentB.name : ""} guided stray pup ${pupName} toward a quiet wild burrow.`, "pack");
+          }
+        });
+        return true;
+      }
+
+      function tryConceiveLitter(wolfA, wolfB, crossPackLover = null, opts = {}) {
+        if (!wolfA || !wolfA.alive || wolfA.isPup || wolfA.isVisitor) return false;
+        const alivePack = state.wolves.filter((w) => w.alive && !w.isVisitor);
+        if (alivePack.length >= MAX_PACK_WOLVES) return false;
+
+        // Same-sex domestic couples adopt orphaned stray pups instead of biological conception
+        if (!crossPackLover && wolfB && wolfA.sex && wolfB.sex && wolfA.sex === wolfB.sex) {
+          return tryTriggerStrayPupAdoption(wolfA, wolfB);
+        }
+
+        // Cross-pack border couples who are same-sex or where pack wolf is Male also discover stray pups
+        if (crossPackLover && (wolfA.sex === "Male" || (crossPackLover.sex && wolfA.sex === crossPackLover.sex))) {
+          return tryTriggerStrayPupAdoption(wolfA, null, crossPackLover);
+        }
+
+        let mother = wolfA;
+        let father = wolfB;
+        if (!crossPackLover && wolfB && wolfA.sex === "Male" && wolfB.sex === "Female") {
+          mother = wolfB;
+          father = wolfA;
+        }
+        if (!mother || !mother.alive || mother.isPup || mother.isVisitor) return false;
+        if (mother.pregnancy || (mother.postpartumCooldown || 0) > 0) return false;
         const activePregs = alivePack.filter((w) => !!w.pregnancy).length;
         if (activePregs >= 2) return false;
         if (mother.needs.hunger < 44 || mother.mood === "Terrified" || mother.mood === "Grieving") return false;
         if (!crossPackLover && (!father || !father.alive || father.isPup)) return false;
 
+        if (!opts.skipConfirm && opts.confirm !== false) {
+          const partnerName = crossPackLover ? `${crossPackLover.name} (${crossPackLover.packName})` : father.name;
+          const partnerSvg = crossPackLover
+            ? ""
+            : buildMiniWolfSvg(father);
+          queueDecisionModal({
+            dedupeKey: `conceive:${mother.id}`,
+            category: crossPackLover ? "Cross-Pack Bloodline" : "Pack Litter",
+            headline: `${mother.name} ${formatWolfSexHtml(mother.sex)} & ${partnerName} Are Ready for a Litter`,
+            body: crossPackLover
+              ? `<b>${mother.name}</b> could soon carry a secret cross-pack litter with <b>${crossPackLover.name}</b> of ${crossPackLover.packName}. Should the pack welcome new pups right now?`
+              : `<b>${mother.name}</b> &amp; <b>${father.name}</b> want to start a litter together at the Safe Den. Raising pups requires steady food and nursery warmth.`,
+            previewHtml: `
+              <div style="display:flex;align-items:center;gap:6px;">${buildMiniWolfSvg(mother)}${partnerSvg}</div>
+              <div class="decision-preview-meta">
+                <div><b>${mother.name}</b> (${mother.sex}) × <b>${crossPackLover ? crossPackLover.name : father.name}</b></div>
+                <div class="sub">Season: ${tSeason(getSeason())} · Pack Size ${alivePack.length}/${MAX_PACK_WOLVES}</div>
+              </div>
+            `,
+            confirmLabel: "Welcome Litter",
+            declineLabel: "Wait for Later",
+            onConfirm: () => {
+              tryConceiveLitter(mother, father, crossPackLover, { skipConfirm: true });
+            },
+            onDecline: () => {
+              mother.postpartumCooldown = 120;
+              addEvent(`${mother.name} & ${crossPackLover ? crossPackLover.name : father.name} decided to wait before raising pups.`, "pack");
+            }
+          });
+          return true;
+        }
+
         if (crossPackLover) {
-          const packDef = RIVAL_PACKS[crossPackLover.packName] || RIVAL_PACKS["Redfang Raiders"];
+          const packDef = getRivalPackDef(crossPackLover.packName);
           const parentBSnap = {
             id: crossPackLover.id || (9000 + Math.floor(Math.random() * 900)),
             name: crossPackLover.name,
+            sex: crossPackLover.sex || "Male",
             trait: crossPackLover.trait || "Wanderer",
             personality: { bravery: 72, empathy: 56, intellect: 54, sociability: 64 },
             coatPrimary: crossPackLover.coatPrimary || packDef.coatPrimary,
@@ -12936,6 +13722,8 @@
             eyeColor: crossPackLover.eyeColor || packDef.eyeColor,
             marking: "Mask",
             mutations: [packDef.signatureMutation],
+            sizeGene: crossPackLover.sizeGene || packDef.sizeBias || 1.0,
+            furLength: crossPackLover.furLength || packDef.furPref || "medium",
             scars: [],
             generation: Math.max(1, mother.generation || 1),
             isVisitor: true,
@@ -12943,8 +13731,8 @@
           };
           mother.pregnancy = {
             progress: 0,
-            durationSec: 46,
-            litterSize: Math.random() < 0.35 ? 2 : 1,
+            durationSec: 82,
+            litterSize: Math.random() < 0.32 ? 2 : 1,
             fatherId: parentBSnap.id,
             fatherName: parentBSnap.name,
             fatherSnapshot: parentBSnap,
@@ -12953,10 +13741,10 @@
           addThought(mother, `Carrying ${crossPackLover.name}'s pups in secret... our two packs share blood soon.`, true);
           addEvent(`${mother.name} is expecting cross-pack pups (${crossPackLover.name} of ${crossPackLover.packName})!`, "genetics");
         } else {
-          const baseLit = getSeason() === "Spring" ? (Math.random() < 0.25 ? 3 : Math.random() < 0.72 ? 2 : 1) : (Math.random() < 0.14 ? 3 : Math.random() < 0.55 ? 2 : 1);
+          const baseLit = getSeason() === "Spring" ? (Math.random() < 0.24 ? 3 : Math.random() < 0.72 ? 2 : 1) : (Math.random() < 0.14 ? 3 : Math.random() < 0.55 ? 2 : 1);
           mother.pregnancy = {
             progress: 0,
-            durationSec: 44,
+            durationSec: 78,
             litterSize: baseLit,
             fatherId: father.id,
             fatherName: father.name,
@@ -12973,7 +13761,7 @@
         if (!mother || !mother.pregnancy) return;
         const preg = mother.pregnancy;
         mother.pregnancy = null;
-        mother.postpartumCooldown = 90;
+        mother.postpartumCooldown = 160;
 
         const alivePackCount = state.wolves.filter((w) => w.alive && !w.isVisitor).length;
         const slots = Math.max(0, MAX_PACK_WOLVES - alivePackCount);
@@ -13001,6 +13789,7 @@
 
           const pup = createWolf({
             name: pupName,
+            sex: genes.sex,
             isPup: true,
             trait: genes.trait,
             personality: genes.personality,
@@ -13035,8 +13824,11 @@
             pup.visitorParentInfo = {
               id: pB.id,
               name: pB.name,
+              sex: pB.sex || "Male",
               packName: preg.rivalPackName,
               trait: pB.trait,
+              sizeGene: pB.sizeGene,
+              furLength: pB.furLength,
               coatPrimary: pB.coatPrimary,
               coatSecondary: pB.coatSecondary,
               eyeColor: pB.eyeColor,
@@ -13066,7 +13858,7 @@
             addEvent(`Rival Kinship — Shared Bloodline! ${preg.rivalPackName} warmed toward ${state.packName} (+22 Standing).`, "genetics");
           } else {
             adjustRivalStanding(preg.rivalPackName, -10, "Border Offspring Dispute");
-            state.nextVisitorIn = Math.min(state.nextVisitorIn, 6);
+            state.nextVisitorIn = Math.min(state.nextVisitorIn, 14);
             addEvent(`Rival Kinship Tense! ${pB.name} of ${preg.rivalPackName} is approaching camp to see or claim their cross-pack offspring.`, "trauma");
           }
           // Check jealousy if mother had an in-pack mate!
@@ -13079,6 +13871,7 @@
 
       function resolveOuterEdgeScavenge(wolf, nodeName) {
         const p = wolf.personality || getDefaultPersonality(wolf.trait);
+        const stats = computeWolfStats(wolf);
         const season = getSeason();
         const royal = getRoyalAuraMods();
 
@@ -13090,19 +13883,23 @@
         if (hasDisorder(wolf, "glass_cannon")) hazardChance -= 0.18;
         if (hasDisorder(wolf, "anxious_paranoid")) hazardChance -= 0.22;
         if (wolf.trait === "Scout") hazardChance -= 0.12;
+        if (stats) {
+          hazardChance -= (stats.attributes.stealth.value - 10) * 0.015;
+          hazardChance -= (stats.attributes.intelligence.value - 10) * 0.008;
+        }
         hazardChance -= getTraitDef(wolf.trait).combatBonus * 0.45;
         if (p.bravery >= 75) hazardChance += 0.08;
         if (p.bravery <= 34) hazardChance -= 0.06;
         if (wolf.statuses.concussed) hazardChance += 0.16;
         if (season === "Summer") hazardChance += state.weather === "Heatwave" ? 0.20 : 0.12;
-        hazardChance = Math.max(0.10, Math.min(0.88, hazardChance));
+        hazardChance = Math.max(0.08, Math.min(0.88, hazardChance));
 
         const luckBoost = (hasDisorder(wolf, "wanderlust") ? 0.25 : 0) + (wolf.trait === "Scout" ? 0.18 : 0) + (royal.scavengeLuck || 0);
         const flintFound = Math.random() < Math.min(0.95, 0.78 + luckBoost * 0.6) ? 1 + (Math.random() < (0.3 + luckBoost * 0.5) ? 1 : 0) : 0;
         const herbBonus = (wolf.mutations.includes("Mossglow Bioluminescent Spores") ? 1 : 0) + (wolf.trait === "Herbalist" ? 1 : 0);
         const rareFound = Math.random() < Math.min(0.92, 0.58 + luckBoost) ? 1 : 0;
         const boneFound = Math.random() < 0.52 ? 1 : 0;
-        const sticksFound = 1 + (wolf.gear.basket ? 1 : 0) + (hasDisorder(wolf, "pica_hoarder") ? 1 : 0);
+        const sticksFound = 1 + (wolf.gear.basket ? 1 : 0) + (stats?.carryBonus || 0) + (hasDisorder(wolf, "pica_hoarder") ? 1 : 0);
         state.inventory.sharpFlint += flintFound;
         state.inventory.rareHerbs += rareFound;
         state.inventory.herbs += rareFound + herbBonus;
@@ -13122,24 +13919,27 @@
         addEvent(`${wolf.name} scavenged ${nodeName}: found ${lootParts.join(", ")}.`, "scavenge");
 
         // Secret Rival Pack Encounter & Forbidden Romance!
-        if (!wolf.isPup && (p.bravery >= 58 || p.sociability >= 58) && Math.random() < 0.34) {
-          const packKeys = Object.keys(RIVAL_PACKS);
+        if (!wolf.isPup && (p.bravery >= 58 || p.sociability >= 58) && Math.random() < 0.22) {
+          const packKeys = getRivalPackNames();
           if (!wolf.crossPackLover) {
             const packName = packKeys[Math.floor(Math.random() * packKeys.length)];
-            const def = RIVAL_PACKS[packName];
-            const scoutName = def.scoutNames[Math.floor(Math.random() * def.scoutNames.length)];
+            const def = getRivalPackDef(packName);
+            const procScout = pickProceduralPackWolf(packName);
             wolf.crossPackLover = {
-              id: 8000 + Math.floor(Math.random() * 1900),
-              name: scoutName,
+              id: procScout.id || (8000 + Math.floor(Math.random() * 1900)),
+              name: procScout.name,
+              sex: procScout.sex || randomWolfSex(),
               packName,
-              trait: Math.random() < 0.5 ? "Wanderer" : "Aggressor",
+              trait: procScout.trait || (Math.random() < 0.5 ? "Wanderer" : "Aggressor"),
+              sizeGene: procScout.sizeGene || def.sizeBias || 1.0,
+              furLength: procScout.furLength || def.furPref || "medium",
               coatPrimary: def.coatPrimary,
               coatSecondary: def.coatSecondary,
               eyeColor: def.eyeColor,
-              romance: 26
+              romance: 14
             };
           } else {
-            wolf.crossPackLover.romance = Math.min(100, wolf.crossPackLover.romance + 24);
+            wolf.crossPackLover.romance = Math.min(100, wolf.crossPackLover.romance + 14);
           }
 
           const lover = wolf.crossPackLover;
@@ -13149,13 +13949,17 @@
           addEvent(`Forbidden Spark at ${nodeName}: ${wolf.name} shared a quiet border moment with ${lover.name} (${lover.packName}).`, "genetics");
           playSound("heal");
 
-          if (wolf.mateId && Math.random() < 0.45) {
+          if (wolf.mateId && Math.random() < 0.4) {
             triggerJealousyBetrayal(wolf, lover.name, true);
           }
-          if (lover.romance >= 52 && !wolf.pregnancy && Math.random() < 0.48) {
-            tryConceiveLitter(wolf, null, lover);
+          if (lover.romance >= 58 && !wolf.pregnancy && (wolf.adoptionCooldown || 0) <= 0 && Math.random() < 0.34) {
+            if (wolf.sex === "Male" || (lover.sex && wolf.sex === lover.sex)) {
+              tryTriggerStrayPupAdoption(wolf, null, lover);
+            } else {
+              tryConceiveLitter(wolf, null, lover, { confirm: true });
+            }
           }
-          finishWolfTask(wolf, "GO_SCAVENGE_OUTER", 12);
+          finishWolfTask(wolf, "GO_SCAVENGE_OUTER", 14);
           return;
         }
 
@@ -13283,6 +14087,188 @@
         }
       }
 
+      function getCraftDuration(wolf, physStats = null) {
+        const stats = physStats || computeWolfStats(wolf);
+        const royal = getRoyalAuraMods();
+        const nightNow = isNightTime();
+        const knowledgeSpeed = 1 + Math.min(0.6, (state.inventory?.knowledge || 0) * 0.008);
+        const workshopMult = 1 + getBuildingLevel("workshop") * 0.2;
+        const concussPenalty = wolf.statuses?.concussed ? 0.55 : 1.0;
+        const intellectSpeed = stats ? stats.craftSpeedMult : (0.84 + ((wolf.personality?.intellect ?? 50) / 100) * 0.54);
+        const fixMult = hasDisorder(wolf, "hyper_fixation") ? 1.35 : 1.0;
+        const noctCraftMult = hasDisorder(wolf, "nocturnal_insomniac") && nightNow ? 1.35 : 1.0;
+        const moraleCraftMult = (state.packMorale ?? 76) < 35 ? 0.78 : 1.0;
+        const raw = 8.5 / (getTraitDef(wolf.trait).craftSpeedMult * (royal.craftSpeedMult || 1) * knowledgeSpeed * workshopMult * concussPenalty * intellectSpeed * fixMult * noctCraftMult * moraleCraftMult);
+        return Math.max(4.0, Math.min(18.0, raw));
+      }
+
+      function getBuildDuration(wolf, physStats = null) {
+        const stats = physStats || computeWolfStats(wolf);
+        const nightNow = isNightTime();
+        const strBuildMult = stats ? (1 + (stats.attributes.strength.value - 10) * 0.022) : 1.0;
+        const buildMult = (hasDisorder(wolf, "hyper_fixation") ? 1.35 : 1.0) * (hasDisorder(wolf, "nocturnal_insomniac") && nightNow ? 1.35 : 1.0) * strBuildMult;
+        return Math.max(3.8, Math.min(14.0, 7.5 / Math.max(0.55, buildMult)));
+      }
+
+      function getGatherDuration(wolf) {
+        const nightNow = isNightTime();
+        const gatherMult = hasDisorder(wolf, "nocturnal_insomniac") && nightNow ? 1.35 : 1.0;
+        return Math.max(3.8, 6.2 / gatherMult);
+      }
+
+      function getBrewDuration(wolf) {
+        const brewMult = (wolf.trait === "Herbalist" ? 1.45 : 1.0) * (1 + getBuildingLevel("apothecary") * 0.25);
+        return Math.max(4.0, 8.0 / brewMult);
+      }
+
+      function getWolfTaskProgress(wolf) {
+        if (!wolf || !wolf.alive) return { active: false, traveling: false, pct: 0, duration: 0, elapsed: 0, remaining: 0, color: "#e29b3b", energyMode: "normal", energyMult: 1 };
+        const st = wolf.state;
+        const tElapsed = wolf.stateTimer || 0;
+        let duration = 0;
+        let elapsed = tElapsed;
+        let color = "#e29b3b";
+        let energyMode = "task";
+
+        if (st === "PONDER") {
+          duration = wolf.ponderDuration || 5.4;
+          color = "#57c4c9";
+          energyMode = "calm";
+        } else if (st === "NARCOLEPSY_NAP") {
+          duration = 5.5;
+          color = "#57c4c9";
+          energyMode = "restore";
+        } else if (st === "LEISURE_SUNBATHE" || st === "LEISURE_STARGAZE" || st === "LEISURE_HOWL") {
+          const lt = wolf.leisureTime || 0;
+          if (lt <= 0.01) {
+            return { active: false, traveling: true, pct: 0, duration: 12.5, elapsed: 0, remaining: 12.5, color: "#57c4c9", energyMode: "normal", energyMult: 0.9 };
+          }
+          duration = 12.5;
+          elapsed = lt;
+          color = "#57c4c9";
+          energyMode = "restore";
+        } else if (st === "LEISURE_SOCIALIZING") {
+          duration = 5.5;
+          color = "#f07a97";
+          energyMode = wolf.target?.kind === "sparring" ? "task" : "calm";
+        } else if (st === "SOCIALIZING") {
+          duration = 4.8;
+          color = "#48a978";
+          energyMode = "calm";
+        } else if (st === "GIFTING") {
+          duration = 4.2;
+          color = "#f07a97";
+          energyMode = "task";
+        } else if (st === "ARGUING") {
+          duration = 4.0;
+          color = "#d9534f";
+          energyMode = "intense";
+        } else if (st === "TREATING") {
+          duration = 5.0;
+          color = "#48a978";
+          energyMode = "task";
+        } else if (st === "SHARING_FOOD") {
+          duration = 3.8;
+          color = "#48a978";
+          energyMode = "task";
+        } else if (st === "COMFORTING") {
+          duration = 5.5;
+          color = "#9e7ce8";
+          energyMode = "calm";
+        } else if (st === "COURTING") {
+          duration = 7.5;
+          color = "#f07a97";
+          energyMode = "task";
+        } else if (st === "EATING") {
+          duration = 5.0;
+          color = "#e29b3b";
+          energyMode = "restore";
+        } else if (st === "SLEEPING") {
+          duration = 16.0;
+          const startE = wolf.taskStartEnergy ?? 25;
+          const spanE = Math.max(8, 96 - startE);
+          const pctE = Math.max(0, Math.min(1, ((wolf.needs?.energy ?? 0) - startE) / spanE));
+          const pctT = Math.max(0, Math.min(1, tElapsed / duration));
+          const pct = Math.max(pctE, pctT);
+          elapsed = pct * duration;
+          color = "#57c4c9";
+          energyMode = "restore";
+        } else if (st === "FIREPIT_REST") {
+          duration = 13.5;
+          const startE = wolf.taskStartEnergy ?? 35;
+          const spanE = Math.max(10, 88 - startE);
+          const pctE = wolf.coldExposure <= 12 ? Math.max(0, Math.min(1, ((wolf.needs?.energy ?? 0) - startE) / spanE)) : 0;
+          const pctT = Math.max(0, Math.min(1, tElapsed / duration));
+          const pct = Math.max(pctT, Math.min(pctE, tElapsed / 7.5));
+          elapsed = pct * duration;
+          color = "#e29b3b";
+          energyMode = "restore";
+        } else if (st === "GATHERING") {
+          duration = getGatherDuration(wolf);
+          color = "#48a978";
+          energyMode = "task";
+        } else if (st === "CRAFTING") {
+          duration = getCraftDuration(wolf);
+          color = "#e29b3b";
+          energyMode = "task";
+        } else if (st === "BUILDING") {
+          duration = getBuildDuration(wolf);
+          color = "#e29b3b";
+          energyMode = "task";
+        } else if (st === "SCAVENGING") {
+          duration = 6.2;
+          color = "#9e7ce8";
+          energyMode = "task";
+        } else if (st === "GUARDING") {
+          duration = 13.0;
+          color = "#7aa6d8";
+          energyMode = "task";
+        } else if (st === "ROYAL_COUNCIL") {
+          duration = 9.5;
+          color = "#ffd166";
+          energyMode = "calm";
+        } else if (st === "WAR_DRILL") {
+          duration = 8.5;
+          color = "#d9534f";
+          energyMode = "task";
+        } else if (st === "BREW_MEDICINE") {
+          duration = getBrewDuration(wolf);
+          color = "#48a978";
+          energyMode = "task";
+        } else if (st === "TEND_NURSERY") {
+          duration = 8.5;
+          color = "#f07a97";
+          energyMode = "calm";
+        } else if (st === "MEDICAL_REST") {
+          duration = 12.0;
+          color = "#48a978";
+          energyMode = "restore";
+        } else if (st === "HUNTING") {
+          duration = 1.6;
+          color = "#d9534f";
+          energyMode = "intense";
+        } else {
+          const isTraveling = st && (st.startsWith("GO_") || st === "ROAM" || st === "FLEEING" || st === "VISITOR_APPROACH" || st === "VISITOR_LEAVE");
+          const mult = (st === "FLEEING" || st === "GO_INTERCEPT") ? 1.25 : 0.92;
+          return { active: false, traveling: !!isTraveling, pct: 0, duration: 0, elapsed: 0, remaining: 0, color: "#7aa6d8", energyMode: isTraveling ? "travel" : "normal", energyMult: mult };
+        }
+
+        const pct = Math.max(0, Math.min(1, duration > 0 ? elapsed / duration : 0));
+        const remaining = Math.max(0, duration - elapsed);
+        let energyMult = 1.0;
+        if (energyMode === "restore") {
+          energyMult = 0;
+        } else if (energyMode === "intense") {
+          energyMult = 1.28;
+        } else {
+          // Longer tasks run at a steadier pace and cost progressively less energy per second AND overall
+          const baseScale = Math.pow(3.6 / Math.max(3.6, duration), 1.38);
+          energyMult = Math.max(0.14, Math.min(1.0, baseScale * (energyMode === "calm" ? 0.65 : 1.0)));
+        }
+
+        return { active: true, traveling: false, pct, duration, elapsed, remaining, color, energyMode, energyMult };
+      }
+
       function updateWolfAI(wolf, dt) {
         if (!wolf.alive) return;
 
@@ -13303,6 +14289,8 @@
         if ((wolf.betrayalTimer || 0) > 0) wolf.betrayalTimer = Math.max(0, wolf.betrayalTimer - dt);
         if ((wolf.courtshipCooldown || 0) > 0) wolf.courtshipCooldown = Math.max(0, wolf.courtshipCooldown - dt);
         if ((wolf.postpartumCooldown || 0) > 0) wolf.postpartumCooldown = Math.max(0, wolf.postpartumCooldown - dt);
+        if ((wolf.adoptionCooldown || 0) > 0) wolf.adoptionCooldown = Math.max(0, wolf.adoptionCooldown - dt);
+        if ((wolf.mateDeclineCooldown || 0) > 0) wolf.mateDeclineCooldown = Math.max(0, wolf.mateDeclineCooldown - dt);
         if (wolf.actionCooldowns) {
           for (const k of Object.keys(wolf.actionCooldowns)) {
             wolf.actionCooldowns[k] = Math.max(0, wolf.actionCooldowns[k] - dt);
@@ -13355,14 +14343,18 @@
         const curiosityWanderMult = hasDisorder(wolf, "wanderlust") ? 2.0 : 1.0;
         const paranoidSafetyMult = hasDisorder(wolf, "anxious_paranoid") ? 2.0 : 1.0;
         const detachedSocialDrain = hasDisorder(wolf, "melancholic_detachment") ? 0.4 : 1.0;
+        const physStats = computeWolfStats(wolf);
+        const physHungerRate = physStats?.hungerRate || 1.0;
+        const physEnergyRate = physStats?.energyDrainMult || 1.0;
+        const taskProgForDrain = getWolfTaskProgress(wolf);
 
-        wolf.needs.hunger = Math.max(0, wolf.needs.hunger - dt * 0.34 * summerDrain * hungerResilience);
-        wolf.needs.energy = Math.max(0, wolf.needs.energy - dt * ((wolf.state === "SLEEPING" || wolf.state === "FIREPIT_REST" || wolf.state === "NARCOLEPSY_NAP") ? 0 : 0.25 * summerDrain * energyInsomnia));
+        wolf.needs.hunger = Math.max(0, wolf.needs.hunger - dt * 0.23 * summerDrain * hungerResilience * physHungerRate);
+        wolf.needs.energy = Math.max(0, wolf.needs.energy - dt * 0.17 * taskProgForDrain.energyMult * summerDrain * energyInsomnia * physEnergyRate);
         wolf.needs.curiosity = Math.max(
           0,
-          wolf.needs.curiosity - dt * (wolf.mutations.includes("Bioluminescent Tail") ? 0.12 : 0.22) * curiosityWanderMult
+          wolf.needs.curiosity - dt * (wolf.mutations.includes("Bioluminescent Tail") ? 0.08 : 0.14) * curiosityWanderMult
         );
-        wolf.needs.social = Math.max(0, wolf.needs.social - dt * 0.22 * socialMult * detachedSocialDrain);
+        wolf.needs.social = Math.max(0, wolf.needs.social - dt * 0.15 * socialMult * detachedSocialDrain);
         const outsideClearing = !isInsideClearing(wolf.x, wolf.y);
         const baseSafetyDelta = (outsideClearing && !wolf.isVisitor ? -0.75 * nightFactor : 0.25) - isolationDrain - crowdStress;
         const safetyDelta = baseSafetyDelta < 0 ? baseSafetyDelta * paranoidSafetyMult : baseSafetyDelta;
@@ -13379,7 +14371,7 @@
         if (!wolf.isVisitor && !wolf.isPup) {
           wolf.personalityEventCooldown -= dt;
           if (wolf.personalityEventCooldown <= 0) {
-            wolf.personalityEventCooldown = 40 + Math.random() * 24;
+            wolf.personalityEventCooldown = 58 + Math.random() * 34;
             triggerAutonomousPersonalityEvent(wolf);
             if (!wolf.alive) return;
           }
@@ -13388,7 +14380,7 @@
         wolf.mood = computeWolfMood(wolf);
         wolf.thoughtCooldown -= dt;
         if (wolf.thoughtCooldown <= 0) {
-          wolf.thoughtCooldown = 18 + Math.random() * 14;
+          wolf.thoughtCooldown = 26 + Math.random() * 18;
           addThought(wolf, generateContextualThought(wolf), Math.random() < 0.42);
         }
         if (wolf.bubble) {
@@ -13462,13 +14454,13 @@
           case "NARCOLEPSY_NAP": {
             wolf.vx = 0;
             wolf.vy = 0;
-            wolf.needs.energy = Math.min(100, wolf.needs.energy + dt * 20.4);
+            wolf.needs.energy = Math.min(100, wolf.needs.energy + dt * 16.5);
             for (const bp of BODY_PARTS) {
               if (wolf.parts[bp.key].hp > 0 && wolf.parts[bp.key].hp < 100) {
                 wolf.parts[bp.key].hp = Math.min(100, wolf.parts[bp.key].hp + dt * 1.5);
               }
             }
-            if (wolf.stateTimer >= 4.5) {
+            if (wolf.stateTimer >= 5.5) {
               finishWolfTask(wolf, "NARCOLEPSY_NAP", 18);
             }
             break;
@@ -13476,7 +14468,7 @@
           case "PONDER": {
             wolf.vx = 0;
             wolf.vy = 0;
-            if (wolf.stateTimer >= (wolf.ponderDuration || 3.4)) {
+            if (wolf.stateTimer >= (wolf.ponderDuration || 5.4)) {
               finishWolfTask(wolf, "PONDER", 10);
             }
             break;
@@ -13488,7 +14480,8 @@
             if (reached) {
               wolf.vx = 0;
               wolf.vy = 0;
-              wolf.needs.energy = Math.min(100, wolf.needs.energy + dt * 2.2);
+              wolf.leisureTime = (wolf.leisureTime || 0) + dt;
+              wolf.needs.energy = Math.min(100, wolf.needs.energy + dt * 2.4);
               wolf.needs.safety = Math.min(100, wolf.needs.safety + dt * 2.5);
               if (wolf.state === "LEISURE_HOWL") {
                 wolf.needs.social = Math.min(100, wolf.needs.social + dt * 3.5);
@@ -13499,9 +14492,9 @@
                 }
               }
             }
-            if (wolf.stateTimer >= 8.5) {
+            if ((wolf.leisureTime || 0) >= 12.5 || wolf.stateTimer >= 26) {
               wolf.howledOnce = false;
-              finishWolfTask(wolf, "LEISURE_ACT", 10);
+              finishWolfTask(wolf, "LEISURE_ACT", 12);
             }
             break;
           }
@@ -13513,20 +14506,41 @@
             }
             if (moveToward(wolf, pal.x + 18, pal.y + 4, dt)) {
               const isSpar = wolf.target.kind === "sparring";
-              wolf.needs.social = Math.min(100, wolf.needs.social + 26);
-              pal.needs.social = Math.min(100, pal.needs.social + 22);
-              wolf.needs.safety = Math.min(100, wolf.needs.safety + 10);
-              adjustRelationship(wolf, pal, isSpar ? 7 : 11);
-              if (canCourt(wolf, pal)) adjustRomance(wolf, pal, isSpar ? 4 : 7);
-              if (wolf.familiar) wolf.familiarBond = (wolf.familiarBond || 0) + 1;
-              recordWolfSkill(wolf, "social", 1);
-              if (isSpar) {
-                addThought(wolf, `Shared a spirited sparring match with ${pal.name}!`, true);
-              } else {
-                addThought(wolf, `Paused to groom pine needles out of ${pal.name}'s coat.`, true);
+              wolf.state = "LEISURE_SOCIALIZING";
+              wolf.stateTimer = 0;
+              wolf.stateLabel = isSpar ? `Sparring with ${pal.name}` : `Grooming ${pal.name}`;
+              spawnCourtshipParticles((wolf.x + pal.x) / 2, (wolf.y + pal.y) / 2, 2);
+            }
+            break;
+          }
+          case "LEISURE_SOCIALIZING": {
+            const pal = state.wolves.find((w) => w.id === wolf.target.wolfId && w.alive);
+            wolf.vx = 0;
+            wolf.vy = 0;
+            if (pal) {
+              wolf.facing = Math.atan2(pal.y - wolf.y, pal.x - wolf.x);
+              if (Math.random() < dt * 1.4) {
+                spawnCourtshipParticles((wolf.x + pal.x) / 2, (wolf.y + pal.y) / 2, 1);
               }
-              spawnCourtshipParticles((wolf.x + pal.x) / 2, (wolf.y + pal.y) / 2, 3);
-              finishWolfTask(wolf, "GO_LEISURE_SOCIAL", 9);
+            }
+            if (!pal || wolf.stateTimer >= 5.5) {
+              if (pal) {
+                const isSpar = wolf.target.kind === "sparring";
+                wolf.needs.social = Math.min(100, wolf.needs.social + 26);
+                pal.needs.social = Math.min(100, pal.needs.social + 22);
+                wolf.needs.safety = Math.min(100, wolf.needs.safety + 10);
+                adjustRelationship(wolf, pal, isSpar ? 7 : 10);
+                if (canCourt(wolf, pal)) adjustRomance(wolf, pal, isSpar ? 2 : 3);
+                if (wolf.familiar) wolf.familiarBond = (wolf.familiarBond || 0) + 1;
+                recordWolfSkill(wolf, "social", 1);
+                if (isSpar) {
+                  addThought(wolf, `Shared a spirited sparring match with ${pal.name}!`, true);
+                } else {
+                  addThought(wolf, `Paused to groom pine needles out of ${pal.name}'s coat.`, true);
+                }
+                spawnCourtshipParticles((wolf.x + pal.x) / 2, (wolf.y + pal.y) / 2, 3);
+              }
+              finishWolfTask(wolf, "GO_LEISURE_SOCIAL", 11);
             }
             break;
           }
@@ -13550,6 +14564,7 @@
             if (moveToward(wolf, wolf.target.x, wolf.target.y, dt)) {
               wolf.state = "FIREPIT_REST";
               wolf.stateTimer = 0;
+              wolf.taskStartEnergy = wolf.needs.energy;
               wolf.stateLabel = `Warming at ${wolf.target.kind || "Hearth"}`;
               addThought(wolf, generateContextualThought(wolf), true);
             }
@@ -13559,24 +14574,25 @@
             if (moveToward(wolf, wolf.target.x, wolf.target.y, dt)) {
               wolf.state = "FIREPIT_REST";
               wolf.stateTimer = 0;
+              wolf.taskStartEnergy = wolf.needs.energy;
               wolf.stateLabel = "Resting by Communal Firepit";
               addThought(wolf, "Sitting by the new firepit makes my aching leg feel a lot better.", true);
               const nearPartner = state.wolves.find(
                 (o) => o.alive && o.id !== wolf.id && Math.hypot(o.x - wolf.x, o.y - wolf.y) < 62 && canCourt(wolf, o)
               );
-              if (nearPartner) adjustRomance(wolf, nearPartner, 4);
+              if (nearPartner) adjustRomance(wolf, nearPartner, 2);
             }
             break;
           }
           case "FIREPIT_REST": {
             const fireLvl = Math.max(1, getBuildingLevel("firepit"));
-            wolf.needs.energy = Math.min(100, wolf.needs.energy + dt * (9.5 + fireLvl * 2.2));
-            wolf.needs.social = Math.min(100, wolf.needs.social + dt * (4.5 + fireLvl * 1.4));
-            wolf.needs.safety = Math.min(100, wolf.needs.safety + dt * 4.5);
-            wolf.coldExposure = Math.max(0, (wolf.coldExposure || 0) - dt * 18);
-            if (wolf.coldExposure <= 12 && wolf.needs.energy >= 88 && wolf.stateTimer > 7) {
+            wolf.needs.energy = Math.min(100, wolf.needs.energy + dt * (8.5 + fireLvl * 2.0));
+            wolf.needs.social = Math.min(100, wolf.needs.social + dt * (4.2 + fireLvl * 1.2));
+            wolf.needs.safety = Math.min(100, wolf.needs.safety + dt * 4.2);
+            wolf.coldExposure = Math.max(0, (wolf.coldExposure || 0) - dt * 15);
+            if (wolf.coldExposure <= 12 && wolf.needs.energy >= 88 && wolf.stateTimer >= 7.5) {
               finishWolfTask(wolf, "FIREPIT_SOCIAL", 9);
-            } else if (wolf.stateTimer > 12) {
+            } else if (wolf.stateTimer >= 13.5) {
               finishWolfTask(wolf, "FIREPIT_SOCIAL", 9);
             }
             break;
@@ -13597,7 +14613,7 @@
               setWolfTask(wolf, "GO_INTERCEPT", { raiderId: raider.id, x: raider.x, y: raider.y }, `Intercepting ${raider.name}`);
               break;
             }
-            if (wolf.stateTimer > 10) {
+            if (wolf.stateTimer >= 13.0) {
               recordWolfSkill(wolf, "patrol", 0.5);
               finishWolfTask(wolf, "GO_GUARD", 8);
             }
@@ -13641,7 +14657,7 @@
               break;
             }
             moveToward(wolf, prey.x, prey.y, dt);
-            if (wolf.stateTimer >= 1.35) {
+            if (wolf.stateTimer >= 1.6) {
               wolf.stateTimer = 0;
               resolvePreyStrike(wolf, prey);
             }
@@ -13665,7 +14681,7 @@
               break;
             }
             if (moveToward(wolf, carcass.x, carcass.y, dt)) {
-              const take = Math.min(carcass.meatLeft, wolf.gear.basket ? 4 : 3);
+              const take = Math.min(carcass.meatLeft, physStats?.carryWeight || (wolf.gear.basket ? 4 : 3));
               carcass.meatLeft -= take;
               wolf.target = { x: LANDMARKS.den.x, y: LANDMARKS.den.y, returningMeat: take, preyName: carcass.preyName };
               wolf.stateLabel = `Carrying ${take} Meat to Camp`;
@@ -13679,11 +14695,25 @@
               break;
             }
             if (moveToward(wolf, targetW.x, targetW.y, dt)) {
-              adjustRelationship(wolf, targetW, -8);
-              targetW.needs.social = Math.max(0, targetW.needs.social - 10);
-              addThought(wolf, `Snapped at ${targetW.name}—trust isn't mended with soft words!`, true);
-              addThought(targetW, `${wolf.name} snarled at me... the tension is thick.`, true);
+              wolf.state = "ARGUING";
+              wolf.stateTimer = 0;
+              wolf.stateLabel = `Arguing with ${targetW.name}`;
               playSound("growl");
+            }
+            break;
+          }
+          case "ARGUING": {
+            const targetW = state.wolves.find((w) => w.id === wolf.target.wolfId && w.alive);
+            wolf.vx = 0;
+            wolf.vy = 0;
+            if (targetW) wolf.facing = Math.atan2(targetW.y - wolf.y, targetW.x - wolf.x);
+            if (!targetW || wolf.stateTimer >= 4.0) {
+              if (targetW) {
+                adjustRelationship(wolf, targetW, -8);
+                targetW.needs.social = Math.max(0, targetW.needs.social - 10);
+                addThought(wolf, `Snapped at ${targetW.name}—trust isn't mended with soft words!`, true);
+                addThought(targetW, `${wolf.name} snarled at me... the tension is thick.`, true);
+              }
               finishWolfTask(wolf, "GO_ARGUE", 12);
             }
             break;
@@ -13695,20 +14725,38 @@
               break;
             }
             if (moveToward(wolf, targetW.x, targetW.y, dt)) {
-              const useHerb = state.inventory.herbs > 1 && isWolfInjured(targetW);
-              if (useHerb) state.inventory.herbs -= 1;
-              else if (state.inventory.berries > 0) state.inventory.berries -= 1;
-              targetW.needs.hunger = Math.min(100, targetW.needs.hunger + 22);
-              targetW.needs.social = Math.min(100, targetW.needs.social + 18);
-              adjustRelationship(wolf, targetW, 12);
-              adjustRomance(wolf, targetW, 14);
-              spawnCourtshipParticles(targetW.x, targetW.y, 6);
-              wolf.courtshipCooldown = 20;
-              recordWolfSkill(wolf, "social", 1);
-              addThought(wolf, `Brought a gift to ${targetW.name} and caught their tail wagging!`, true);
-              addThought(targetW, `${wolf.name} brought me a sweet gift...`, true);
-              playSound("heal");
-              finishWolfTask(wolf, "GO_GIFT_CRUSH", 12);
+              wolf.state = "GIFTING";
+              wolf.stateTimer = 0;
+              wolf.stateLabel = `Offering gift to ${targetW.name}`;
+              spawnCourtshipParticles(targetW.x, targetW.y, 3);
+            }
+            break;
+          }
+          case "GIFTING": {
+            const targetW = state.wolves.find((w) => w.id === wolf.target.wolfId && w.alive);
+            wolf.vx = 0;
+            wolf.vy = 0;
+            if (targetW) {
+              wolf.facing = Math.atan2(targetW.y - wolf.y, targetW.x - wolf.x);
+              if (Math.random() < dt * 1.8) spawnCourtshipParticles(targetW.x, targetW.y, 1);
+            }
+            if (!targetW || wolf.stateTimer >= 4.2) {
+              if (targetW) {
+                const useHerb = state.inventory.herbs > 1 && isWolfInjured(targetW);
+                if (useHerb) state.inventory.herbs -= 1;
+                else if (state.inventory.berries > 0) state.inventory.berries -= 1;
+                targetW.needs.hunger = Math.min(100, targetW.needs.hunger + 22);
+                targetW.needs.social = Math.min(100, targetW.needs.social + 18);
+                adjustRelationship(wolf, targetW, 10);
+                adjustRomance(wolf, targetW, 6);
+                spawnCourtshipParticles(targetW.x, targetW.y, 6);
+                wolf.courtshipCooldown = 55;
+                recordWolfSkill(wolf, "social", 1);
+                addThought(wolf, `Brought a gift to ${targetW.name} and caught their tail wagging!`, true);
+                addThought(targetW, `${wolf.name} brought me a sweet gift...`, true);
+                playSound("heal");
+              }
+              finishWolfTask(wolf, "GO_GIFT_CRUSH", 18);
             }
             break;
           }
@@ -13732,19 +14780,23 @@
             if (Math.random() < dt * 2.5) {
               spawnCourtshipParticles(wolf.x, wolf.y, 1);
             }
-            if (!targetW || wolf.stateTimer >= 3.2) {
+            if (!targetW || wolf.stateTimer >= 7.5) {
               if (targetW) {
                 wolf.needs.social = Math.min(100, wolf.needs.social + 22);
                 targetW.needs.social = Math.min(100, targetW.needs.social + 22);
-                adjustRelationship(wolf, targetW, 11);
-                adjustRomance(wolf, targetW, 15);
-                wolf.courtshipCooldown = 20;
+                adjustRelationship(wolf, targetW, 9);
+                adjustRomance(wolf, targetW, 6);
+                wolf.courtshipCooldown = 55;
                 recordWolfSkill(wolf, "social", 1);
-                if (wolf.mateId === targetW.id && !wolf.pregnancy && !targetW.pregnancy && Math.random() < 0.65) {
-                  tryConceiveLitter(wolf, targetW);
+                if (wolf.mateId === targetW.id && !wolf.pregnancy && !targetW.pregnancy && Math.random() < 0.28) {
+                  if (wolf.sex && targetW.sex && wolf.sex === targetW.sex) {
+                    tryTriggerStrayPupAdoption(wolf, targetW);
+                  } else {
+                    tryConceiveLitter(wolf, targetW, null, { confirm: true });
+                  }
                 }
               }
-              finishWolfTask(wolf, "GO_COURTSHIP", 12);
+              finishWolfTask(wolf, "GO_COURTSHIP", 18);
             }
             break;
           }
@@ -13769,8 +14821,8 @@
                 life: 0.45, maxLife: 0.45, color: "#e29b3b", size: 2.2
               });
             }
-            const buildMult = (hasDisorder(wolf, "hyper_fixation") ? 1.35 : 1.0) * (hasDisorder(wolf, "nocturnal_insomniac") && nightNow ? 1.35 : 1.0);
-            if (wolf.stateTimer * buildMult >= 4.2) {
+            const buildDuration = getBuildDuration(wolf, physStats);
+            if (wolf.stateTimer >= buildDuration) {
               if (wolf.target.buildType) {
                 placeBuilding(wolf.target.buildType, wolf.target.x, wolf.target.y, wolf.name);
               } else if (wolf.target.upgradeId) {
@@ -13792,7 +14844,7 @@
             break;
           }
           case "EATING": {
-            if (wolf.stateTimer > 3.0) {
+            if (wolf.stateTimer >= 5.0) {
               const meal = consumeOneFood(wolf);
               if (meal) {
                 addThought(wolf, `Ate ${meal.kind} (+${meal.gain} Hunger)—strength returning.`);
@@ -13808,18 +14860,19 @@
             if (moveToward(wolf, wolf.target.x, wolf.target.y, dt)) {
               wolf.state = "SLEEPING";
               wolf.stateTimer = 0;
+              wolf.taskStartEnergy = wolf.needs.energy;
               wolf.stateLabel = "Sleeping in Safe Den";
             }
             break;
           }
           case "SLEEPING": {
-            wolf.needs.energy = Math.min(100, wolf.needs.energy + dt * 8.5);
+            wolf.needs.energy = Math.min(100, wolf.needs.energy + dt * 7.2);
             wolf.needs.safety = Math.min(100, wolf.needs.safety + dt * 3.5);
             if (state.weather === "Blizzard" && p.bravery < 38 && wolf.needs.hunger >= 22) {
-              if (wolf.stateTimer > 12) wolf.stateTimer = 0;
+              if (wolf.stateTimer > 14) wolf.stateTimer = 0;
               break;
             }
-            if (wolf.needs.energy >= 96 || wolf.stateTimer > 14) {
+            if (wolf.needs.energy >= 96 || wolf.stateTimer >= 16.0) {
               addThought(wolf, "Woke rested from the Den stones.");
               finishWolfTask(wolf, "GO_SLEEP", 8);
             }
@@ -13834,10 +14887,10 @@
             break;
           }
           case "GATHERING": {
-            const gatherMult = hasDisorder(wolf, "nocturnal_insomniac") && nightNow ? 1.35 : 1.0;
-            if (wolf.stateTimer * gatherMult > 3.6) {
+            const gatherDuration = getGatherDuration(wolf);
+            if (wolf.stateTimer >= gatherDuration) {
               const k = wolf.target.kind;
-              const bonus = wolf.gear.basket ? 1 : 0;
+              const bonus = (wolf.gear.basket ? 1 : 0) + (physStats?.carryBonus || 0);
               if (k === "berries" && LANDMARKS.berries.stock > 0) {
                 const autumnBonus = season === "Autumn" ? 2 : 0;
                 const take = Math.min(LANDMARKS.berries.stock, 2 + bonus + autumnBonus);
@@ -13889,14 +14942,7 @@
                 size: 2
               });
             }
-            const knowledgeSpeed = 1 + Math.min(0.6, state.inventory.knowledge * 0.008);
-            const workshopMult = 1 + getBuildingLevel("workshop") * 0.2;
-            const concussPenalty = wolf.statuses.concussed ? 0.55 : 1.0;
-            const intellectSpeed = 0.84 + ((wolf.personality?.intellect ?? 50) / 100) * 0.54;
-            const fixMult = hasDisorder(wolf, "hyper_fixation") ? 1.35 : 1.0;
-            const noctCraftMult = hasDisorder(wolf, "nocturnal_insomniac") && nightNow ? 1.35 : 1.0;
-            const moraleCraftMult = (state.packMorale ?? 76) < 35 ? 0.78 : 1.0;
-            const craftDuration = 5.2 / (getTraitDef(wolf.trait).craftSpeedMult * royal.craftSpeedMult * knowledgeSpeed * workshopMult * concussPenalty * intellectSpeed * fixMult * noctCraftMult * moraleCraftMult);
+            const craftDuration = getCraftDuration(wolf, physStats);
             if (wolf.stateTimer >= craftDuration) {
               const chosen = RECIPES.find((r) => r.id === wolf.target.recipeId) || pickSmartRecipe();
               executeCraft(wolf, chosen);
@@ -13905,7 +14951,7 @@
               const helper = state.wolves.find(
                 (o) => o.alive && o.id !== wolf.id && Math.hypot(o.x - wolf.x, o.y - wolf.y) < 55 && canCourt(wolf, o)
               );
-              if (helper) adjustRomance(wolf, helper, 5);
+              if (helper) adjustRomance(wolf, helper, 2);
               finishWolfTask(wolf, "GO_CRAFT", 7);
             }
             break;
@@ -13924,12 +14970,12 @@
           }
           case "MEDICAL_REST": {
             wolf.inMedicalNest = true;
-            if (wolf.stateTimer > 4.2 && isWolfInjured(wolf)) {
+            if (wolf.stateTimer > 5.0 && isWolfInjured(wolf)) {
               if (state.inventory.herbalPoultices > 0 || state.inventory.woodenSplints > 0) {
                 treatWolfInjury(null, wolf);
               }
             }
-            if (!isWolfInjured(wolf) || wolf.stateTimer > 11) {
+            if ((!isWolfInjured(wolf) && wolf.stateTimer >= 4.0) || wolf.stateTimer >= 12.0) {
               wolf.inMedicalNest = false;
               finishWolfTask(wolf, "GO_MEDICAL", 8);
             }
@@ -13942,9 +14988,23 @@
               break;
             }
             if (moveToward(wolf, patient.x, patient.y, dt)) {
-              treatWolfInjury(wolf, patient);
-              recordWolfSkill(wolf, "heal", 1);
-              if (canCourt(wolf, patient)) adjustRomance(wolf, patient, 4);
+              wolf.state = "TREATING";
+              wolf.stateTimer = 0;
+              wolf.stateLabel = `Tending ${patient.name}'s wounds`;
+            }
+            break;
+          }
+          case "TREATING": {
+            const patient = state.wolves.find((w) => w.id === wolf.target.wolfId && w.alive);
+            wolf.vx = 0;
+            wolf.vy = 0;
+            if (patient) wolf.facing = Math.atan2(patient.y - wolf.y, patient.x - wolf.x);
+            if (!patient || wolf.stateTimer >= 5.0) {
+              if (patient) {
+                treatWolfInjury(wolf, patient);
+                recordWolfSkill(wolf, "heal", 1);
+                if (canCourt(wolf, patient)) adjustRomance(wolf, patient, 2);
+              }
               finishWolfTask(wolf, "GO_TREAT", 8);
             }
             break;
@@ -13956,16 +15016,30 @@
               break;
             }
             if (moveToward(wolf, hungry.x, hungry.y, dt)) {
-              const meal = consumeOneFood(hungry);
-              if (meal) {
-                hungry.needs.social = Math.min(100, hungry.needs.social + 14);
-                adjustRelationship(wolf, hungry, 15);
-                if (canCourt(wolf, hungry)) adjustRomance(wolf, hungry, 6);
-                recordWolfSkill(wolf, "heal", 0.8);
-                addThought(wolf, `Brought ${meal.kind} to ${hungry.name} (${wolf.target.reason || "caretaking"}).`, true);
-                addThought(hungry, `${wolf.name} shared ${meal.kind} with me!`, true);
-                addEvent(`${wolf.name} delivered ${meal.kind} to ${wolf.target.reason || "hungry"} ${hungry.name}.`, "pack");
-                playSound("eat");
+              wolf.state = "SHARING_FOOD";
+              wolf.stateTimer = 0;
+              wolf.stateLabel = `Sharing meal with ${hungry.name}`;
+            }
+            break;
+          }
+          case "SHARING_FOOD": {
+            const hungry = state.wolves.find((w) => w.id === wolf.target.wolfId && w.alive);
+            wolf.vx = 0;
+            wolf.vy = 0;
+            if (hungry) wolf.facing = Math.atan2(hungry.y - wolf.y, hungry.x - wolf.x);
+            if (!hungry || wolf.stateTimer >= 3.8) {
+              if (hungry && getTotalFoodCount() > 0) {
+                const meal = consumeOneFood(hungry);
+                if (meal) {
+                  hungry.needs.social = Math.min(100, hungry.needs.social + 14);
+                  adjustRelationship(wolf, hungry, 15);
+                  if (canCourt(wolf, hungry)) adjustRomance(wolf, hungry, 3);
+                  recordWolfSkill(wolf, "heal", 0.8);
+                  addThought(wolf, `Brought ${meal.kind} to ${hungry.name} (${wolf.target.reason || "caretaking"}).`, true);
+                  addThought(hungry, `${wolf.name} shared ${meal.kind} with me!`, true);
+                  addEvent(`${wolf.name} delivered ${meal.kind} to ${wolf.target.reason || "hungry"} ${hungry.name}.`, "pack");
+                  playSound("eat");
+                }
               }
               finishWolfTask(wolf, "GO_DELIVER_FOOD", 8);
             }
@@ -13978,15 +15052,29 @@
               break;
             }
             if (moveToward(wolf, grieving.x, grieving.y, dt)) {
-              grieving.griefTimer = Math.max(0, grieving.griefTimer - 20);
-              grieving.needs.safety = Math.min(100, grieving.needs.safety + 18);
-              grieving.needs.social = Math.min(100, grieving.needs.social + 22);
-              adjustRelationship(wolf, grieving, 16);
-              if (canCourt(wolf, grieving)) adjustRomance(wolf, grieving, 5);
-              recordWolfSkill(wolf, "social", 1);
-              addThought(wolf, `Sat quietly beside ${grieving.name} through the grief.`, true);
-              addThought(grieving, `Having ${wolf.name} nearby helps steady my breath.`, true);
-              addEvent(`${wolf.name} comforted grieving ${grieving.name}.`, "heal");
+              wolf.state = "COMFORTING";
+              wolf.stateTimer = 0;
+              wolf.stateLabel = `Comforting ${grieving.name}`;
+            }
+            break;
+          }
+          case "COMFORTING": {
+            const grieving = state.wolves.find((w) => w.id === wolf.target.wolfId && w.alive);
+            wolf.vx = 0;
+            wolf.vy = 0;
+            if (grieving) wolf.facing = Math.atan2(grieving.y - wolf.y, grieving.x - wolf.x);
+            if (!grieving || wolf.stateTimer >= 5.5) {
+              if (grieving) {
+                grieving.griefTimer = Math.max(0, grieving.griefTimer - 20);
+                grieving.needs.safety = Math.min(100, grieving.needs.safety + 18);
+                grieving.needs.social = Math.min(100, grieving.needs.social + 22);
+                adjustRelationship(wolf, grieving, 16);
+                if (canCourt(wolf, grieving)) adjustRomance(wolf, grieving, 3);
+                recordWolfSkill(wolf, "social", 1);
+                addThought(wolf, `Sat quietly beside ${grieving.name} through the grief.`, true);
+                addThought(grieving, `Having ${wolf.name} nearby helps steady my breath.`, true);
+                addEvent(`${wolf.name} comforted grieving ${grieving.name}.`, "heal");
+              }
               finishWolfTask(wolf, "GO_COMFORT", 10);
             }
             break;
@@ -13998,27 +15086,41 @@
               break;
             }
             if (moveToward(wolf, mate.x, mate.y, dt)) {
-              const socBoost = 24 + Math.round(((wolf.personality?.sociability ?? 50) / 100) * 16);
-              wolf.needs.social = Math.min(100, wolf.needs.social + socBoost);
-              mate.needs.social = Math.min(100, mate.needs.social + 20);
-              wolf.needs.safety = Math.min(100, wolf.needs.safety + 8);
-              recordWolfSkill(wolf, "social", 1);
-              const empA = wolf.personality?.empathy ?? 50;
-              const empB = mate.personality?.empathy ?? 50;
-              if (empA < 30 && empB < 35 && Math.random() < 0.35) {
-                adjustRelationship(wolf, mate, -8);
-                addThought(wolf, `Snarled at ${mate.name} over territory space.`, true);
-              } else {
-                const bondGain = 7 + Math.round(((wolf.personality?.sociability ?? 50) + (mate.personality?.sociability ?? 50)) / 35);
-                adjustRelationship(wolf, mate, bondGain);
-                if (canCourt(wolf, mate)) adjustRomance(wolf, mate, 6);
-                addThought(wolf, `Checked in with ${mate.name}.`, true);
-              }
-              if (mate.isVisitor && !mate.hasTraded && mate.visitorRole === "Trader") {
-                mate.hasTraded = true;
-                state.inventory.knowledge += 4;
-                state.inventory.berries = Math.min(getFoodCapacity(), state.inventory.berries + 1);
-                addEvent(`${wolf.name} greeted visitor ${mate.name} (+1 Berry, +4 Knowledge).`, "pack");
+              wolf.state = "SOCIALIZING";
+              wolf.stateTimer = 0;
+              wolf.stateLabel = `Chatting with ${mate.name}`;
+            }
+            break;
+          }
+          case "SOCIALIZING": {
+            const mate = state.wolves.find((w) => w.id === wolf.target.wolfId && w.alive);
+            wolf.vx = 0;
+            wolf.vy = 0;
+            if (mate) wolf.facing = Math.atan2(mate.y - wolf.y, mate.x - wolf.x);
+            if (!mate || wolf.stateTimer >= 4.8) {
+              if (mate) {
+                const socBoost = 24 + Math.round(((wolf.personality?.sociability ?? 50) / 100) * 16);
+                wolf.needs.social = Math.min(100, wolf.needs.social + socBoost);
+                mate.needs.social = Math.min(100, mate.needs.social + 20);
+                wolf.needs.safety = Math.min(100, wolf.needs.safety + 8);
+                recordWolfSkill(wolf, "social", 1);
+                const empA = wolf.personality?.empathy ?? 50;
+                const empB = mate.personality?.empathy ?? 50;
+                if (empA < 30 && empB < 35 && Math.random() < 0.35) {
+                  adjustRelationship(wolf, mate, -8);
+                  addThought(wolf, `Snarled at ${mate.name} over territory space.`, true);
+                } else {
+                  const bondGain = 7 + Math.round(((wolf.personality?.sociability ?? 50) + (mate.personality?.sociability ?? 50)) / 35);
+                  adjustRelationship(wolf, mate, bondGain);
+                  if (canCourt(wolf, mate)) adjustRomance(wolf, mate, 3);
+                  addThought(wolf, `Checked in with ${mate.name}.`, true);
+                }
+                if (mate.isVisitor && !mate.hasTraded && mate.visitorRole === "Trader") {
+                  mate.hasTraded = true;
+                  state.inventory.knowledge += 4;
+                  state.inventory.berries = Math.min(getFoodCapacity(), state.inventory.berries + 1);
+                  addEvent(`${wolf.name} greeted visitor ${mate.name} (+1 Berry, +4 Knowledge).`, "pack");
+                }
               }
               finishWolfTask(wolf, "GO_SOCIAL", 8);
             }
@@ -14033,7 +15135,7 @@
             break;
           }
           case "SCAVENGING": {
-            if (wolf.stateTimer > 3.2) {
+            if (wolf.stateTimer >= 6.2) {
               resolveOuterEdgeScavenge(wolf, wolf.target.nodeName);
             }
             break;
@@ -14053,7 +15155,7 @@
             wolf.needs.social = Math.min(100, wolf.needs.social + dt * 5.2);
             wolf.needs.safety = Math.min(100, wolf.needs.safety + dt * 4.2);
             state.packMorale = Math.min(100, (state.packMorale ?? 76) + dt * 0.55);
-            if (wolf.stateTimer >= 6.5) {
+            if (wolf.stateTimer >= 9.5) {
               const kAdd = getWolfRoyalTitle(wolf) ? 3 : 1;
               state.inventory.knowledge += kAdd;
               recordWolfSkill(wolf, "social", 1);
@@ -14075,7 +15177,7 @@
             wolf.vy = 0;
             wolf.needs.safety = Math.min(100, wolf.needs.safety + dt * 3.0);
             state.borderIntegrity = Math.min(100, (state.borderIntegrity ?? 78) + dt * 0.45);
-            if (wolf.stateTimer >= 5.5) {
+            if (wolf.stateTimer >= 8.5) {
               recordWolfSkill(wolf, "patrol", 1.2);
               recordWolfSkill(wolf, "hunt", 0.6);
               state.inventory.knowledge += 2;
@@ -14096,8 +15198,8 @@
           case "BREW_MEDICINE": {
             wolf.vx = 0;
             wolf.vy = 0;
-            const brewMult = (wolf.trait === "Herbalist" ? 1.45 : 1.0) * (1 + getBuildingLevel("apothecary") * 0.25);
-            if (wolf.stateTimer * brewMult >= 5.0) {
+            const brewDuration = getBrewDuration(wolf);
+            if (wolf.stateTimer >= brewDuration) {
               if (state.inventory.herbs >= 2) {
                 state.inventory.herbs -= 2;
                 state.inventory.herbalPoultices += 1;
@@ -14129,7 +15231,7 @@
                 pup.coldExposure = Math.max(0, (pup.coldExposure || 0) - dt * 10);
               }
             }
-            if (wolf.stateTimer >= 6.0) {
+            if (wolf.stateTimer >= 8.5) {
               state.packMorale = Math.min(100, (state.packMorale ?? 76) + 1.5);
               recordWolfSkill(wolf, "heal", 1);
               finishWolfTask(wolf, "GO_TEND_NURSERY", 14);
@@ -14165,6 +15267,7 @@
         const wolf = {
           id,
           name: opts.name,
+          sex: opts.sex === "Female" || opts.sex === "Male" ? opts.sex : randomWolfSex(),
           isPup: !!opts.isPup,
           ageSec: opts.isPup ? 0 : 120,
           ageDays: opts.ageDays ?? (opts.isPup ? 0 : 3),
@@ -14201,6 +15304,8 @@
           crossPackLover: opts.crossPackLover || null,
           pregnancy: opts.pregnancy || null,
           postpartumCooldown: opts.postpartumCooldown || 0,
+          adoptionCooldown: opts.adoptionCooldown || 0,
+          mateDeclineCooldown: opts.mateDeclineCooldown || 0,
           courtshipCooldown: opts.courtshipCooldown || 0,
           betrayalTimer: opts.betrayalTimer || 0,
           jealousMoodType: opts.jealousMoodType || "",
@@ -14287,25 +15392,25 @@
 
       const DEFAULT_PACK_DRAFT = [
         {
-          name: "Bramble", trait: "Tinkerer", coatPrimary: "#766758", coatSecondary: "#b2a18f", eyeColor: "#e6aa3d",
+          name: "Bramble", sex: "Male", trait: "Tinkerer", coatPrimary: "#766758", coatSecondary: "#b2a18f", eyeColor: "#e6aa3d",
           marking: "Paws & Muzzle", mutation: "", sizeGene: 0.96, furLength: "medium", buildType: "athletic",
           carrierGenes: ["hyper_fixation", "nocturnal_insomniac"],
           personality: { bravery: 45, empathy: 55, intellect: 85, sociability: 48 }
         },
         {
-          name: "Sable", trait: "Caretaker", coatPrimary: "#3a404a", coatSecondary: "#6f7987", eyeColor: "#63d2a5",
+          name: "Sable", sex: "Female", trait: "Caretaker", coatPrimary: "#3a404a", coatSecondary: "#6f7987", eyeColor: "#63d2a5",
           marking: "Mask", mutation: "", sizeGene: 0.92, furLength: "long", buildType: "athletic",
           carrierGenes: ["anxious_paranoid", "pica_hoarder"],
           personality: { bravery: 35, empathy: 90, intellect: 58, sociability: 82 }
         },
         {
-          name: "Kestrel", trait: "Wanderer", coatPrimary: "#9a5739", coatSecondary: "#d29f79", eyeColor: "#f2c14e",
+          name: "Kestrel", sex: "Female", trait: "Wanderer", coatPrimary: "#9a5739", coatSecondary: "#d29f79", eyeColor: "#f2c14e",
           marking: "Dorsal Stripe", mutation: "Bioluminescent Tail", sizeGene: 0.84, furLength: "short", buildType: "lean",
           carrierGenes: ["wanderlust", "glass_cannon"],
           personality: { bravery: 78, empathy: 48, intellect: 64, sociability: 30 }
         },
         {
-          name: "Fang", trait: "Aggressor", coatPrimary: "#493d3c", coatSecondary: "#857674", eyeColor: "#e36557",
+          name: "Fang", sex: "Male", trait: "Aggressor", coatPrimary: "#493d3c", coatSecondary: "#857674", eyeColor: "#e36557",
           marking: "Dappled", mutation: "", sizeGene: 1.28, furLength: "dire", buildType: "stocky",
           carrierGenes: ["spontaneous_aggression", "narcolepsy"],
           personality: { bravery: 88, empathy: 24, intellect: 38, sociability: 50 }
@@ -14315,14 +15420,12 @@
       let packDraft = JSON.parse(JSON.stringify(DEFAULT_PACK_DRAFT));
 
       function createDefaultRivalPacksState() {
-        const out = {};
-        for (const [k, def] of Object.entries(RIVAL_PACKS)) {
-          out[k] = { standing: def.defaultStanding, note: def.disposition };
-        }
-        return out;
+        return generateProceduralRivalPacks(4);
       }
 
-      const state = {
+      const initialRivalPacks = createDefaultRivalPacksState();
+
+      state = {
         packName: "AWOO Pack",
         hoardTitle: "Wandering Pack",
         packFocusMode: "free_roam",
@@ -14330,12 +15433,12 @@
         packMorale: 76,
         borderIntegrity: 78,
         territoryZones: createDefaultTerritoryZones(),
-        worldMap: { sectors: createDefaultWorldMapSectors(), selectedSectorId: "S_4_2" },
+        worldMap: { sectors: createDefaultWorldMapSectors(initialRivalPacks), selectedSectorId: "S_4_2" },
         warSquads: [],
         nextSquadId: 1,
         contagionTimer: 0,
         apothecaryTimer: 0,
-        nextSkirmishIn: 85,
+        nextSkirmishIn: 130,
         desertionWarnTimer: 0,
         hasStarted: false,
         speed: 0,
@@ -14346,10 +15449,10 @@
         temperatureC: 14,
         weatherTimer: 90,
         blizzardsSurvived: 0,
-        nextVisitorIn: 180 + Math.random() * 140,
-        nextRaidIn: 85,
+        nextVisitorIn: 220 + Math.random() * 160,
+        nextRaidIn: 135,
         nextPreyIn: 14,
-        nextWorldEventIn: 76,
+        nextWorldEventIn: 135 + Math.random() * 80,
         worldEvent: null,
         worldEventBannerTimer: 0,
         spoilTimer: 0,
@@ -14387,7 +15490,7 @@
           prosthetics: 0,
           knowledge: 10
         },
-        rivalPacks: createDefaultRivalPacksState(),
+        rivalPacks: initialRivalPacks,
         buildings: [],
         raiders: [],
         rivalHunters: [],
@@ -14437,10 +15540,10 @@
         state.temperatureC = 14;
         state.weatherTimer = 90;
         state.blizzardsSurvived = 0;
-        state.nextVisitorIn = 180 + Math.random() * 140;
-        state.nextRaidIn = 95;
+        state.nextVisitorIn = 220 + Math.random() * 160;
+        state.nextRaidIn = 135;
         state.nextPreyIn = 14;
-        state.nextWorldEventIn = 72 + Math.random() * 28;
+        state.nextWorldEventIn = 135 + Math.random() * 80;
         state.worldEvent = null;
         state.worldEventBannerTimer = 0;
         if (el && el.worldEventBanner) el.worldEventBanner.classList.remove("visible");
@@ -14465,12 +15568,12 @@
         state.packMorale = 76;
         state.borderIntegrity = 78;
         state.territoryZones = createDefaultTerritoryZones();
-        state.worldMap = { sectors: createDefaultWorldMapSectors(), selectedSectorId: "S_4_2" };
+        state.worldMap = { sectors: createDefaultWorldMapSectors(state.rivalPacks), selectedSectorId: "S_4_2" };
         state.warSquads = [];
         state.nextSquadId = 1;
         state.contagionTimer = 0;
         state.apothecaryTimer = 0;
-        state.nextSkirmishIn = 85;
+        state.nextSkirmishIn = 130;
         state.desertionWarnTimer = 0;
         state.familyTree = [];
         state.events = [];
@@ -14518,6 +15621,7 @@
           if (giveSpear) spearGiven = true;
           const created = createWolf({
             name: (w.name || `Wolf ${idx + 1}`).trim() || `Wolf ${idx + 1}`,
+            sex: w.sex === "Female" || w.sex === "Male" ? w.sex : (idx % 2 === 0 ? "Male" : "Female"),
             trait: w.trait || "Tinkerer",
             sizeGene: w.sizeGene,
             furLength: w.furLength,
@@ -14556,12 +15660,6 @@
               const val = Math.max(4, Math.min(26, baseBond * 2));
               a.relationships[b.id] = val;
               b.relationships[a.id] = val;
-            }
-            const comp = computeCompatibility(a, b);
-            if (comp.score >= 58) {
-              const startRom = Math.round((comp.score - 44) * 0.6);
-              a.romance[b.id] = startRom;
-              b.romance[a.id] = startRom;
             }
           }
         }
@@ -16624,7 +17722,7 @@
           c.fill();
         }
 
-        if (!wolf.alive || wolf.state === "SLEEPING" || wolf.state === "FIREPIT_REST") {
+        if (!wolf.alive || wolf.state === "SLEEPING" || wolf.state === "FIREPIT_REST" || wolf.state === "NARCOLEPSY_NAP") {
           c.strokeStyle = "#11161b";
           c.lineWidth = 1.4;
           c.beginPath();
@@ -16869,6 +17967,33 @@
                       : "#d6e0ea";
         ctx.fillText(tag, 0, 22 * scale + 3);
 
+        // Sims-style Task Completion Meter above wolf while performing a timed action
+        const taskProg = getWolfTaskProgress(wolf);
+        if (taskProg.active && wolf.alive) {
+          const barW = 36;
+          const barH = 5;
+          const barX = -barW / 2;
+          const barY = -25 * scale - (royalTitle ? 5 : 0);
+          ctx.fillStyle = "rgba(10, 14, 18, 0.88)";
+          drawRoundedRectPath(barX, barY, barW, barH, 2);
+          ctx.fill();
+          ctx.strokeStyle = isSelected ? "#f5d76e" : "rgba(255, 255, 255, 0.24)";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          const fillW = Math.max(2, (barW - 2) * taskProg.pct);
+          ctx.fillStyle = taskProg.color;
+          drawRoundedRectPath(barX + 1, barY + 1, fillW, barH - 2, 1);
+          ctx.fill();
+
+          if (isSelected) {
+            ctx.font = "700 9px 'JetBrains Mono', monospace";
+            ctx.textAlign = "center";
+            ctx.fillStyle = "#edf2f7";
+            ctx.fillText(`${Math.ceil(taskProg.remaining)}s`, 0, barY - 3);
+          }
+        }
+
         ctx.restore();
       }
 
@@ -16945,11 +18070,12 @@
 
       function drawThoughtBubble(wolf) {
         const text = wolf.bubble.text.length > 42 ? wolf.bubble.text.slice(0, 39) + "..." : wolf.bubble.text;
+        const hasMeter = getWolfTaskProgress(wolf).active;
         ctx.save();
         ctx.font = "500 10.5px sans-serif";
         const w = ctx.measureText(text).width + 16;
         const bx = Math.max(w / 2 + 8, Math.min(WORLD_WIDTH - w / 2 - 8, wolf.x));
-        const by = Math.max(28, wolf.y - 38);
+        const by = Math.max(28, wolf.y - (hasMeter ? 46 : 38));
 
         ctx.globalAlpha = Math.min(1, wolf.bubble.timer * 1.1);
         ctx.fillStyle = "rgba(18, 24, 31, 0.92)";
@@ -17179,10 +18305,17 @@
           pctx.fill();
         }
 
-        pctx.fillStyle = wolf.marking === "Paws & Muzzle" ? "#e2e8f0" : wolf.coatSecondary;
+        const pIsElder = !wolf.isPup && (wolf.ageDays || 0) >= 5;
+        pctx.fillStyle = pIsElder ? "#cbd5e1" : wolf.marking === "Paws & Muzzle" ? "#e2e8f0" : wolf.coatSecondary;
         pctx.beginPath();
         pctx.ellipse(63, 47, 13, 8.5, 0.05, 0, Math.PI * 2);
         pctx.fill();
+        if (pIsElder) {
+          pctx.fillStyle = "rgba(226, 232, 240, 0.42)";
+          pctx.beginPath();
+          pctx.ellipse(54, 34, 6, 3.2, 0.15, 0, Math.PI * 2);
+          pctx.fill();
+        }
 
         if (wolf.mutations.includes("Venom Fang")) {
           pctx.fillStyle = "#5ee39a";
@@ -17488,6 +18621,11 @@
         btnForceHunt: document.getElementById("btnForceHunt"),
         inspMetaLine: document.getElementById("inspMetaLine"),
         inspTaskLine: document.getElementById("inspTaskLine"),
+        inspPortraitSection: document.getElementById("inspPortraitSection"),
+        inspPortraitCanvas: document.getElementById("inspPortraitCanvas"),
+        inspPortraitScaleTag: document.getElementById("inspPortraitScaleTag"),
+        inspPhysGrid: document.getElementById("inspPhysGrid"),
+        inspAttrGrid: document.getElementById("inspAttrGrid"),
         inspAgeDetail: document.getElementById("inspAgeDetail"),
         inspNeedsGrid: document.getElementById("inspNeedsGrid"),
         inspRelSummary: document.getElementById("inspRelSummary"),
@@ -17615,7 +18753,11 @@
         pieBtnRoyalty: document.getElementById("pieBtnRoyalty"),
         pieBtnWork: document.getElementById("pieBtnWork"),
         pieBtnInspect: document.getElementById("pieBtnInspect"),
-        pieSubTray: document.getElementById("pieSubTray")
+        pieSubTray: document.getElementById("pieSubTray"),
+        statTooltip: document.getElementById("statTooltip"),
+        statTipTitle: document.getElementById("statTipTitle"),
+        statTipFormula: document.getElementById("statTipFormula"),
+        statTipNote: document.getElementById("statTipNote")
       };
 
       const RESOURCE_LABELS = {
@@ -17913,7 +19055,7 @@
             : t("dock.packAlivePlural", { n: alivePack.length });
 
         const rosterSig = `${currentLang}|${state.royalty?.kingId || 0}|${state.royalty?.queenId || 0}|` + aliveWolves
-          .map((w) => `${w.id}:${w.name}:${w.isPup}:${w.isVisitor}:${!!w.pregnancy}:${isWolfInjured(w)}:${w.statuses.hypothermia}:${w.id === state.selectedWolfId}`)
+          .map((w) => `${w.id}:${w.name}:${w.sex || "Male"}:${w.isPup}:${w.isVisitor}:${!!w.pregnancy}:${isWolfInjured(w)}:${w.statuses.hypothermia}:${w.id === state.selectedWolfId}`)
           .join("|");
         if (rosterSig !== lastRosterSig) {
           lastRosterSig = rosterSig;
@@ -17930,7 +19072,7 @@
               return `<button type="button" class="roster-btn ${sel}" data-wolf-id="${w.id}">
                 <span class="roster-swatch" style="background:${w.coatPrimary}"></span>
                 ${rBadge}
-                <span>${escapeHtml(w.name)}${pupTag}${preg}</span>
+                <span>${escapeHtml(w.name)} ${formatWolfSexHtml(w.sex)}${pupTag}${preg}</span>
                 ${vis}${inj}${cold}
               </button>`;
             })
@@ -18177,10 +19319,13 @@
         }
         const archetype = getPersonalityArchetype(wolf);
         const markingPart = wolf.marking && wolf.marking !== "None" ? `<span>·</span><span>${tMarking(wolf.marking)}</span>` : "";
+        const sexBadge = `<span>${formatWolfSexHtml(wolf.sex)} ${escapeHtml(wolf.sex || "Male")}</span>`;
         if (wolf.isVisitor) {
           el.inspAgeDetail.textContent = wolf.visitorRole;
           el.inspMetaLine.innerHTML = `
             <span style="color:#7aa6d8;font-weight:600;">${t("insp.visitorTag")}</span>
+            <span>·</span>
+            ${sexBadge}
             <span>·</span>
             <span>${escapeHtml(tRivalPack(wolf.visitorPack))}</span>
             <span>·</span>
@@ -18198,6 +19343,8 @@
           el.inspAgeDetail.textContent = stage;
           el.inspMetaLine.innerHTML = `
             ${royalTag}
+            ${sexBadge}
+            <span>·</span>
             <span>${archetype}</span>
             ${markingPart}
             <span>·</span>
@@ -18206,7 +19353,80 @@
             <span>${tTrait(wolf.trait)}</span>
           `;
         }
-        el.inspTaskLine.innerHTML = `${t("insp.currentTask")} <strong>${escapeHtml(tTaskLabel(wolf.stateLabel))}</strong>`;
+        const inspTaskProg = getWolfTaskProgress(wolf);
+        let taskMeterHtml = "";
+        if (inspTaskProg.active) {
+          const pctNum = Math.round(inspTaskProg.pct * 100);
+          const remStr = `${inspTaskProg.remaining.toFixed(1)}s left`;
+          const paceNote = inspTaskProg.energyMode === "restore"
+            ? "Restorative · 0% energy drain"
+            : inspTaskProg.energyMode === "intense"
+              ? "High exertion · Intense pace"
+              : `Steady ${inspTaskProg.duration.toFixed(1)}s task · ${Math.round(inspTaskProg.energyMult * 100)}% energy drain`;
+          taskMeterHtml = `<div class="task-meter-wrap">
+            <div class="task-meter-head">
+              <span>${pctNum}% complete</span>
+              <span>${remStr}</span>
+            </div>
+            <div class="task-meter-track">
+              <div class="task-meter-fill" style="width:${pctNum}%;background:${inspTaskProg.color};"></div>
+            </div>
+            <div class="task-meter-pace">${paceNote}</div>
+          </div>`;
+        } else if (inspTaskProg.traveling) {
+          taskMeterHtml = `<div class="task-meter-pace" style="margin-top:3px;">En route to task location...</div>`;
+        }
+        el.inspTaskLine.innerHTML = `${t("insp.currentTask")} <strong>${escapeHtml(tTaskLabel(wolf.stateLabel))}</strong>${taskMeterHtml}`;
+
+        const stats = computeWolfStats(wolf);
+        if (el.inspPortraitScaleTag && stats) {
+          el.inspPortraitScaleTag.textContent = `${stats.sizeGene.toFixed(2)}x${wolf.isPup ? " Pup" : ""}`;
+        }
+        if (el.inspPortraitCanvas && el.inspPortraitCanvas.dataset.wolfId !== String(wolf.id)) {
+          el.inspPortraitCanvas.dataset.wolfId = String(wolf.id);
+          drawInspectorPortrait(wolf, performance.now() / 1000);
+        }
+        if (el.inspPhysGrid && stats) {
+          const coldCls = stats.coldResistancePct >= 30 ? "cool" : stats.coldResistancePct < 0 ? "bad" : "";
+          const armorCls = stats.furArmorPct >= 18 ? "good" : "";
+          const speedPct = Math.round(stats.physicalSpeedMult * 100);
+          const physSig = `${wolf.id}:${stats.sizeGene}:${stats.fur.key}:${stats.build.key}:${stats.currentHealth}:${stats.maxHealth}:${stats.biteDamage}:${stats.carryWeight}:${stats.coldResistancePct}:${stats.furArmorPct}:${stats.dodgeChancePct}:${stats.hungerRate}:${speedPct}`;
+          if (el.inspPhysGrid.dataset.sig !== physSig) {
+            el.inspPhysGrid.dataset.sig = physSig;
+            el.inspPhysGrid.innerHTML = `
+              <div class="insp-phys-cell"><span class="insp-phys-k">Size / Build</span><span class="insp-phys-v">${escapeHtml(stats.sizeLabel)} (${stats.sizeGene.toFixed(2)}x) · ${escapeHtml(stats.build.label.split(" / ")[0])}</span></div>
+              <div class="insp-phys-cell"><span class="insp-phys-k">Coat Fur</span><span class="insp-phys-v">${escapeHtml(stats.fur.short)}</span></div>
+              <div class="insp-phys-cell"><span class="insp-phys-k">Health / Bite</span><span class="insp-phys-v">${stats.currentHealth}/${stats.maxHealth} HP · ${stats.biteDamage} Dmg</span></div>
+              <div class="insp-phys-cell"><span class="insp-phys-k">Carry / Speed</span><span class="insp-phys-v">${stats.carryWeight} wt · ${speedPct}%</span></div>
+              <div class="insp-phys-cell"><span class="insp-phys-k">Cold / Armor</span><span class="insp-phys-v ${coldCls || armorCls}">${fmtSigned(stats.coldResistancePct)}% · ${stats.furArmorPct}%</span></div>
+              <div class="insp-phys-cell"><span class="insp-phys-k">Dodge / Hunger</span><span class="insp-phys-v">${stats.dodgeChancePct}% · ${stats.hungerRate.toFixed(2)}x</span></div>
+            `;
+          }
+        }
+        if (el.inspAttrGrid && stats) {
+          const attrDefs = [
+            { key: "strength", label: "Strength", color: "#e29b3b" },
+            { key: "agility", label: "Agility", color: "#57c4c9" },
+            { key: "stamina", label: "Stamina", color: "#48a978" },
+            { key: "intelligence", label: "Intelligence", color: "#9e7ce8" },
+            { key: "stealth", label: "Stealth", color: "#7aa6d8" },
+            { key: "dominance", label: "Dominance", color: "#e0716e" }
+          ];
+          const attrSig = attrDefs.map((d) => {
+            const a = stats.attributes[d.key];
+            return `${d.key}=${a.value}:${a.breakdown}`;
+          }).join("|");
+          if (el.inspAttrGrid.dataset.sig !== attrSig) {
+            el.inspAttrGrid.dataset.sig = attrSig;
+            el.inspAttrGrid.innerHTML = attrDefs.map((d) => {
+              const a = stats.attributes[d.key];
+              return `<div class="attr-cell" tabindex="0" data-attr-key="${d.key}" data-tip-title="${escapeHtml(d.label)}: ${a.value}" data-tip-formula="${escapeHtml(a.breakdown)}" data-tip-note="${escapeHtml(a.note)}">
+                <div class="attr-head"><span class="attr-name">${d.label}</span><span class="attr-val">${a.value}</span></div>
+                <div class="attr-track"><div class="attr-fill" style="width:${a.pct}%;background:${d.color};"></div></div>
+              </div>`;
+            }).join("");
+          }
+        }
 
         if (el.btnToggleWolfAutonomy) {
           if (wolf.isVisitor) {
@@ -18266,7 +19486,8 @@
         const relRows = [];
         if (mateObj) {
           const mateStatus = mateObj.alive ? t("insp.bondPct", { pct: Math.round(wolf.romance?.[mateObj.id] || 65) }) : t("insp.fallenMate");
-          relRows.push(`<div class="rel-row"><span>${t("insp.mate")}</span><span class="rel-mate">${escapeHtml(mateObj.name)} (${mateStatus})</span></div>`);
+          const sameSexNote = wolf.sex && mateObj.sex && wolf.sex === mateObj.sex ? " · Adopt Stray Pups" : "";
+          relRows.push(`<div class="rel-row"><span>${t("insp.mate")}</span><span class="rel-mate">${formatWolfSexHtml(mateObj.sex)} ${escapeHtml(mateObj.name)} (${mateStatus}${sameSexNote})</span></div>`);
         } else {
           relRows.push(`<div class="rel-row"><span>${t("insp.mate")}</span><span>${t("insp.single")}</span></div>`);
         }
@@ -18324,8 +19545,10 @@
             const optsHtml = candidates.map((o) => {
               const comp = computeCompatibility(wolf, o);
               const rom = Math.round(wolf.romance?.[o.id] || 0);
-              const tag = o.isVisitor ? `${t("insp.visitorTag")} · ${tRivalPack(o.visitorPack).split(" ")[0]}` : t("insp.matchPct", { pct: comp.score });
-              return `<option value="${o.id}">${escapeHtml(o.name)} (${tag}${rom > 0 ? ` · ♥${rom}` : ""})</option>`;
+              const sameSex = wolf.sex && o.sex && wolf.sex === o.sex;
+              const baseTag = o.isVisitor ? `${t("insp.visitorTag")} · ${tRivalPack(o.visitorPack).split(" ")[0]}` : t("insp.matchPct", { pct: comp.score });
+              const tag = sameSex ? `${baseTag} · Adopt Pups` : baseTag;
+              return `<option value="${o.id}">${getWolfSexSymbol(o.sex)} ${escapeHtml(o.name)} (${tag}${rom > 0 ? ` · ♥${rom}` : ""})</option>`;
             }).join("");
             if (el.courtshipTargetSelect.dataset.sig !== `${currentLang}:${wolf.id}:${optsHtml}`) {
               el.courtshipTargetSelect.dataset.sig = `${currentLang}:${wolf.id}:${optsHtml}`;
@@ -18343,7 +19566,9 @@
         }
 
         const overall = getWolfOverallHealth(wolf);
-        el.inspOverallHealth.textContent = t("insp.integrityPct", { pct: overall });
+        el.inspOverallHealth.textContent = stats
+          ? `${t("insp.integrityPct", { pct: overall })} · ${stats.currentHealth}/${stats.maxHealth} HP`
+          : t("insp.integrityPct", { pct: overall });
         el.svgHead.setAttribute("fill", getPartColor(wolf.parts.head.hp));
         el.svgTorso.setAttribute("fill", getPartColor(wolf.parts.torso.hp));
         el.svgFrontLegs.setAttribute("fill", getPartColor(wolf.parts.frontLegs.hp));
@@ -18478,6 +19703,12 @@
             ? `<div class="carrier-line"><strong>${escapeHtml(t("insp.carriers"))}:</strong> ${escapeHtml(carriers.map((k) => tBehaviorGene(k, "name")).join(", "))} (recessive)</div>`
             : "";
 
+          const physSectionHtml = stats ? `<div style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.06);margin-bottom:4px;">
+            <div class="detail-item"><span>Physical Genetics</span><strong style="color:var(--accent-amber);">${escapeHtml(stats.sizeLabel)} (${stats.sizeGene.toFixed(2)}x) · ${escapeHtml(stats.fur.label)}</strong></div>
+            <div class="detail-item"><span>Build &amp; Coat</span><span>${escapeHtml(stats.build.label)} · ${fmtSigned(stats.coldResistancePct)}% Cold Res · ${stats.furArmorPct}% Armor</span></div>
+            <div class="axis-explain">${escapeHtml(stats.fur.desc)}</div>
+          </div>` : "";
+
           el.inspGeneticsList.innerHTML = `
             <div class="detail-item"><span>${t("insp.rarity")}</span><span class="rarity-badge rarity-${rarity}">${rarity} · Gen ${wolf.generation || 1}</span></div>
             <div class="detail-item"><span>${t("insp.roleTrait")} <strong>${tTrait(wolf.trait)}</strong></span></div>
@@ -18490,6 +19721,7 @@
             ${carrierHtml}
             <div class="detail-item" style="margin-bottom:6px;margin-top:4px;"><span>${t("insp.equipped")}</span><span class="gear-name">${gearText}</span></div>
             ${bioSection}
+            ${physSectionHtml}
             ${axesCompactHtml}
             <div class="detail-item" style="margin-top:6px;"><span>${t("insp.bestFriend")}</span><span style="color:var(--accent-moss);">${bfText}</span></div>
             <div class="detail-item"><span>${t("insp.rival")}</span><span style="color:var(--accent-crimson);">${rivText}</span></div>
@@ -18568,6 +19800,64 @@
             .join("");
         }
       }
+
+      // Attribute Formula Breakdown Tooltip Handlers
+      function positionStatTooltip(clientX, clientY, anchorEl) {
+        if (!el.statTooltip) return;
+        const rect = anchorEl ? anchorEl.getBoundingClientRect() : null;
+        const baseX = clientX || (rect ? rect.left : 0);
+        const baseY = clientY || (rect ? rect.bottom + 6 : 0);
+        const tipW = el.statTooltip.offsetWidth || 260;
+        const tipH = el.statTooltip.offsetHeight || 72;
+        const left = Math.max(8, Math.min(window.innerWidth - tipW - 8, baseX - tipW * 0.5));
+        const top = baseY + tipH + 14 > window.innerHeight
+          ? Math.max(8, (rect ? rect.top : baseY) - tipH - 8)
+          : Math.max(8, (rect ? rect.bottom : baseY) + 8);
+        el.statTooltip.style.left = `${Math.round(left)}px`;
+        el.statTooltip.style.top = `${Math.round(top)}px`;
+      }
+
+      function showStatTooltipForCell(cell, clientX = 0, clientY = 0) {
+        if (!cell || !el.statTooltip) return;
+        el.statTipTitle.textContent = cell.dataset.tipTitle || "";
+        el.statTipFormula.textContent = cell.dataset.tipFormula || "";
+        el.statTipNote.textContent = cell.dataset.tipNote || "";
+        el.statTooltip.classList.add("visible");
+        el.statTooltip.setAttribute("aria-hidden", "false");
+        positionStatTooltip(clientX, clientY, cell);
+      }
+
+      function hideStatTooltip() {
+        if (!el.statTooltip) return;
+        el.statTooltip.classList.remove("visible");
+        el.statTooltip.setAttribute("aria-hidden", "true");
+      }
+
+      if (el.inspAttrGrid) {
+        el.inspAttrGrid.addEventListener("pointerover", (e) => {
+          const cell = e.target.closest(".attr-cell");
+          if (cell) showStatTooltipForCell(cell, e.clientX, e.clientY);
+        });
+        el.inspAttrGrid.addEventListener("pointermove", (e) => {
+          const cell = e.target.closest(".attr-cell");
+          if (cell && el.statTooltip?.classList.contains("visible")) {
+            positionStatTooltip(e.clientX, e.clientY, cell);
+          }
+        });
+        el.inspAttrGrid.addEventListener("pointerout", (e) => {
+          if (!e.relatedTarget || !e.relatedTarget.closest?.(".attr-cell")) {
+            hideStatTooltip();
+          }
+        });
+        el.inspAttrGrid.addEventListener("focusin", (e) => {
+          const cell = e.target.closest(".attr-cell");
+          if (cell) showStatTooltipForCell(cell, 0, 0);
+        });
+        el.inspAttrGrid.addEventListener("focusout", () => {
+          hideStatTooltip();
+        });
+      }
+      window.addEventListener("scroll", hideStatTooltip, true);
 
       function escapeHtml(str) {
         return String(str)
@@ -19359,23 +20649,54 @@
         if (!wolf || !wolf.isVisitor || wolf.visitorRole !== "Rival Parent" || !wolf.targetPupId) return;
         const pup = state.wolves.find((w) => w.id === wolf.targetPupId && w.alive && !w.visitorParentInfo?.claimed);
         if (!pup) return;
-        if (pup.visitorParentInfo) pup.visitorParentInfo.claimed = true;
-        pup.alive = false;
-        pup.departed = true;
-        pup.departedToPack = wolf.visitorPack;
-        pup.stateLabel = `Joined ${wolf.visitorPack}`;
-        syncFamilyTreeWolf(pup);
-        adjustRivalStanding(wolf.visitorPack, 28, "Offspring Returned");
-        state.inventory.rareHerbs += 2;
-        state.inventory.knowledge += 15;
-        const exitNode = OUTER_NODES[Math.floor(Math.random() * OUTER_NODES.length)];
-        wolf.visitTimer = 0;
-        setWolfTask(wolf, "VISITOR_LEAVE", { x: exitNode.x, y: exitNode.y, nodeName: exitNode.name }, `Escorting ${pup.name} to ${wolf.visitorPack}`, true);
-        addThought(wolf, `Thank you for entrusting ${pup.name} to our bloodline. Our packs won't forget this.`, true);
-        addEvent(`Rival Kinship Resolved! ${wolf.name} departed with offspring ${pup.name} toward ${wolf.visitorPack} (+28 Standing, +2 Rare Herbs, +15 Knowledge).`, "genetics");
-        playSound("heal");
-        renderHUD();
-        renderInspector();
+        const packLabel = tRivalPack(wolf.visitorPack);
+        queueDecisionModal({
+          dedupeKey: `claim:${pup.id}`,
+          category: "Rival Kinship Offspring",
+          headline: `Entrust ${pup.name} to ${packLabel}?`,
+          body: `<b>${escapeHtml(wolf.name)}</b> ${formatWolfSexHtml(wolf.sex)} of <b>${escapeHtml(packLabel)}</b> has come to claim their cross-pack offspring <b>${escapeHtml(pup.name)}</b>. Entrusting the pup yields +28 Standing, +2 Rare Herbs, and +15 Knowledge.`,
+          previewHtml: `
+            <div style="display:flex;align-items:center;gap:10px;width:100%;">
+              ${buildMiniWolfSvg(pup)}
+              <div style="font-size:12px;line-height:1.4;">
+                <div><b>${escapeHtml(pup.name)}</b> ${formatWolfSexHtml(pup.sex)} · ${escapeHtml(pup.sex || "Male")} · ${tTrait(pup.trait)}</div>
+                <div style="color:var(--text-secondary);">Parent Envoy: ${escapeHtml(wolf.name)} (${escapeHtml(packLabel)})</div>
+              </div>
+            </div>
+          `,
+          confirmLabel: "Entrust Offspring",
+          declineLabel: "Keep Pup in Pack",
+          onConfirm: () => {
+            if (!wolf.alive || !pup.alive) return;
+            if (pup.visitorParentInfo) pup.visitorParentInfo.claimed = true;
+            pup.alive = false;
+            pup.departed = true;
+            pup.departedToPack = wolf.visitorPack;
+            pup.stateLabel = `Joined ${wolf.visitorPack}`;
+            syncFamilyTreeWolf(pup);
+            adjustRivalStanding(wolf.visitorPack, 28, "Offspring Returned");
+            state.inventory.rareHerbs += 2;
+            state.inventory.knowledge += 15;
+            const exitNode = OUTER_NODES[Math.floor(Math.random() * OUTER_NODES.length)];
+            wolf.visitTimer = 0;
+            setWolfTask(wolf, "VISITOR_LEAVE", { x: exitNode.x, y: exitNode.y, nodeName: exitNode.name }, `Escorting ${pup.name} to ${wolf.visitorPack}`, true);
+            addThought(wolf, `Thank you for entrusting ${pup.name} to our bloodline. Our packs won't forget this.`, true);
+            addEvent(`Rival Kinship Resolved! ${wolf.name} departed with offspring ${pup.name} toward ${wolf.visitorPack} (+28 Standing, +2 Rare Herbs, +15 Knowledge).`, "genetics");
+            playSound("heal");
+            renderHUD();
+            renderInspector();
+          },
+          onDecline: () => {
+            if (pup.visitorParentInfo) pup.visitorParentInfo.claimed = true;
+            adjustRivalStanding(wolf.visitorPack, -10, "Kept Cross-Pack Pup");
+            const exitNode = OUTER_NODES[Math.floor(Math.random() * OUTER_NODES.length)];
+            wolf.visitTimer = 0;
+            wolf.targetPupId = null;
+            setWolfTask(wolf, "VISITOR_LEAVE", { x: exitNode.x, y: exitNode.y, nodeName: exitNode.name }, `Departing toward ${exitNode.name}`, true);
+            addThought(wolf, `I understand you wish to raise ${pup.name}. Fair trails, pack-kin.`, true);
+            addEvent(`${state.packName} chose to keep ${pup.name}; ${wolf.name} returned to ${wolf.visitorPack} (-10 Standing).`, "pack");
+          }
+        });
       });
 
       el.btnEncourageCourtship.addEventListener("click", () => {
@@ -19400,20 +20721,44 @@
       ];
 
       function buildMiniWolfSvg(w) {
+        const phys = inferPhysicalTraits(w);
+        const szScale = Math.max(0.76, Math.min(1.24, 0.72 + (phys.sizeGene - 0.70) * 0.65));
+        const fur = phys.furLength || "medium";
+        const build = BUILD_TYPES[phys.buildType] || BUILD_TYPES.athletic;
+        const rx = Number((11 * build.bodyLenScale).toFixed(1));
+        const ry = Number((7 * build.chestDepthScale).toFixed(1));
+        const mut = w.mutation || "";
+        const earScale = fur === "hairless" ? 1.28 : 1.0;
+        let tailSvg = `<path d="M9 19 Q3 15 5 22 Q8 24 10 21 Z" fill="${w.coatPrimary}" />`;
+        if (fur === "hairless") {
+          tailSvg = `<path d="M9 19 Q4 17 3 23" stroke="${w.coatPrimary}" stroke-width="1.6" stroke-linecap="round" fill="none" />`;
+        } else if (fur === "short") {
+          tailSvg = `<path d="M9 19 L3 17 L6 22 Z" fill="${w.coatPrimary}" />`;
+        } else if (fur === "long" || fur === "dire") {
+          tailSvg = `<path d="M10 18 Q1 12 2 22 Q6 27 11 21 Z" fill="${w.coatPrimary}" />`;
+        }
+        const maneSvg = fur === "dire"
+          ? `<polygon points="21,12 26,9 28,15 30,22 23,23 19,17" fill="${w.coatSecondary}" opacity="0.92" /><polygon points="12,13 15,10 18,13" fill="${w.coatPrimary}" />`
+          : fur === "long"
+            ? `<polygon points="22,13 26,11 28,17 24,20" fill="${w.coatSecondary}" opacity="0.72" /><polygon points="14,13 17,11 19,14" fill="${w.coatPrimary}" />`
+            : "";
         return `<svg viewBox="0 0 46 34" width="42" height="32" aria-hidden="true">
-          <ellipse cx="20" cy="20" rx="11" ry="7" fill="${w.coatPrimary}" />
-          <ellipse cx="23" cy="22" rx="6" ry="4" fill="${w.coatSecondary}" />
-          ${w.marking === "Dorsal Stripe" ? `<ellipse cx="19" cy="14.5" rx="8" ry="2" fill="rgba(18,22,28,0.6)" />` : ""}
-          ${w.marking === "Dappled" ? `<circle cx="15" cy="18" r="1.5" fill="${w.coatSecondary}" /><circle cx="20" cy="20" r="1.3" fill="${w.coatSecondary}" />` : ""}
-          <polygon points="27,11 30,4 33,12" fill="${w.coatPrimary}" />
-          <polygon points="32,11 35,4 37,12" fill="${w.coatPrimary}" />
-          <circle cx="32" cy="14" r="6" fill="${w.coatPrimary}" />
-          ${w.marking === "Mask" ? `<ellipse cx="34.5" cy="13" rx="3.2" ry="2" fill="rgba(18,22,28,0.6)" />` : ""}
-          <ellipse cx="37" cy="15" rx="4" ry="2.6" fill="${w.marking === "Paws & Muzzle" ? "#e2e8f0" : w.coatSecondary}" />
-          <circle cx="35" cy="13" r="1.5" fill="${w.eyeColor}" />
-          <path d="M9 19 Q3 15 5 22 Q8 24 10 21 Z" fill="${w.coatPrimary}" />
-          ${w.mutation === "Bioluminescent Tail" ? '<circle cx="5" cy="20" r="2.2" fill="#66f2f5" />' : ""}
-          ${w.mutation === "Third Eye" ? '<circle cx="31" cy="10.5" r="1.5" fill="#b388ff" />' : ""}
+          <g transform="translate(23,22) scale(${szScale.toFixed(2)}) translate(-23,-22)">
+            ${tailSvg}
+            <ellipse cx="20" cy="20" rx="${rx}" ry="${ry}" fill="${w.coatPrimary}" />
+            <ellipse cx="23" cy="22" rx="${(6 * build.bodyLenScale).toFixed(1)}" ry="${(4 * build.chestDepthScale).toFixed(1)}" fill="${w.coatSecondary}" />
+            ${maneSvg}
+            ${w.marking === "Dorsal Stripe" ? `<ellipse cx="19" cy="${(20 - ry + 1.5).toFixed(1)}" rx="8" ry="2" fill="rgba(18,22,28,0.6)" />` : ""}
+            ${w.marking === "Dappled" ? `<circle cx="15" cy="18" r="1.5" fill="${w.coatSecondary}" /><circle cx="20" cy="20" r="1.3" fill="${w.coatSecondary}" />` : ""}
+            <polygon points="27,11 ${30},${(12 - 8 * earScale).toFixed(1)} 33,12" fill="${w.coatPrimary}" />
+            <polygon points="32,11 ${35},${(12 - 8 * earScale).toFixed(1)} 37,12" fill="${w.coatPrimary}" />
+            <circle cx="32" cy="14" r="6" fill="${w.coatPrimary}" />
+            ${w.marking === "Mask" ? `<ellipse cx="34.5" cy="13" rx="3.2" ry="2" fill="rgba(18,22,28,0.6)" />` : ""}
+            <ellipse cx="37" cy="15" rx="4" ry="2.6" fill="${w.marking === "Paws & Muzzle" ? "#e2e8f0" : w.coatSecondary}" />
+            <circle cx="35" cy="13" r="1.5" fill="${w.eyeColor}" />
+            ${mut === "Bioluminescent Tail" ? '<circle cx="4" cy="20" r="2.2" fill="#66f2f5" />' : ""}
+            ${mut === "Third Eye" ? '<circle cx="31" cy="10.5" r="1.5" fill="#b388ff" />' : ""}
+          </g>
         </svg>`;
       }
 
@@ -19455,16 +20800,23 @@
 
         el.setupWolfTabs.innerHTML = packDraft.map((w, idx) => {
           if (!w.personality) w.personality = getDefaultPersonality(w.trait || "Tinkerer");
+          if (w.sex !== "Female" && w.sex !== "Male") w.sex = idx % 2 === 0 ? "Male" : "Female";
           if (!w.marking) w.marking = "None";
           if (w.disorder === undefined) w.disorder = "";
+          if (w.sizeGene === undefined || !w.furLength || !w.buildType) {
+            const physInit = inferPhysicalTraits(w);
+            if (w.sizeGene === undefined) w.sizeGene = physInit.sizeGene;
+            if (!w.furLength) w.furLength = physInit.furLength;
+            if (!w.buildType) w.buildType = physInit.buildType;
+          }
           const active = idx === setupSelectedIdx ? "active" : "";
           const mutLabel = w.mutation ? ` · ${tMutation(w.mutation)}` : "";
           const disLabel = w.disorder && BEHAVIOR_GENES[w.disorder] ? ` · ${tBehaviorGene(w.disorder)}` : "";
           return `<button type="button" class="setup-wolf-tab ${active}" data-setup-idx="${idx}">
             <div class="setup-wolf-preview" style="width:44px;height:34px;">${buildMiniWolfSvg(w)}</div>
             <div class="setup-tab-meta">
-              <span class="setup-tab-name" id="setupTabName_${idx}">${escapeHtml(w.name || `Wolf ${idx + 1}`)}</span>
-              <span class="setup-tab-sub">${tTrait(w.trait)}${mutLabel}${disLabel}</span>
+              <span class="setup-tab-name" id="setupTabName_${idx}">${escapeHtml(w.name || `Wolf ${idx + 1}`)} ${formatWolfSexHtml(w.sex)}</span>
+              <span class="setup-tab-sub">${escapeHtml(w.sex)} · ${tTrait(w.trait)} · ${clampSizeGene(w.sizeGene).toFixed(2)}x${mutLabel}${disLabel}</span>
             </div>
           </button>`;
         }).join("");
@@ -19486,6 +20838,15 @@
         const markingOptsHtml = MARKINGS.map((m) =>
           `<option value="${m}" ${w.marking === m ? "selected" : ""}>${tMarking(m)}</option>`
         ).join("");
+        const sz = clampSizeGene(w.sizeGene ?? 1.0);
+        const furDef = FUR_LENGTHS[w.furLength] || FUR_LENGTHS.medium;
+        const furOptsHtml = FUR_LENGTH_KEYS.map((fk) =>
+          `<option value="${fk}" ${furDef.key === fk ? "selected" : ""}>${escapeHtml(FUR_LENGTHS[fk].label)}</option>`
+        ).join("");
+        const buildDef = BUILD_TYPES[w.buildType] || BUILD_TYPES.athletic;
+        const buildOptsHtml = BUILD_TYPE_KEYS.map((bk) =>
+          `<option value="${bk}" ${buildDef.key === bk ? "selected" : ""}>${escapeHtml(BUILD_TYPES[bk].label)}</option>`
+        ).join("");
         const mutHint = w.mutation && MUTATIONS[w.mutation]
           ? tMutationDesc(w.mutation)
           : t("setup.pureHint");
@@ -19500,6 +20861,13 @@
             <div style="flex:1;min-width:0;">
               <label class="field-label" style="margin-bottom:3px;">${t("setup.wolfName")}</label>
               <input type="text" class="field-input" data-idx="${idx}" data-field="name" maxlength="18" value="${escapeHtml(w.name)}" aria-label="${t("setup.wolfName")}" />
+            </div>
+            <div style="width:106px;">
+              <label class="field-label" style="margin-bottom:3px;">Sex</label>
+              <select class="field-select" data-idx="${idx}" data-field="sex" aria-label="Wolf Sex">
+                <option value="Male" ${w.sex !== "Female" ? "selected" : ""}>♂ Male</option>
+                <option value="Female" ${w.sex === "Female" ? "selected" : ""}>♀ Female</option>
+              </select>
             </div>
             <button type="button" class="btn-danger" data-action="remove" data-idx="${idx}" ${packDraft.length <= 2 ? "disabled" : ""} style="align-self:flex-end;">${t("setup.remove")}</button>
           </div>
@@ -19520,6 +20888,22 @@
               <div class="field-hint">${mutHint}</div>
             </div>
           </div>
+
+          <div class="setup-fields-3">
+            <div>
+              <label class="field-label">Body Size (<span id="setupSizeVal_${idx}" class="tabular">${sz.toFixed(2)}x · ${escapeHtml(getSizeTierLabel(sz))}</span>)</label>
+              <input type="range" class="axis-range" min="0.70" max="1.45" step="0.02" value="${sz}" data-idx="${idx}" data-field="sizeGene" aria-label="Body Size" />
+            </div>
+            <div>
+              <label class="field-label">Fur Length</label>
+              <select class="field-select" data-idx="${idx}" data-field="furLength">${furOptsHtml}</select>
+            </div>
+            <div>
+              <label class="field-label">Build</label>
+              <select class="field-select" data-idx="${idx}" data-field="buildType">${buildOptsHtml}</select>
+            </div>
+          </div>
+          <div class="field-hint" style="margin-top:-4px;">${escapeHtml(furDef.desc)}</div>
 
           <div>
             <label class="field-label">Personality Disorder (Behavioral Gene &amp; AI Compulsion)</label>
@@ -19578,10 +20962,18 @@
 
         const field = target.dataset.field;
         if (!field) return;
-        packDraft[idx][field] = target.value;
+        packDraft[idx][field] = field === "sizeGene" ? clampSizeGene(target.value) : target.value;
         if (field === "name") {
           const tabName = document.getElementById(`setupTabName_${idx}`);
           if (tabName) tabName.textContent = target.value.trim() || `Wolf ${idx + 1}`;
+        } else if (field === "sizeGene") {
+          const sz = packDraft[idx].sizeGene;
+          const szValEl = document.getElementById(`setupSizeVal_${idx}`);
+          if (szValEl) szValEl.textContent = `${sz.toFixed(2)}x · ${getSizeTierLabel(sz)}`;
+          const prev = document.getElementById(`setupPreview_${idx}`);
+          if (prev) prev.innerHTML = buildMiniWolfSvg(packDraft[idx]);
+          const tabPrev = el.setupWolfTabs.querySelector(`[data-setup-idx="${idx}"] .setup-wolf-preview`);
+          if (tabPrev) tabPrev.innerHTML = buildMiniWolfSvg(packDraft[idx]);
         } else if (field === "coatPrimary" || field === "coatSecondary") {
           const prev = document.getElementById(`setupPreview_${idx}`);
           if (prev) prev.innerHTML = buildMiniWolfSvg(packDraft[idx]);
@@ -19595,13 +20987,13 @@
         const idx = Number(target.dataset.idx);
         const field = target.dataset.field;
         if (Number.isNaN(idx) || !field || !packDraft[idx]) return;
-        packDraft[idx][field] = target.value;
+        packDraft[idx][field] = field === "sizeGene" ? clampSizeGene(target.value) : target.value;
         if (field === "trait") {
           packDraft[idx].personality = getDefaultPersonality(target.value);
           renderPackSetup();
           return;
         }
-        if (field === "mutation" || field === "disorder" || field === "eyeColor" || field === "marking" || field === "coatPrimary" || field === "coatSecondary") {
+        if (field === "sex" || field === "mutation" || field === "disorder" || field === "eyeColor" || field === "marking" || field === "coatPrimary" || field === "coatSecondary" || field === "sizeGene" || field === "furLength" || field === "buildType") {
           renderPackSetup();
         }
       });
@@ -19637,12 +21029,16 @@
         const mutation = muts[Math.floor(Math.random() * muts.length)];
         const disorder = Math.random() < 0.28 ? BEHAVIOR_GENE_KEYS[Math.floor(Math.random() * BEHAVIOR_GENE_KEYS.length)] : "";
         const marking = MARKINGS[Math.floor(Math.random() * MARKINGS.length)];
+        const sizeGene = clampSizeGene(0.76 + Math.random() * 0.62);
+        const furLength = FUR_LENGTH_KEYS[Math.floor(Math.random() * FUR_LENGTH_KEYS.length)];
+        const buildType = BUILD_TYPE_KEYS[Math.floor(Math.random() * BUILD_TYPE_KEYS.length)];
         const baseP = getDefaultPersonality(trait);
         for (const ax of PERSONALITY_AXES) {
           baseP[ax.key] = clampAxis(baseP[ax.key] + (Math.random() - 0.5) * 26);
         }
         packDraft.push({
           name,
+          sex: randomWolfSex(),
           trait,
           coatPrimary: coat.primary,
           coatSecondary: coat.secondary,
@@ -19650,6 +21046,9 @@
           marking,
           mutation,
           disorder,
+          sizeGene,
+          furLength,
+          buildType,
           personality: baseP
         });
         setupSelectedIdx = packDraft.length - 1;
@@ -19672,6 +21071,7 @@
           }
           return {
             name: shuffledNames[i % shuffledNames.length],
+            sex: i === 0 ? "Male" : i === 1 ? "Female" : randomWolfSex(),
             trait,
             coatPrimary: coat.primary,
             coatSecondary: coat.secondary,
@@ -19679,6 +21079,9 @@
             marking: MARKINGS[Math.floor(Math.random() * MARKINGS.length)],
             mutation: muts[Math.floor(Math.random() * muts.length)],
             disorder: Math.random() < 0.32 ? BEHAVIOR_GENE_KEYS[Math.floor(Math.random() * BEHAVIOR_GENE_KEYS.length)] : "",
+            sizeGene: clampSizeGene(0.76 + Math.random() * 0.62),
+            furLength: FUR_LENGTH_KEYS[Math.floor(Math.random() * FUR_LENGTH_KEYS.length)],
+            buildType: BUILD_TYPE_KEYS[Math.floor(Math.random() * BUILD_TYPE_KEYS.length)],
             personality: baseP
           };
         });
@@ -19856,9 +21259,26 @@
           ...(data.inventory || {})
         };
 
-        state.rivalPacks = data.rivalPacks
-          ? { ...createDefaultRivalPacksState(), ...JSON.parse(JSON.stringify(data.rivalPacks)) }
-          : createDefaultRivalPacksState();
+        if (data.rivalPacks && Object.keys(data.rivalPacks).length > 0) {
+          const loadedRivals = {};
+          for (const [k, v] of Object.entries(data.rivalPacks)) {
+            const fallback = RIVAL_PACKS[k] || {};
+            loadedRivals[k] = {
+              name: k,
+              badgeColor: v?.badgeColor || fallback.badgeColor || "#7aa6d8",
+              coatPrimary: v?.coatPrimary || fallback.coatPrimary || "#6b7280",
+              coatSecondary: v?.coatSecondary || fallback.coatSecondary || "#cbd5e1",
+              eyeColor: v?.eyeColor || fallback.eyeColor || "#e6aa3d",
+              disposition: v?.disposition || fallback.disposition || "Wandering",
+              territoryStyle: v?.territoryStyle || "Wild Frontier",
+              scoutNames: Array.isArray(v?.scoutNames) && v.scoutNames.length ? v.scoutNames : (fallback.scoutNames || VISITOR_NAMES),
+              ...v
+            };
+          }
+          state.rivalPacks = loadedRivals;
+        } else {
+          state.rivalPacks = createDefaultRivalPacksState();
+        }
 
         if (data.landmarks) {
           LANDMARKS.berries.stock = typeof data.landmarks.berriesStock === "number" ? data.landmarks.berriesStock : 8;
@@ -19887,9 +21307,13 @@
 
         let maxWId = Number(data.nextWolfId) || 1;
         state.wolves = data.wolves.map((raw) => {
+          const resolvedSex = raw.sex === "Female" || raw.sex === "Male"
+            ? raw.sex
+            : (Number(raw.id) % 2 === 0 ? "Female" : "Male");
           const base = createWolf({
             id: raw.id,
             name: raw.name || "Wolf",
+            sex: resolvedSex,
             trait: TRAITS[raw.trait] ? raw.trait : "Tinkerer",
             sizeGene: raw.sizeGene,
             furLength: raw.furLength,
@@ -19902,6 +21326,9 @@
           const merged = {
             ...base,
             ...raw,
+            sex: resolvedSex,
+            adoptionCooldown: Number(raw.adoptionCooldown) || 0,
+            mateDeclineCooldown: Number(raw.mateDeclineCooldown) || 0,
             sizeGene: clampSizeGene(raw.sizeGene ?? base.sizeGene),
             furLength: FUR_LENGTHS[raw.furLength] ? raw.furLength : base.furLength,
             buildType: BUILD_TYPES[raw.buildType] ? raw.buildType : base.buildType,
@@ -20402,7 +21829,7 @@
               <div class="tree-nodes-grid">
                 ${group.map((n) => {
                   const mutLine = n.mutations && n.mutations.length ? n.mutations.map((m) => tMutation(m)).join(", ") : t("dir.pureblood");
-                  const rivalDef = n.rivalPackOrigin ? RIVAL_PACKS[n.rivalPackOrigin] : null;
+                  const rivalDef = n.rivalPackOrigin ? getRivalPackDef(n.rivalPackOrigin) : null;
                   const rivalBadge = n.rivalPackOrigin
                     ? `<span style="display:inline-block;margin-top:2px;padding:1px 5px;border-radius:3px;font-size:10px;font-weight:700;background:rgba(255,255,255,0.06);border:1px solid ${rivalDef?.badgeColor || "var(--accent-amber)"};color:${rivalDef?.badgeColor || "var(--accent-amber)"};">${escapeHtml(tRivalPack(n.rivalPackOrigin))}</span>`
                     : "";
@@ -20423,8 +21850,8 @@
                     <div style="display:flex;align-items:center;gap:10px;">
                       <canvas class="dir-portrait-canvas" style="width:56px;height:48px;" width="112" height="96" data-tree-portrait="${n.id}"></canvas>
                       <div style="min-width:0;flex:1;">
-                        <div style="font-weight:700;font-size:13px;color:var(--text-primary);">${escapeHtml(n.name)}</div>
-                        <div style="font-size:11px;color:var(--text-secondary);">${tTrait(n.trait)}</div>
+                        <div style="font-weight:700;font-size:13px;color:var(--text-primary);">${escapeHtml(n.name)} ${formatWolfSexHtml(n.sex || "Male")}</div>
+                        <div style="font-size:11px;color:var(--text-secondary);">${escapeHtml(n.sex || "Male")} · ${tTrait(n.trait)}</div>
                         ${rivalBadge}
                       </div>
                     </div>
@@ -20483,15 +21910,22 @@
         });
 
         if (el.dirDiplomacyStrip) {
-          const diploHtml = Object.entries(RIVAL_PACKS).map(([packName, def]) => {
-            const st = state.rivalPacks?.[packName] || { standing: def.defaultStanding, note: def.disposition };
-            const label = tStanding(getStandingLabel(st.standing));
-            const labelCol = st.standing >= 12 ? "var(--accent-moss)" : st.standing >= -15 ? "var(--accent-amber)" : "var(--accent-crimson)";
+          const packEntries = Object.keys(state.rivalPacks || {}).length
+            ? Object.entries(state.rivalPacks)
+            : Object.entries(RIVAL_PACKS);
+          const diploHtml = packEntries.map(([packName, raw]) => {
+            const def = getRivalPackDef(packName);
+            const st = raw || { standing: def.defaultStanding || 0, note: def.disposition };
+            const standing = typeof st.standing === "number" ? st.standing : (def.defaultStanding || 0);
+            const label = tStanding(getStandingLabel(standing));
+            const labelCol = standing >= 12 ? "var(--accent-moss)" : standing >= -15 ? "var(--accent-amber)" : "var(--accent-crimson)";
+            const pwrNote = st.aiPower ? ` · Pwr ${st.aiPower}` : "";
+            const styleNote = def.territoryStyle || def.disposition || "";
             return `<div class="diplo-pack-chip">
-              <span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${def.badgeColor};"></span>
+              <span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${def.badgeColor || "#7aa6d8"};"></span>
               <strong>${escapeHtml(tRivalPack(packName))}</strong>
-              <span style="color:${labelCol};font-weight:700;">${label} (${st.standing >= 0 ? "+" : ""}${st.standing})</span>
-              <span style="color:var(--text-muted);">· ${escapeHtml(st.note || def.disposition)}</span>
+              <span style="color:${labelCol};font-weight:700;">${label} (${standing >= 0 ? "+" : ""}${standing})</span>
+              <span style="color:var(--text-muted);">· ${escapeHtml(st.note || styleNote)}${pwrNote}</span>
             </div>`;
           }).join("");
           el.dirDiplomacyStrip.innerHTML = diploHtml;
@@ -20557,7 +21991,8 @@
           const rivStr = rels.rival ? `${escapeHtml(rels.rival.name)} (${rels.rival.score})` : t("insp.none");
           const mateObj = getWolfMate(w);
           const crushObj = getCrushInfo(w);
-          const mateStr = mateObj ? escapeHtml(mateObj.name) : t("insp.single");
+          const mateSameSex = mateObj && w.sex && mateObj.sex && w.sex === mateObj.sex;
+          const mateStr = mateObj ? `${formatWolfSexHtml(mateObj.sex)} ${escapeHtml(mateObj.name)}${mateSameSex ? " (Same-Sex)" : ""}` : t("insp.single");
           const crushStr = crushObj
             ? `${escapeHtml(crushObj.name)} (${crushObj.score}%${crushObj.isRival ? ` · ${t("insp.rival")}` : ""})`
             : w.pregnancy
@@ -20580,10 +22015,12 @@
               <canvas class="dir-portrait-canvas" width="192" height="168" data-portrait-id="${w.id}"></canvas>
               <div class="dir-identity">
                 <div class="dir-name-row">
-                  <div style="display:flex;align-items:center;gap:6px;min-width:0;">${nameBlock}${dirRoyalBadge}</div>
+                  <div style="display:flex;align-items:center;gap:6px;min-width:0;">${nameBlock}${formatWolfSexHtml(w.sex)}${dirRoyalBadge}</div>
                   <span class="mood-text mood-${w.mood}" style="font-size:12px;">${tMood(w.mood)}</span>
                 </div>
                 <div class="dir-meta-line">
+                  <span>${escapeHtml(w.sex || "Male")}</span>
+                  <span>·</span>
                   <span>${stageLabel}</span>
                   <span>·</span>
                   <span>${escapeHtml(archetype)}</span>
@@ -20662,6 +22099,10 @@
       window.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
           closeAllPopovers();
+          if (document.getElementById("decisionConfirmModal")?.classList.contains("open")) {
+            closeDecisionModal(false);
+            return;
+          }
           if (typeof pieMenuState !== "undefined" && pieMenuState.open) {
             closeWolfPieMenu();
             return;
@@ -21124,9 +22565,12 @@
         let defense = 42 + guardLvl * 20 + watchLvl * 14 + warLvl * 8 + Math.round((state.borderIntegrity ?? 78) * 0.45);
         for (const w of adults) {
           const td = getTraitDef(w.trait);
+          const st = computeWolfStats(w);
           const hpRatio = getWolfOverallHealth(w) / 100;
-          offense += Math.round((20 + td.combatBonus * 40 + (w.gear?.spear ? 18 : 0) + (w.gear?.armor ? 10 : 0) + (w.mutations?.length || 0) * 6) * (0.6 + hpRatio * 0.4));
-          defense += Math.round((16 + (w.trait === "Warden" || w.trait === "Vanguard" ? 16 : 0) + (w.gear?.armor ? 18 : 0) + (w.gear?.spear ? 8 : 0)) * (0.6 + hpRatio * 0.4));
+          const strBonus = ((st?.attributes?.strength?.value || 10) - 10) * 1.6;
+          const durBonus = Math.round(((st?.maxHealthMult || 1) - 1) * 18 + (st?.furArmorPct || 0) * 0.35);
+          offense += Math.round((18 + strBonus + td.combatBonus * 40 + (w.gear?.spear ? 18 : 0) + (w.gear?.armor ? 10 : 0) + (w.mutations?.length || 0) * 6) * (0.6 + hpRatio * 0.4));
+          defense += Math.round((15 + durBonus + (w.trait === "Warden" || w.trait === "Vanguard" ? 16 : 0) + (w.gear?.armor ? 18 : 0) + (w.gear?.spear ? 8 : 0)) * (0.6 + hpRatio * 0.4));
         }
         const ownedSectors = (state.worldMap?.sectors || []).filter((s) => s.owner === "pack");
         const avgFortify = ownedSectors.length
@@ -21347,9 +22791,10 @@
         } else if (squad.mission === "war" || squad.mission === "repel") {
           let power = 32 + warRoomLvl * 14 + royal.combatBonus * 45;
           for (const w of squadWolves) {
-            power += 18 + getTraitDef(w.trait).combatBonus * 34;
-            if (w.gear?.spear) power += 14;
-            if (w.gear?.armor) power += 10;
+            const st = computeWolfStats(w);
+            power += 16 + ((st?.biteDamage || 22) - 18) * 0.7 + ((st?.furArmorPct || 0) * 0.2) + getTraitDef(w.trait).combatBonus * 34;
+            if (w.gear?.spear) power += 10;
+            if (w.gear?.armor) power += 8;
             recordWolfSkill(w, "patrol", 1.2);
           }
           const enemyStr = sector.hazard * 22 + (sector.fortify || 0) * 14;
@@ -21458,8 +22903,11 @@
         if (el.warMapAccountBody) {
           if (!online?.user) {
             el.warMapAccountBody.innerHTML = `
-              <div>Sign in with an account to place your pack citadel on any outer sector, visit neighboring players, or launch fair raids.</div>
-              <button type="button" id="btnWarMapSignIn" class="btn-primary" style="margin-top:6px;width:100%;">Sign In / Register to Place Pack</button>
+              <div>Create an Alpha Account or sign in to place your pack citadel on any outer sector, visit neighboring players, or launch fair raids.</div>
+              <div style="display:flex;gap:6px;margin-top:6px;">
+                <button type="button" id="btnWarMapSignIn" class="btn-primary" style="flex:1;">Sign In</button>
+                <button type="button" id="btnWarMapSignUp" class="btn-alpha-signup" style="flex:1;">Make Alpha Account</button>
+              </div>
             `;
           } else {
             const shieldSec = myClaim ? Math.max(0, Math.ceil(((myClaim.effectiveShieldUntilMs || 0) - Date.now()) / 1000)) : 0;
@@ -21879,8 +23327,14 @@
       }
       if (el.warMapAccountBody) {
         el.warMapAccountBody.addEventListener("click", (e) => {
+          if (e.target.closest("#btnWarMapSignUp")) {
+            if (typeof window.awooOpenAuthModal === "function") window.awooOpenAuthModal("register");
+            else document.getElementById("btnOpenSignUpModal")?.click();
+            return;
+          }
           if (e.target.closest("#btnWarMapSignIn")) {
-            document.getElementById("btnOpenAuthModal")?.click();
+            if (typeof window.awooOpenAuthModal === "function") window.awooOpenAuthModal("login");
+            else document.getElementById("btnOpenAuthModal")?.click();
           }
         });
       }
@@ -22173,6 +23627,7 @@
             if (state.timeOfDaySec >= DAY_LENGTH_SEC) {
               state.timeOfDaySec -= DAY_LENGTH_SEC;
               state.day += 1;
+              evolveProceduralRivalPacks();
               for (const w of state.wolves) {
                 if (w.alive && !w.isVisitor) {
                   w.ageDays = (w.ageDays || 0) + 1;
@@ -22185,7 +23640,7 @@
               LANDMARKS.berries.maxStock = newSeason === "Autumn" ? 14 : 10;
               if (state.seasonIndex !== prevSeasonIdx) {
                 addEvent(`${newSeason} has arrived across ${state.packName}!`, "pack");
-                if (!state.worldEvent && Math.random() < 0.35) {
+                if (!state.worldEvent && Math.random() < 0.30) {
                   startWorldEvent();
                 }
               } else {
@@ -22303,17 +23758,21 @@
               state.carcasses = state.carcasses.filter((c) => c.meatLeft > 0 && c.decayTimer > 0);
             }
 
-            // Periodic Organic Conception for bonded Mates
+            // Periodic Organic Conception (Opposite-Sex) & Stray Pup Adoption (Same-Sex) for bonded Mates
             state.mateCheckTimer += stepDt;
-            if (state.mateCheckTimer >= 18) {
+            if (state.mateCheckTimer >= 42) {
               state.mateCheckTimer = 0;
               for (const w of state.wolves) {
                 if (w.alive && !w.isPup && !w.isVisitor && w.mateId && w.mateId > w.id) {
                   const mate = state.wolves.find((m) => m.id === w.mateId && m.alive);
-                  if (mate && !mate.isVisitor && Math.random() < 0.35) {
-                    const mother = Math.random() < 0.5 ? w : mate;
-                    const father = mother.id === w.id ? mate : w;
-                    tryConceiveLitter(mother, father);
+                  if (mate && !mate.isVisitor && Math.random() < 0.22) {
+                    if (w.sex && mate.sex && w.sex === mate.sex) {
+                      tryTriggerStrayPupAdoption(w, mate);
+                    } else {
+                      const mother = w.sex === "Female" ? w : mate;
+                      const father = mother.id === w.id ? mate : w;
+                      tryConceiveLitter(mother, father, null, { confirm: true });
+                    }
                   }
                 }
               }
@@ -22321,14 +23780,14 @@
 
             state.nextVisitorIn -= stepDt;
             if (state.nextVisitorIn <= 0) {
-              state.nextVisitorIn = 240 + Math.random() * 160;
+              state.nextVisitorIn = 260 + Math.random() * 180;
               spawnVisitingWolf(false);
             }
 
             state.nextRaidIn -= stepDt;
             if (state.nextRaidIn <= 0) {
-              state.nextRaidIn = curSeason === "Autumn" ? (42 + Math.random() * 20) : (105 + Math.random() * 45);
-              if (curSeason === "Autumn" || Math.random() < 0.45) {
+              state.nextRaidIn = curSeason === "Autumn" ? (75 + Math.random() * 35) : (145 + Math.random() * 55);
+              if (curSeason === "Autumn" || Math.random() < 0.40) {
                 spawnRaider();
               }
             }
@@ -22411,9 +23870,9 @@
             const borderSupport = towerLevels * 0.065 + warRoomLvls * 0.035 + wardenCount * 0.045;
             state.borderIntegrity = Math.max(0, Math.min(100, (state.borderIntegrity ?? 78) - (borderDrain - borderSupport) * stepDt));
 
-            state.nextSkirmishIn = (state.nextSkirmishIn ?? 85) - stepDt;
+            state.nextSkirmishIn = (state.nextSkirmishIn ?? 130) - stepDt;
             if (state.nextSkirmishIn <= 0) {
-              state.nextSkirmishIn = state.borderIntegrity < 40 ? (34 + Math.random() * 18) : (78 + Math.random() * 34);
+              state.nextSkirmishIn = state.borderIntegrity < 40 ? (55 + Math.random() * 25) : (120 + Math.random() * 45);
               if (state.borderIntegrity < 46 || curSeason === "Autumn" || state.worldEvent?.id === "blood_moon") {
                 ensureWorldMapState();
                 const borderCandidates = state.worldMap.sectors.filter((s) => s.explored && !s.skirmish && !(s.gx >= 3 && s.gx <= 4 && s.gy >= 2 && s.gy <= 3));
@@ -22504,6 +23963,10 @@
         }
 
         drawWorld(nowMs / 1000);
+        const selPortraitWolf = state.wolves.find((w) => w.id === state.selectedWolfId && w.alive);
+        if (selPortraitWolf && el.inspectorContent && el.inspectorContent.style.display !== "none") {
+          drawInspectorPortrait(selPortraitWolf, nowMs / 1000);
+        }
         if (el.worldMapModal?.classList.contains("open")) {
           drawWarMapCanvas(nowMs / 1000);
         }
@@ -22561,11 +24024,14 @@
         const btnSendGlobalChat = document.getElementById("btnSendGlobalChat");
 
         const btnOpenAuthModal = document.getElementById("btnOpenAuthModal");
+        const btnOpenSignUpModal = document.getElementById("btnOpenSignUpModal");
+        const btnOpenSignUpFromSetup = document.getElementById("btnOpenSignUpFromSetup");
         const authModal = document.getElementById("authModal");
         const btnCloseAuthModal = document.getElementById("btnCloseAuthModal");
         const authStatusBanner = document.getElementById("authStatusBanner");
         const authSignedOutView = document.getElementById("authSignedOutView");
         const authSignedInView = document.getElementById("authSignedInView");
+        const authModeHint = document.getElementById("authModeHint");
         const btnAuthModeLogin = document.getElementById("btnAuthModeLogin");
         const btnAuthModeRegister = document.getElementById("btnAuthModeRegister");
         const authUsernameRow = document.getElementById("authUsernameRow");
@@ -22859,19 +24325,31 @@
           if (btnAuthModeRegister) btnAuthModeRegister.classList.toggle("active", authMode === "register");
           if (authUsernameRow) authUsernameRow.style.display = authMode === "register" ? "block" : "none";
           if (btnAuthSubmit) btnAuthSubmit.textContent = authMode === "register" ? t("auth.registerTab") : t("auth.signInBtn");
+          if (authModeHint) {
+            authModeHint.textContent = authMode === "register"
+              ? "Create your Alpha Account with a username, email, and password to claim multiplayer world sectors, back up packs, and trade studs."
+              : "Sign in with your Alpha Account email and password for cloud saves, multiplayer territories, and stud listings.";
+          }
           setAuthBanner("", "");
         }
 
-        function openAuthModal() {
+        function openAuthModal(initialMode = "login") {
           setAuthBanner("", "");
+          setAuthMode(initialMode === "register" ? "register" : "login");
           renderAuthUi();
           if (authModal) authModal.classList.add("open");
+          if (initialMode === "register" && authUsernameInput) {
+            requestAnimationFrame(() => authUsernameInput.focus());
+          }
         }
+        window.awooOpenAuthModal = openAuthModal;
         function closeAuthModal() {
           if (authModal) authModal.classList.remove("open");
         }
 
-        if (btnOpenAuthModal) btnOpenAuthModal.addEventListener("click", openAuthModal);
+        if (btnOpenAuthModal) btnOpenAuthModal.addEventListener("click", () => openAuthModal("login"));
+        if (btnOpenSignUpModal) btnOpenSignUpModal.addEventListener("click", () => openAuthModal("register"));
+        if (btnOpenSignUpFromSetup) btnOpenSignUpFromSetup.addEventListener("click", () => openAuthModal("register"));
         if (btnCloseAuthModal) btnCloseAuthModal.addEventListener("click", closeAuthModal);
         if (authModal) authModal.addEventListener("click", (e) => { if (e.target === authModal) closeAuthModal(); });
         if (btnAuthModeLogin) btnAuthModeLogin.addEventListener("click", () => setAuthMode("login"));
@@ -23000,6 +24478,12 @@
           const signedIn = !!(online && online.user && online.profile);
           if (btnOpenAuthModal) {
             btnOpenAuthModal.textContent = signedIn ? `@${online.profile.username}` : t("btn.signIn");
+          }
+          if (btnOpenSignUpModal) {
+            btnOpenSignUpModal.style.display = signedIn ? "none" : "";
+          }
+          if (btnOpenSignUpFromSetup) {
+            btnOpenSignUpFromSetup.style.display = signedIn ? "none" : "";
           }
           if (hubUserBadge) {
             hubUserBadge.textContent = signedIn
@@ -23429,7 +24913,7 @@
           const prev = selectEl.value;
           const adults = state.wolves.filter((w) => w.alive && !w.isPup && !w.isVisitor);
           selectEl.innerHTML = adults.map((w) =>
-            `<option value="${w.id}">${escapeHtml(w.name)} (${escapeHtml(computeWolfRarity(w))})</option>`
+            `<option value="${w.id}">${getWolfSexSymbol(w.sex)} ${escapeHtml(w.name)} (${escapeHtml(computeWolfRarity(w))})</option>`
           ).join("");
           if (prev && adults.some((w) => String(w.id) === prev)) selectEl.value = prev;
         }
@@ -23653,7 +25137,7 @@
             const prev = scryParentBSelect.value;
             const adults = state.wolves.filter((w) => w.alive && !w.isPup && !w.isVisitor);
             const studs = online?.studListings || [];
-            const optsA = adults.map((w) => `<option value="wolf:${w.id}">${escapeHtml(w.name)} (Pack)</option>`).join("");
+            const optsA = adults.map((w) => `<option value="wolf:${w.id}">${getWolfSexSymbol(w.sex)} ${escapeHtml(w.name)} (Pack)</option>`).join("");
             const optsB = studs.map((s) => `<option value="stud:${escapeHtml(s.id)}">${escapeHtml(s.wolfName)} (${escapeHtml(s.packName)})</option>`).join("");
             scryParentBSelect.innerHTML = optsA + optsB;
             if (prev && Array.from(scryParentBSelect.options).some((o) => o.value === prev)) scryParentBSelect.value = prev;
