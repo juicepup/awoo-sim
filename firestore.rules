@@ -325,7 +325,10 @@ service cloud.firestore {
     // Multiplayer Player-Placed Territories
     match /world_territories/{sectorId} {
       allow get: if isSignedIn() && isValidSectorId(sectorId);
-      allow list: if isSignedIn() && existing().powerScore >= 10;
+      allow list: if isSignedIn() && (
+        existing().powerScore >= 10 ||
+        existing().ownerUid == request.auth.uid
+      );
       allow create: if isSignedIn()
         && isValidSectorId(sectorId)
         && isValidTerritoryClaim(incoming(), sectorId)

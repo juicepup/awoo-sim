@@ -936,7 +936,7 @@ class AwooOnlineService {
     const eventsPath = 'territory_events';
     let claimsSnap;
     try {
-      claimsSnap = await getDocs(query(collection(db, 'world_territories'), limit(100)));
+      claimsSnap = await getDocs(query(collection(db, 'world_territories'), where('powerScore', '>=', 10), limit(100)));
     } catch (err) {
       handleFirestoreError(err, OperationType.LIST, terrPath);
     }
@@ -1082,7 +1082,7 @@ class AwooOnlineService {
           updatedAt: serverTimestamp()
         });
       } else {
-        const myExistingSnap = await getDocs(query(collection(db, 'world_territories'), where('ownerUid', '==', uid)));
+        const myExistingSnap = await getDocs(query(collection(db, 'world_territories'), where('ownerUid', '==', uid), limit(10)));
         const batch = writeBatch(db);
         myExistingSnap.forEach((oldDoc) => {
           if (oldDoc.id !== input.sectorId) {
@@ -1126,7 +1126,7 @@ class AwooOnlineService {
     if (!this.user) return { ok: false, error: 'Sign in required.' };
     const path = 'world_territories';
     try {
-      const myExistingSnap = await getDocs(query(collection(db, 'world_territories'), where('ownerUid', '==', this.user.uid)));
+      const myExistingSnap = await getDocs(query(collection(db, 'world_territories'), where('ownerUid', '==', this.user.uid), limit(10)));
       const batch = writeBatch(db);
       myExistingSnap.forEach((d) => batch.delete(d.ref));
       await batch.commit();
