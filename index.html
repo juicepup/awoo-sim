@@ -11494,9 +11494,8 @@
           const trait = traits[Math.floor(Math.random() * traits.length)];
           const namePool = ["Kestrel", "Sable", "Rowan", "Fen", "Birch", "Cairn", "Tala", "Bram"];
           const existing = new Set(state.wolves.map((w) => w.name));
-          const name = namePool.find((n) => !existing.has(n)) || `Envoy-${state.nextWolfId}`;
+          const name = namePool.find((n) => !existing.has(n)) || `Envoy-${nextWolfId}`;
           const newWolf = createWolf({
-            id: state.nextWolfId++,
             name,
             sex,
             trait,
@@ -13356,6 +13355,11 @@
          weather-reactive AI, autonomous building/guarding/firepit hubs, & raiders.
          ========================================================================= */
       function moveToward(wolf, tx, ty, dt) {
+        if ((wolf.staggerTimer || 0) > 0) {
+          wolf.vx = 0;
+          wolf.vy = 0;
+          return false;
+        }
         const dx = tx - wolf.x;
         const dy = ty - wolf.y;
         const dist = Math.hypot(dx, dy);
@@ -13392,7 +13396,8 @@
           if (wolf.statuses.limping) speed *= 0.56;
         }
 
-        if (wolf.state === "FLEEING" || wolf.state === "GO_INTERCEPT" || wolf.state === "GO_INTERCEPT_PREDATOR") speed *= 1.28;
+        if (wolf.state === "FLEEING" || wolf.state === "GO_INTERCEPT" || wolf.state === "GO_INTERCEPT_PREDATOR" || wolf.state === "GO_DEFEND_CARCASS") speed *= 1.28;
+        if (state.campRallyActive && (wolf.state === "GO_INTERCEPT" || wolf.state === "GO_INTERCEPT_PREDATOR" || wolf.state === "GO_DEFEND_CARCASS" || wolf.state === "RALLY_DEFEND")) speed *= 1.18;
         if (wolf.isPup && (wolf.state === "PUP_FROLIC" || wolf.state === "GO_PUP_PLAY")) speed *= 1.18;
         if (hasDisorder(wolf, "abject_cowardice") && wolf.state === "FLEEING") speed *= 1.25;
         if (wolf.needs.energy < 15 || wolf.statuses.hypothermia) speed *= 0.72;
@@ -13751,33 +13756,55 @@
           });
         };
 
-        // Smart Object: Storm / Blizzard Shelter (Cautious wolves strongly prioritize Den during Blizzards or Thunderstorms unless starving)
-        const severeShelterWeather = state.weather === "Blizzard" || state.weather === "Thunderstorm" || state.weather === "Freezing Rain";
-        if (severeShelterWeather && isCautious && wolf.needs.hunger >= 22) {
+        // Smart Object: Weather Shelter (Cautious, lethargic, or comfort-loving wolves seek shelter in Den or Tree Cover during rain/storms & refuse non-urgent chores)
+        const weatherMask = getWeatherScentMask();
+        const isWeatherShy = isCautious || hasDisorder(wolf, "chronic_lethargy") || (p.sociability >= 65 && p.bravery < 52);
+        const isBoldStoic = p.bravery >= 62 || wolf.trait === "Warden" || wolf.trait === "Vanguard";
+        const severeShelterWeather = weatherMask.isRainyOrStorm;
+        if (severeShelterWeather && isWeatherShy && wolf.needs.hunger >= 20) {
           const distDen = Math.hypot(wolf.x - LANDMARKS.den.x, wolf.y - LANDMARKS.den.y);
-          const stormVerb = state.weather === "Thunderstorm" ? "Thunderstorm" : state.weather === "Freezing Rain" ? "Sleet" : "Blizzard";
-          addCand(
-            "SHELTER_BLIZZARD",
-            170,
-            distDen > 44 ? "GO_SLEEP" : "SLEEPING",
-            distDen > 44 ? { x: LANDMARKS.den.x + (Math.random() - 0.5) * 24, y: LANDMARKS.den.y + (Math.random() - 0.5) * 18 } : { x: LANDMARKS.den.x, y: LANDMARKS.den.y },
-            distDen > 44 ? `Sheltering in Den (${stormVerb})` : `Sheltering from ${stormVerb}`
-          );
+          const stormVerb = state.weather;
+          if (distDen <= 155 || state.weather === "Blizzard" || state.weather === "Thunderstorm") {
+            addCand(
+              "SHELTER_BLIZZARD",
+              168,
+              distDen > 44 ? "GO_SLEEP" : "SLEEPING",
+              distDen > 44 ? { x: LANDMARKS.den.x + (Math.random() - 0.5) * 24, y: LANDMARKS.den.y + (Math.random() - 0.5) * 18 } : { x: LANDMARKS.den.x, y: LANDMARKS.den.y },
+              distDen > 44 ? `Sheltering in Den (${stormVerb})` : `Sheltering from ${stormVerb}`
+            );
+          } else {
+            const canopy = getNearestTreeCanopy(wolf.x, wolf.y);
+            addCand(
+              "GO_SHELTER_TREE",
+              158,
+              "GO_SHELTER_TREE",
+              { x: canopy.x, y: canopy.y, canopyName: canopy.name },
+              `Sheltering under ${canopy.name}`,
+              { commitMinSec: 5.0, thought: `Too wet and miserable out here—ducking under ${canopy.name}.` }
+            );
+          }
         }
+        const weatherChorePenalty = (severeShelterWeather && isWeatherShy) ? 0.16 : (severeShelterWeather && !isBoldStoic) ? 0.65 : 1.0;
 
-        // Smart Object: Retreat / Medical Nest (Glass Cannon shifts threshold up to 84% HP!)
+        // Smart Object: Retreat / Medical Nest (Tactical Retreat threshold prevents fighting blindly to the death)
         const minHp = Math.min(wolf.parts.head.hp, wolf.parts.torso.hp, wolf.parts.frontLegs.hp, wolf.parts.backLegs.hp);
-        const retreatThreshold = hasDisorder(wolf, "glass_cannon") ? 84 : isCautious ? 54 : isReckless ? 24 : 34;
-        if ((minHp < retreatThreshold || (isCautious && wolf.statuses.bleeding) || (isWolfInjured(wolf) && (state.inventory.herbalPoultices > 0 || state.inventory.woodenSplints > 0 || hasBuilding("medical_nest")))) && wolf.state !== "FLEEING") {
-          const medScore = (minHp < retreatThreshold ? 148 : 78 + (100 - minHp) * 0.7) + focusBonus(["care"]);
-          addCand("GO_MEDICAL", medScore, "GO_MEDICAL", getMedicalTarget(), hasBuilding("medical_nest") ? "Resting in Medical Nest+" : "Resting at Medical Nest");
+        const tacticalRetreat = minHp < 28 || (wolf.statuses.bleeding && minHp < 34);
+        const retreatThreshold = hasDisorder(wolf, "glass_cannon") ? 84 : isCautious ? 54 : isReckless ? 26 : 36;
+        if ((tacticalRetreat || minHp < retreatThreshold || (isCautious && wolf.statuses.bleeding) || (isWolfInjured(wolf) && (state.inventory.herbalPoultices > 0 || state.inventory.woodenSplints > 0 || hasBuilding("medical_nest")))) && wolf.state !== "FLEEING") {
+          const medScore = (tacticalRetreat ? 192 : minHp < retreatThreshold ? 148 : 78 + (100 - minHp) * 0.7) + focusBonus(["care"]);
+          addCand("GO_MEDICAL", medScore, "GO_MEDICAL", getMedicalTarget(), tacticalRetreat ? "Tactical Retreat to Medical Nest" : (hasBuilding("medical_nest") ? "Resting in Medical Nest+" : "Resting at Medical Nest"));
         }
 
-        // Smart Object: Warmth / Communal Firepit against Winter & Early Frost Cold
+        // Smart Object: Shake Dry when soaked or caked in mud (especially once rain eases or inside clearing)
+        if (((wolf.wetness || 0) >= 38 || (wolf.mudLevel || 0) >= 34) && (!weatherMask.isRainyOrStorm || isInsideClearing(wolf.x, wolf.y))) {
+          addCand("SHAKE_DRY", 78 + (wolf.wetness || 0) * 0.55 + (wolf.mudLevel || 0) * 0.45, "SHAKE_DRY", { x: wolf.x, y: wolf.y }, "Shaking coat dry", { commitMinSec: 2.5 });
+        }
+
+        // Smart Object: Warmth / Communal Firepit against Winter, Early Frost, or Soaked Chill
         const warmTrigger = coldResPct >= 40 ? 54 : coldResPct <= -20 ? 22 : 34;
-        if ((season === "Winter" || state.weather === "Early Frost") && ((wolf.coldExposure || 0) >= warmTrigger || wolf.statuses.hypothermia) && !wolf.gear.cloak && !wolf.mutations.includes("Frostbound Ice-Pelt") && coldResPct < 85) {
+        if ((season === "Winter" || state.weather === "Early Frost" || (wolf.wetness || 0) >= 48) && ((wolf.coldExposure || 0) >= warmTrigger || wolf.statuses.hypothermia || (wolf.wetness || 0) >= 58) && !wolf.gear.cloak && !wolf.mutations.includes("Frostbound Ice-Pelt") && coldResPct < 85) {
           const warmSrc = getNearestWarmthSource(wolf.x, wolf.y);
-          const warmScore = 110 + (wolf.coldExposure || 0) * 0.9 + (wolf.statuses.hypothermia ? 45 : 0) + (coldResPct < 0 ? 18 : 0);
+          const warmScore = 110 + (wolf.coldExposure || 0) * 0.9 + ((wolf.wetness || 0) >= 50 ? 28 : 0) + (wolf.statuses.hypothermia ? 45 : 0) + (coldResPct < 0 ? 18 : 0);
           addCand("GO_WARM", warmScore, "GO_WARM", { x: warmSrc.x + (Math.random() - 0.5) * 26, y: warmSrc.y + (Math.random() - 0.5) * 22, kind: warmSrc.kind }, `Warming at ${warmSrc.kind}`);
         }
 
@@ -13807,31 +13834,45 @@
           );
         }
 
-        // Smart Object: Intercept Rival Raiders & Dangerous Predators (+Urgency when Pups are threatened)
+        // Smart Object: Intercept Rival Raiders, Predators, Scavengers & Active Camp Rally Defense
         const pupsPresent = hasLivingPackPups();
-        if (state.raiders.length > 0 && !wolf.isPup && !isWolfInjured(wolf) && !hasDisorder(wolf, "abject_cowardice") && (!isCautious || wolf.gear.spear)) {
+        const rallyBoost = state.campRallyActive ? 78 : 0;
+        if (state.raiders.length > 0 && !wolf.isPup && !tacticalRetreat && !isWolfInjured(wolf) && !hasDisorder(wolf, "abject_cowardice") && (!isCautious || wolf.gear.spear || state.campRallyActive)) {
           const carryingRaider = state.raiders.find((r) => r.alive && r.carryingPupId);
           const targetRaider = carryingRaider || state.raiders.find((r) => r.alive && !r.retreating);
           if (targetRaider) {
             const roleCombat = (wolf.trait === "Aggressor" || wolf.trait === "Vanguard" ? 38 : wolf.trait === "Warden" ? 36 : 0);
-            const pupEmergency = (targetRaider.carryingPupId ? 115 : targetRaider.targetPupId ? 58 : pupsPresent ? 18 : 0);
-            let defScore = 78 + pupEmergency + (isReckless ? 44 : 0) + roleCombat + (wolf.gear.spear ? 24 : 0) + royal.patrolBonus + (strVal - 10) * 2.5 + (domVal - 9) * 1.5;
+            const pupEmergency = (targetRaider.carryingPupId ? 120 : targetRaider.targetPupId ? 62 : pupsPresent ? 22 : 0);
+            let defScore = 82 + pupEmergency + rallyBoost + (isReckless ? 44 : 0) + roleCombat + (wolf.gear.spear ? 24 : 0) + royal.patrolBonus + (strVal - 10) * 2.5 + (domVal - 9) * 1.5;
             defScore += (hasDisorder(wolf, "anxious_paranoid") ? 30 : 0) + (hasDisorder(wolf, "feral_frenzy") ? 22 : 0) + getPackAuraBoost(wolf, "patrol") + focusBonus(["defense"]) + borderUrgentBoost;
             defScore *= skillBias("patrol");
             addCand("GO_INTERCEPT", defScore, "GO_INTERCEPT", { raiderId: targetRaider.id, x: targetRaider.x, y: targetRaider.y }, targetRaider.carryingPupId ? `Rescuing pup from ${targetRaider.name}` : `Intercepting ${targetRaider.name}`);
           }
         }
 
-        if ((state.predators || []).length > 0 && !wolf.isPup && !isWolfInjured(wolf) && !hasDisorder(wolf, "abject_cowardice") && (!isCautious || wolf.gear.spear)) {
+        if ((state.predators || []).length > 0 && !wolf.isPup && !tacticalRetreat && !isWolfInjured(wolf) && !hasDisorder(wolf, "abject_cowardice") && (!isCautious || wolf.gear.spear || state.campRallyActive)) {
           const targetPred = state.predators.find((pr) => pr.alive && !pr.retreating);
           if (targetPred) {
             const roleCombat = (wolf.trait === "Aggressor" || wolf.trait === "Vanguard" ? 40 : wolf.trait === "Warden" ? 38 : 0);
             const pupThreatBoost = pupsPresent ? 68 : 0;
-            let predScore = 88 + pupThreatBoost + (isReckless ? 40 : 0) + roleCombat + (wolf.gear.spear ? 24 : 0) + royal.patrolBonus + (strVal - 10) * 2.5 + (domVal - 9) * 1.5;
+            let predScore = 88 + pupThreatBoost + rallyBoost + (isReckless ? 40 : 0) + roleCombat + (wolf.gear.spear ? 24 : 0) + royal.patrolBonus + (strVal - 10) * 2.5 + (domVal - 9) * 1.5;
             predScore += (hasDisorder(wolf, "feral_frenzy") ? 24 : 0) + getPackAuraBoost(wolf, "patrol") + focusBonus(["defense"]) + borderUrgentBoost;
             predScore *= skillBias("patrol");
             addCand("GO_INTERCEPT_PREDATOR", predScore, "GO_INTERCEPT_PREDATOR", { predId: targetPred.id, x: targetPred.x, y: targetPred.y }, `Repelling ${targetPred.name}`);
           }
+        }
+
+        if ((state.scavengers || []).length > 0 && !wolf.isPup && !tacticalRetreat && !isWolfInjured(wolf) && !hasDisorder(wolf, "abject_cowardice")) {
+          const targetScav = state.scavengers.find((sc) => sc.alive && !sc.retreating);
+          if (targetScav) {
+            const scavScore = (74 + rallyBoost * 0.6 + (isReckless ? 24 : 0) + focusBonus(["hunt", "defense"])) * skillBias("patrol");
+            addCand("GO_DEFEND_CARCASS", scavScore, "GO_DEFEND_CARCASS", { scavId: targetScav.id, x: targetScav.x, y: targetScav.y }, `Chasing ${targetScav.name}`);
+          }
+        }
+
+        if (state.campRallyActive && !wolf.isPup && !tacticalRetreat && !isWolfInjured(wolf) && wolf.needs.hunger > 22) {
+          const angR = Math.random() * Math.PI * 2;
+          addCand("RALLY_DEFEND", 136, "RALLY_DEFEND", { x: LANDMARKS.den.x + Math.cos(angR) * 76, y: LANDMARKS.den.y + Math.sin(angR) * 56 }, "Guarding Camp Perimeter");
         }
 
         // Betrayal / Jealous Confrontation
@@ -13859,8 +13900,17 @@
           addCand("GO_EAT", eatScore, "GO_EAT", eatTarget, emergencySpoiled ? "Scavenging Spoiled Scraps" : (useCellar ? "Eating Meat / Jerky" : "Heading to Berry Bush"), { commitMinSec: 2.5 });
         }
 
-        // Smart Object: Auto-Hunt Outer Forest Prey (Adults hunt aggressively when hungry or food is scarce!)
-        if (!wolf.isPup && !wolf.pregnancy && !isWolfInjured(wolf) && wolf.needs.energy > 22 && !(severeShelterWeather && isCautious)) {
+        // Smart Object: Post-Storm Washed-Up Foraging
+        if ((state.washedUpItems || []).length > 0 && !weatherMask.isRainyOrStorm && !isWolfInjured(wolf) && !wolf.isPup && wolf.needs.energy > 28) {
+          const nearestStormItem = state.washedUpItems.reduce((best, it) => Math.hypot(it.x - wolf.x, it.y - wolf.y) < Math.hypot(best.x - wolf.x, best.y - wolf.y) ? it : best, state.washedUpItems[0]);
+          if (nearestStormItem) {
+            const stormForageScore = (52 + uCuriosity * 0.65 + focusBonus(["craft", "care"])) * skillBias("gather");
+            addCand("GO_FORAGE_STORM_ITEM", stormForageScore, "GO_FORAGE_STORM_ITEM", { itemId: nearestStormItem.id, x: nearestStormItem.x, y: nearestStormItem.y }, `Foraging ${nearestStormItem.name}`, { commitMinSec: 3.0 });
+          }
+        }
+
+        // Smart Object: Auto-Hunt Outer Forest Prey (Adults hunt; bold/stoic wolves brave bad weather while cautious wolves stay sheltered!)
+        if (!wolf.isPup && !wolf.pregnancy && !isWolfInjured(wolf) && wolf.needs.energy > 22 && !(severeShelterWeather && isWeatherShy)) {
           let preyList = (state.prey || []).filter((pr) => pr.alive && !pr.bolted);
           const hungryForHunt = wolf.needs.hunger < 44;
           if (preyList.length === 0 && hungryForHunt && (totalFood <= 2 || (season === "Winter" && totalFood <= 4))) {
@@ -13878,6 +13928,7 @@
               if (hasDisorder(wolf, "spontaneous_aggression")) huntScore *= 1.24;
               if (hasDisorder(wolf, "nocturnal_insomniac") && nightNow) huntScore *= 1.95;
               if (hasDisorder(wolf, "hyper_fixation")) huntScore *= 0.72;
+              if (severeShelterWeather && !isBoldStoic) huntScore *= 0.65;
               huntScore = (huntScore + getPackAuraBoost(wolf, "hunt") + focusBonus(["hunt"])) * skillBias("hunt");
               addCand("GO_HUNT_PREY", huntScore, "GO_HUNT_PREY", { preyId: chosenPrey.id, x: chosenPrey.x, y: chosenPrey.y }, `Hunting ${chosenPrey.name}`, {
                 commitMinSec: 5.5,
@@ -13902,7 +13953,7 @@
         }
 
         // Smart Object: Hauling Unattended Prey Carcasses
-        if ((state.carcasses || []).length > 0 && !isWolfInjured(wolf) && !(state.weather === "Blizzard" && isCautious)) {
+        if ((state.carcasses || []).length > 0 && !isWolfInjured(wolf) && !(severeShelterWeather && isWeatherShy)) {
           const carcass = state.carcasses.find((c) => c.meatLeft > 0);
           if (carcass) {
             const haulScore = (58 + (totalFood <= 4 ? 32 : 0) + (stats?.carryBonus || 0) * 14 + focusBonus(["hunt"])) * skillBias("hunt");
@@ -13961,12 +14012,19 @@
           }
         }
 
-        // Pups branch: dedicated Pup Behaviors (nursing, play-chasing, frolicking, begging, howling, curled den naps)
+        // Pups branch: dedicated Pup Behaviors (mentorship, nursing, play-chasing, frolicking, begging, howling, curled den naps)
         if (wolf.isPup) {
           const nest = getNurseryOrDenTarget();
           const nursingMom = state.wolves.find((w) => w.alive && !w.isVisitor && (w.nursingTimer || 0) > 0 && (wolf.parentIds?.includes(w.id) || (w.nursingPupIds || []).includes(wolf.id) || wolf.ageSec < 120));
           if (nursingMom && (wolf.needs.hunger < 84 || wolf.needs.safety < 84 || wolf.ageSec < 95)) {
             addCand("GO_PUP_NURSE", 108 + uHunger * 0.65 + uSafety * 0.55, "GO_PUP_NURSE", { wolfId: nursingMom.id, x: nursingMom.x, y: nursingMom.y + 8 }, `Snuggling up to ${nursingMom.name}`);
+          }
+
+          if (wolf.mentorId && wolf.needs.energy > 34 && (wolf.mentorshipProgress || 0) < 100) {
+            const mentor = state.wolves.find((w) => w.id === wolf.mentorId && w.alive && !w.isPup);
+            if (mentor && isInsideClearing(mentor.x, mentor.y)) {
+              addCand("GO_SHADOW_MENTOR", 68 + uCuriosity * 0.72, "GO_SHADOW_MENTOR", { mentorId: mentor.id, x: mentor.x + 18, y: mentor.y + 10 }, `Apprenticing with ${mentor.name}`, { commitMinSec: 4.5 });
+            }
           }
 
           const firepit = getBestBuilding("firepit");
@@ -14021,11 +14079,11 @@
             }
           }
 
-          // Smart Object: Build / Upgrade Structures
+          // Smart Object: Build / Upgrade Structures (paused when weather-shy wolves refuse non-urgent outdoor chores)
           if ((isInventive || wolf.trait === "Architect" || focus === "craft" || hasDisorder(wolf, "hyper_fixation") || hasDisorder(wolf, "obsessive_neatfreak")) && !isWolfInjured(wolf)) {
             const hasAbundance = (cost) => Object.entries(cost).every(([k, v]) => (state.inventory[k] || 0) >= Math.ceil(v * 1.25));
             const missingType = BUILDING_ORDER.find((t) => !hasBuilding(t) && hasAbundance(BUILDING_DEFS[t].baseCost));
-            let buildScore = (22 + uCuriosity * 0.45 + (p.intellect / 100) * 18 + (intVal - 10) * 1.4 + (wolf.trait === "Architect" ? 28 : 0) + focusBonus(["craft"])) * skillBias("craft") * moraleLowPenalty;
+            let buildScore = (22 + uCuriosity * 0.45 + (p.intellect / 100) * 18 + (intVal - 10) * 1.4 + (wolf.trait === "Architect" ? 28 : 0) + focusBonus(["craft"])) * skillBias("craft") * moraleLowPenalty * weatherChorePenalty;
             if (hasDisorder(wolf, "hyper_fixation")) buildScore *= 2.8;
             if (hasDisorder(wolf, "obsessive_neatfreak")) buildScore *= 1.65;
             if (hasDisorder(wolf, "nocturnal_insomniac") && nightNow) buildScore *= 1.85;
@@ -14048,7 +14106,7 @@
             let craftScore = 18 + uCuriosity * 0.52 + ((wolf.trait === "Tinkerer" || wolf.trait === "Architect") ? 26 : 0) + (p.intellect / 100) * 24 + (intVal - 10) * 1.6 - (isInstinctive ? 12 : 0);
             if (hasDisorder(wolf, "hyper_fixation")) craftScore *= 3.0;
             if (hasDisorder(wolf, "nocturnal_insomniac") && nightNow) craftScore *= 2.0;
-            craftScore = (craftScore + getPackAuraBoost(wolf, "craft") + focusBonus(["craft"])) * skillBias("craft") * moraleLowPenalty * royal.craftSpeedMult;
+            craftScore = (craftScore + getPackAuraBoost(wolf, "craft") + focusBonus(["craft"])) * skillBias("craft") * moraleLowPenalty * royal.craftSpeedMult * weatherChorePenalty;
             const cTarget = getCraftTarget();
             addCand("GO_CRAFT", craftScore, "GO_CRAFT", { x: cTarget.x, y: cTarget.y, recipeId: recipe.id }, `Going to craft ${recipe.name}`, { commitMinSec: 4.5 });
           }
@@ -14058,7 +14116,7 @@
           if (guardBldg && !isWolfInjured(wolf)) {
             const guardRoleBonus = (wolf.trait === "Warden" ? 26 : (wolf.trait === "Aggressor" || wolf.trait === "Vanguard") ? 20 : 0);
             let guardScore = 16 + (isReckless ? 18 : 0) + guardRoleBonus + royal.patrolBonus + borderUrgentBoost + (hasDisorder(wolf, "anxious_paranoid") ? 28 : 0) + (strVal - 10) * 1.2 + (domVal - 9) * 1.0;
-            guardScore = (guardScore + getPackAuraBoost(wolf, "patrol") + focusBonus(["defense"])) * skillBias("patrol");
+            guardScore = (guardScore + getPackAuraBoost(wolf, "patrol") + focusBonus(["defense"])) * skillBias("patrol") * (isWeatherShy && severeShelterWeather ? 0.45 : 1.0);
             addCand("GO_GUARD", guardScore, "GO_GUARD", { x: guardBldg.x + (Math.random() - 0.5) * 18, y: guardBldg.y + (Math.random() - 0.5) * 18 }, guardBldg.type === "guard_tower" ? "Patrolling Guard Tower" : "Standing guard at Watchtower");
           }
 
@@ -14095,27 +14153,27 @@
           // Smart Object: Gathering Camp Resources (Berry Bush, Stick/Stone Pile, Herb Garden)
           const choreGrandiosePenalty = hasDisorder(wolf, "grandiose_narcissism") ? 0.25 : 1.0;
           if (totalFood < getFoodCapacity() - 2 && LANDMARKS.berries.stock > 0) {
-            const berryScore = (22 + (totalFood <= 4 ? 26 : 0) + uHunger * 0.35 + focusBonus(["hunt", "care"])) * skillBias("gather") * choreGrandiosePenalty;
+            const berryScore = (22 + (totalFood <= 4 ? 26 : 0) + uHunger * 0.35 + focusBonus(["hunt", "care"])) * skillBias("gather") * choreGrandiosePenalty * weatherChorePenalty;
             addCand("GATHER_BERRIES", berryScore, "GO_GATHER", { kind: "berries", x: LANDMARKS.berries.x, y: LANDMARKS.berries.y }, "Foraging Berry Bush");
           }
           if ((state.inventory.sticks < 6 || state.inventory.stones < 5) && LANDMARKS.piles.stock > 0) {
-            let pileScore = (20 + focusBonus(["craft"]) + (hasDisorder(wolf, "pica_hoarder") ? 28 : 0) + (hasDisorder(wolf, "obsessive_neatfreak") ? 20 : 0)) * skillBias("gather") * choreGrandiosePenalty;
+            let pileScore = (20 + focusBonus(["craft"]) + (hasDisorder(wolf, "pica_hoarder") ? 28 : 0) + (hasDisorder(wolf, "obsessive_neatfreak") ? 20 : 0)) * skillBias("gather") * choreGrandiosePenalty * weatherChorePenalty;
             addCand("GATHER_PILES", pileScore, "GO_GATHER", { kind: "piles", x: LANDMARKS.piles.x, y: LANDMARKS.piles.y }, "Gathering Sticks & Stones");
           }
           if (state.inventory.herbs < 6) {
-            const herbScore = (20 + (wolf.trait === "Herbalist" ? 26 : wolf.trait === "Caretaker" ? 14 : 0) + focusBonus(["care"])) * skillBias("gather") * choreGrandiosePenalty;
+            const herbScore = (20 + (wolf.trait === "Herbalist" ? 26 : wolf.trait === "Caretaker" ? 14 : 0) + focusBonus(["care"])) * skillBias("gather") * choreGrandiosePenalty * weatherChorePenalty;
             addCand("GATHER_HERBS", herbScore, "GO_GATHER", { kind: "herbs", x: LANDMARKS.medical.x + 28, y: LANDMARKS.medical.y - 12 }, "Tending Herb Garden");
           }
 
           // Smart Object: Outer Forest Edge Scavenge
-          const canRiskEdge = (!isCautious || wolf.gear.spear) && !hasDisorder(wolf, "abject_cowardice") && !(severeShelterWeather && isCautious);
+          const canRiskEdge = (!isCautious || wolf.gear.spear) && !hasDisorder(wolf, "abject_cowardice") && !(severeShelterWeather && isWeatherShy);
           if (canRiskEdge && !isWolfInjured(wolf) && wolf.needs.energy > 38 && wolf.needs.safety > (isReckless ? 25 : 46)) {
             let edgeScore = 12 + uCuriosity * 0.65 + getTraitDef(wolf.trait).scavengeAffinity * 14 + (p.bravery / 100) * 16 + (stlVal - 10) * 1.4;
             if (hasDisorder(wolf, "wanderlust")) edgeScore *= 2.3;
             if (hasDisorder(wolf, "kleptomania")) edgeScore *= 1.65;
             if (hasDisorder(wolf, "nocturnal_insomniac") && nightNow) edgeScore *= 1.85;
             if (hasDisorder(wolf, "anxious_paranoid")) edgeScore *= 0.55;
-            edgeScore = (edgeScore + focusBonus(["craft"])) * skillBias("gather");
+            edgeScore = (edgeScore + focusBonus(["craft"])) * skillBias("gather") * weatherChorePenalty;
             const node = OUTER_NODES[Math.floor(Math.random() * OUTER_NODES.length)];
             addCand("GO_SCAVENGE_OUTER", edgeScore, "GO_SCAVENGE_OUTER", { x: node.x, y: node.y, nodeName: node.name }, `Scavenging ${node.name}`, { commitMinSec: 5.0 });
           }
@@ -14147,17 +14205,27 @@
             }
           }
 
-          // Smart Object: Packmates Socializing / Grooming / Playful Sparring + Firepit Hearth
+          // Smart Object: Packmates Socializing, Grooming, Best Friend Play-Fights & Dominance Rivalries
+          const rivalPackmate = state.wolves.find((w) => w.alive && !w.isVisitor && !w.isPup && w.id !== wolf.id && (wolf.relationships?.[w.id] || 0) <= -10);
+          if (rivalPackmate && !isWolfInjured(wolf) && (isSelfish || totalFood <= 4 || Math.random() < 0.42)) {
+            const clashScore = 44 + (totalFood <= 4 ? 22 : 0) + (isSelfish ? 16 : 0) + (isReckless ? 12 : 0);
+            addCand("GO_RIVAL_CLASH", clashScore, "GO_RIVAL_CLASH", { wolfId: rivalPackmate.id, x: rivalPackmate.x, y: rivalPackmate.y }, `Clashing rank with ${rivalPackmate.name}`, { commitMinSec: 3.5 });
+          }
+
           const socialThreshold = isPackBonded || hasDisorder(wolf, "dramatic_histrionic") ? 88 : (isLoner || hasDisorder(wolf, "melancholic_detachment")) ? 36 : 68;
           if (wolf.needs.social < socialThreshold || wolf.needs.energy > 45) {
-            const other = state.wolves.find((w) => w.alive && w.id !== wolf.id && w.id !== wolf.jealousTargetId);
+            const peers = state.wolves.filter((w) => w.alive && w.id !== wolf.id && w.id !== wolf.jealousTargetId);
+            const other = peers.length ? peers[Math.floor(Math.random() * peers.length)] : null;
             if (other) {
               let socScore = (16 + uSocial * 1.15 + (isPackBonded ? 14 : 0) + getPackAuraBoost(wolf, "social")) * skillBias("social");
               if (hasDisorder(wolf, "dramatic_histrionic")) socScore *= 2.2;
               if (hasDisorder(wolf, "melancholic_detachment")) socScore *= 0.35;
-              if (Math.random() < 0.55) {
-                const kind = isReckless && !wolf.isPup && !other.isPup && !isWolfInjured(other) ? "sparring" : "grooming";
-                addCand("GO_LEISURE_SOCIAL", socScore, "GO_LEISURE_SOCIAL", { wolfId: other.id, x: other.x, y: other.y, kind }, kind === "sparring" ? `Playful sparring with ${other.name}` : `Grooming ${other.name}`);
+              const otherP = other.personality || getDefaultPersonality(other.trait);
+              const clashTrait = Math.abs(p.bravery - otherP.bravery) >= 28;
+              if (Math.random() < 0.6) {
+                const kind = (clashTrait && !other.isPup && !isWolfInjured(other)) ? "play_fight" : (isReckless && !wolf.isPup && !other.isPup && !isWolfInjured(other) ? "sparring" : "grooming");
+                const lbl = kind === "play_fight" ? `Play-fighting with ${other.name}` : kind === "sparring" ? `Playful sparring with ${other.name}` : `Grooming ${other.name}`;
+                addCand("GO_LEISURE_SOCIAL", socScore, "GO_LEISURE_SOCIAL", { wolfId: other.id, x: other.x, y: other.y, kind }, lbl);
               } else {
                 addCand("GO_SOCIAL", socScore, "GO_SOCIAL", { wolfId: other.id, x: other.x, y: other.y }, `Socializing with ${other.name}`);
               }
@@ -14177,10 +14245,10 @@
                 wolf.justPondered = true;
                 const dur = 4.8 + Math.random() * 2.8;
                 wolf.ponderDuration = dur;
-                if (hasDisorder(wolf, "melancholic_detachment")) {
+                if (hasDisorder(wolf, "melancholic_detachment") && Math.random() < 0.4) {
                   state.inventory.knowledge = (state.inventory.knowledge || 0) + 1;
                 }
-                setWolfTask(wolf, "PONDER", { x: wolf.x, y: wolf.y }, hasDisorder(wolf, "melancholic_detachment") ? "Brooding quietly (+Knowledge)" : "Pausing to think", false);
+                setWolfTask(wolf, "PONDER", { x: wolf.x, y: wolf.y }, hasDisorder(wolf, "melancholic_detachment") ? "Brooding quietly" : "Pausing to think", false);
                 wolf.ponderDuration = dur;
               }
             });
@@ -14188,7 +14256,7 @@
             wolf.justPondered = false;
           }
 
-          if (wolf.needs.hunger > 40 && wolf.needs.energy > 30 && state.weather !== "Blizzard" && state.weather !== "Thunderstorm" && state.weather !== "Freezing Rain") {
+          if (wolf.needs.hunger > 40 && wolf.needs.energy > 30 && !severeShelterWeather) {
             const angL = Math.random() * Math.PI * 2;
             const distL = 40 + Math.random() * 110;
             const lx = Math.max(CLEARING_CENTER.x - 240, Math.min(CLEARING_CENTER.x + 240, CLEARING_CENTER.x + Math.cos(angL) * distL));
@@ -15210,26 +15278,31 @@
         return state.wolves.some((w) => w.alive && !w.isVisitor && w.isPup && !w.kidnappedHoldBy);
       }
 
-      function spawnRaider() {
-        if ((state.raiders || []).length >= 2) return null;
-        const entry = OUTER_NODES[Math.floor(Math.random() * OUTER_NODES.length)];
-        const name = RAIDER_NAMES[Math.floor(Math.random() * RAIDER_NAMES.length)];
+      function spawnRaider(opts = {}) {
+        const cap = opts.ignoreCap ? 6 : 2;
+        if ((state.raiders || []).length >= cap) return null;
+        const entry = opts.entry || OUTER_NODES[Math.floor(Math.random() * OUTER_NODES.length)];
+        const name = opts.name || RAIDER_NAMES[Math.floor(Math.random() * RAIDER_NAMES.length)];
         const packNames = getRivalPackNames();
-        const rivalPack = packNames.length ? packNames[Math.floor(Math.random() * packNames.length)] : "Shadowfang Clan";
+        const hostilePacks = packNames.filter((pn) => (state.rivalPacks?.[pn]?.standing ?? -20) < 12);
+        const rivalPack = opts.rivalPack || (hostilePacks.length ? hostilePacks[Math.floor(Math.random() * hostilePacks.length)] : packNames[0] || "Shadowfang Clan");
         const rivalSector = (state.worldMap?.sectors || []).find((s) => s.owner === "rival" || s.zone === "rival_borderlands") || null;
         const pups = state.wolves.filter((w) => w.alive && !w.isVisitor && w.isPup && !w.kidnappedHoldBy);
-        const targetPup = pups.length > 0 && Math.random() < 0.72 ? pups[Math.floor(Math.random() * pups.length)] : null;
+        const targetPup = pups.length > 0 && Math.random() < (opts.isBulk ? 0.65 : 0.72) ? pups[Math.floor(Math.random() * pups.length)] : null;
+        const baseHp = (opts.isLeader ? 105 : targetPup ? 76 : 66);
         const raider = {
           id: state.nextRaiderId++,
-          name,
+          name: opts.isLeader ? `${name} (War-Leader)` : name,
           rivalPack,
           sectorId: rivalSector ? rivalSector.id : "S_7_2",
-          x: entry.x,
-          y: entry.y,
+          x: entry.x + (opts.offsetX || 0),
+          y: entry.y + (opts.offsetY || 0),
           exitX: entry.x,
           exitY: entry.y,
-          hp: targetPup ? 74 : 65,
-          maxHp: targetPup ? 74 : 65,
+          hp: baseHp,
+          maxHp: baseHp,
+          isLeader: !!opts.isLeader,
+          staggerTimer: 0,
           facing: Math.atan2(CLEARING_CENTER.y - entry.y, CLEARING_CENTER.x - entry.x),
           walkPhase: 0,
           retreating: false,
@@ -15240,17 +15313,131 @@
         };
         state.raiders.push(raider);
 
-        const towerLvl = getBuildingLevel("watchtower");
-        if (targetPup) {
-          addEvent(`URGENT! Rival wolf ${name} (${rivalPack}) slipped in from ${entry.name} targeting pup ${targetPup.name}!`, "trauma");
-        } else if (towerLvl > 0) {
-          addEvent(`Watchtower early warning! Rival raider ${name} (${rivalPack}) spotted near ${entry.name}.`, "trauma");
-        } else {
-          addEvent(`Desperate rival raider ${name} (${rivalPack}) crept in from ${entry.name} eyeing winter stores!`, "trauma");
+        if (!opts.silent) {
+          const towerLvl = getBuildingLevel("watchtower");
+          if (targetPup) {
+            addEvent(`URGENT! Rival wolf ${raider.name} (${rivalPack}) slipped in from ${entry.name} targeting pup ${targetPup.name}!`, "trauma");
+          } else if (towerLvl > 0) {
+            addEvent(`Watchtower early warning! Rival raider ${raider.name} (${rivalPack}) spotted near ${entry.name}.`, "trauma");
+          } else {
+            addEvent(`Desperate rival raider ${raider.name} (${rivalPack}) crept in from ${entry.name} eyeing camp stores!`, "trauma");
+          }
+          playSound("hurt");
+          maybeTriggerDangerAutoSlow(targetPup ? `Rival targeting pup ${targetPup.name}` : "Raider spotted");
+          spawnAlliedReinforcements(rivalPack);
         }
-        playSound("hurt");
-        maybeTriggerDangerAutoSlow(targetPup ? `Rival targeting pup ${targetPup.name}` : "Raider spotted");
         return raider;
+      }
+
+      function spawnBulkRaid(packName = null, waveSize = null) {
+        const packNames = getRivalPackNames();
+        const hostilePacks = packNames.filter((pn) => (state.rivalPacks?.[pn]?.standing ?? -20) < 12);
+        const attacker = packName || (hostilePacks.length ? hostilePacks[Math.floor(Math.random() * hostilePacks.length)] : null);
+        if (!attacker) return [];
+        const entry = OUTER_NODES[Math.floor(Math.random() * OUTER_NODES.length)];
+        const count = waveSize || (2 + (state.day >= 6 ? 1 : 0) + (Math.random() < 0.35 ? 1 : 0));
+        const spawned = [];
+        for (let i = 0; i < count; i++) {
+          const ang = (i / count) * Math.PI * 2;
+          const r = spawnRaider({
+            entry,
+            rivalPack: attacker,
+            isLeader: i === 0,
+            isBulk: true,
+            ignoreCap: true,
+            silent: true,
+            offsetX: Math.round(Math.cos(ang) * 18),
+            offsetY: Math.round(Math.sin(ang) * 14)
+          });
+          if (r) spawned.push(r);
+        }
+        if (spawned.length) {
+          addEvent(`PACK INVASION! ${attacker} launched a coordinated ${spawned.length}-wolf warband from ${entry.name}! Hit Rally Camp (R) to defend the den!`, "trauma");
+          playSound("hurt");
+          maybeTriggerDangerAutoSlow(`${attacker} ${spawned.length}-wolf invasion`);
+          spawnAlliedReinforcements(attacker);
+        }
+        return spawned;
+      }
+
+      function spawnAlliedReinforcements(threatLabel = "enemy raid") {
+        state.alliedDefenders = state.alliedDefenders || [];
+        if (state.alliedDefenders.length >= 2 || !state.rivalPacks) return [];
+        const alliedPacks = Object.entries(state.rivalPacks).filter(([pn, info]) => pn !== threatLabel && (info.standing ?? 0) >= 45);
+        if (!alliedPacks.length) return [];
+        const [allyPack] = alliedPacks[Math.floor(Math.random() * alliedPacks.length)];
+        const packDef = RIVAL_PACKS[allyPack];
+        const entry = OUTER_NODES[Math.floor(Math.random() * OUTER_NODES.length)];
+        const names = ["Valken", "Sora", "Kael", "Bryn"];
+        const count = (state.raiders || []).length >= 2 ? 2 : 1;
+        const spawned = [];
+        for (let i = 0; i < count; i++) {
+          const ally = {
+            id: state.nextAlliedId++,
+            name: names[Math.floor(Math.random() * names.length)],
+            packName: allyPack,
+            coatPrimary: packDef?.coatPrimary || "#5d7463",
+            coatSecondary: packDef?.coatSecondary || "#b8cabd",
+            x: entry.x + i * 16,
+            y: entry.y + i * 12,
+            exitX: entry.x,
+            exitY: entry.y,
+            hp: 95,
+            maxHp: 95,
+            facing: 0,
+            walkPhase: 0,
+            ttl: 45,
+            attackCooldown: 0,
+            alive: true
+          };
+          state.alliedDefenders.push(ally);
+          spawned.push(ally);
+        }
+        addEvent(`ALLIED REINFORCEMENTS! Warriors from ${allyPack} arrived to help defend against ${threatLabel}!`, "pack");
+        playSound("howl");
+        return spawned;
+      }
+
+      function updateAlliedDefender(ally, dt) {
+        if (!ally.alive) return;
+        ally.ttl -= dt;
+        if (ally.attackCooldown > 0) ally.attackCooldown = Math.max(0, ally.attackCooldown - dt);
+        const raider = (state.raiders || []).find((r) => r.alive && (!r.retreating || r.carryingPupId));
+        const pred = !raider ? (state.predators || []).find((p) => p.alive && !p.retreating) : null;
+        const scav = (!raider && !pred) ? (state.scavengers || []).find((s) => s.alive && !s.retreating) : null;
+        const target = raider || pred || scav;
+        const leaving = ally.ttl <= 0 && !target;
+
+        const tx = leaving ? ally.exitX : (target ? target.x : LANDMARKS.den.x + 48);
+        const ty = leaving ? ally.exitY : (target ? target.y : LANDMARKS.den.y - 24);
+        const dx = tx - ally.x;
+        const dy = ty - ally.y;
+        const dist = Math.hypot(dx, dy);
+        const speed = target ? 62 : 44;
+        if (dist > 16) {
+          const step = Math.min(dist, speed * dt);
+          ally.x += (dx / dist) * step;
+          ally.y += (dy / dist) * step;
+          ally.facing = Math.atan2(dy, dx);
+          ally.walkPhase += dt * 10;
+        } else if (leaving) {
+          ally.alive = false;
+        } else if (target && ally.attackCooldown <= 0) {
+          ally.attackCooldown = 1.4;
+          target.hp -= 24;
+          target.staggerTimer = Math.max(target.staggerTimer || 0, 1.0);
+          state.particles.push({ x: target.x, y: target.y, vx: (Math.random() - 0.5) * 35, vy: -18, life: 0.45, maxLife: 0.45, color: "#79e2a9", size: 2.5 });
+          if (raider && raider.carryingPupId) freeHeldPup(raider, `${ally.name} (${ally.packName})`);
+          if (target.hp <= 0) {
+            if (raider) {
+              raider.retreating = true;
+              addEvent(`Allied warrior ${ally.name} (${ally.packName}) routed raider ${raider.name}!`, "pack");
+            } else {
+              target.retreating = true;
+              addEvent(`Allied warrior ${ally.name} (${ally.packName}) drove off ${target.name}!`, "pack");
+            }
+          }
+        }
       }
 
       function freeHeldPup(raider, saviorName = "") {
@@ -15276,6 +15463,10 @@
       function updateRaider(raider, dt) {
         if (!raider.alive) return;
         if ((raider.attackCooldown || 0) > 0) raider.attackCooldown = Math.max(0, raider.attackCooldown - dt);
+        if ((raider.staggerTimer || 0) > 0) {
+          raider.staggerTimer = Math.max(0, raider.staggerTimer - dt);
+          return;
+        }
 
         if (raider.carryingPupId) {
           const carriedPup = state.wolves.find((w) => w.id === raider.carryingPupId && w.alive);
@@ -15402,37 +15593,83 @@
         const stats = computeWolfStats(wolf);
         const royal = getRoyalAuraMods();
         const towerDefense = getBuildingLevel("watchtower") * 0.15 + getBuildingLevel("guard_tower") * 0.18;
-        const physClashBonus = (((stats?.attributes?.strength?.value || 10) - 10) * 0.024) + (((stats?.attributes?.dominance?.value || 9) - 9) * 0.02) + ((stats?.furArmorPct || 0) / 100) * 0.35;
-        const power = (wolf.gear.spear ? 0.34 : 0.14) +
+        const agiVal = stats?.attributes?.agility?.value || 10;
+        const combatExp = wolf.skillMemory?.patrol || 0;
+        const hpRatio = Math.max(0.45, (stats?.currentHealth || 80) / Math.max(1, stats?.maxHealth || 100));
+        const wetMult = (wolf.wetness || 0) >= 48 ? 0.85 : 1.0;
+        const fatigueMult = (wolf.needs?.energy || 50) < 25 ? 0.85 : 1.0;
+        const physClashBonus = (((stats?.attributes?.strength?.value || 10) - 10) * 0.024) + ((agiVal - 10) * 0.018) + (((stats?.attributes?.dominance?.value || 9) - 9) * 0.02) + ((stats?.furArmorPct || 0) / 100) * 0.35 + Math.min(0.24, combatExp * 0.022);
+        const power = ((wolf.gear.spear ? 0.34 : 0.14) +
           (wolf.gear.armor ? 0.16 : 0) +
           getTraitDef(wolf.trait).combatBonus +
           royal.combatBonus +
           physClashBonus +
+          (stats?.bestFriendNearby ? 0.15 : 0) +
           (wolf.mutations.includes("Redfang Berserker Fangs") ? 0.22 : 0) +
           (hasDisorder(wolf, "spontaneous_aggression") ? 0.24 : 0) +
           (hasDisorder(wolf, "anxious_paranoid") ? 0.16 : 0) +
           (p.bravery / 100) * 0.25 +
-          towerDefense;
+          towerDefense) * hpRatio * wetMult * fatigueMult;
 
         recordWolfSkill(wolf, "patrol", 1);
-        raider.hp -= Math.round(20 + (stats?.biteDamage || 22) * 0.55 + power * 36);
+        const strikeDmg = Math.round((20 + (stats?.biteDamage || 22) * 0.55 + power * 36) * wetMult);
+        raider.hp -= strikeDmg;
+        raider.staggerTimer = Math.max(raider.staggerTimer || 0, 1.35);
+        const pushAng = Math.atan2(raider.y - wolf.y, raider.x - wolf.x);
+        raider.x = Math.max(24, Math.min(WORLD_WIDTH - 24, raider.x + Math.cos(pushAng) * 14));
+        raider.y = Math.max(24, Math.min(WORLD_HEIGHT - 24, raider.y + Math.sin(pushAng) * 14));
+
         if (raider.hp <= 0 || Math.random() < power) {
           freeHeldPup(raider, wolf.name);
           raider.retreating = true;
           state.inventory.bones += 1;
           state.inventory.sharpFlint += 1;
-          state.inventory.knowledge += 1;
+          if (Math.random() < 0.45) state.inventory.knowledge += 1;
           state.packMorale = Math.min(100, (state.packMorale ?? 76) + 4);
           state.borderIntegrity = Math.min(100, (state.borderIntegrity ?? 78) + 5);
           addThought(wolf, `Drove rival ${raider.name} back into the dark pines!`, true);
-          addEvent(`${wolf.name} repelled ${raider.name} (+1 Bone, +1 Sharp Flint, +1 Knowledge, +5% Border)!`, "scavenge");
+          addEvent(`${wolf.name} staggered and repelled ${raider.name} (+1 Bone, +1 Sharp Flint, +5% Border)!`, "scavenge");
           playSound("craft");
+
+          if (raider.hp <= 0 && raider.rivalPack && state.rivalPacks?.[raider.rivalPack] && (state.lastMercyPromptDay || 0) !== state.day) {
+            state.lastMercyPromptDay = state.day;
+            const defeatedPack = raider.rivalPack;
+            const defeatedName = raider.name;
+            queueDecisionModal({
+              badge: "Border Mercy",
+              headline: `Defeated Raider: ${defeatedName} (${defeatedPack})`,
+              sub: `${wolf.name} pinned ${defeatedName} at the border. Show mercy and release them safely, or seize spoils?`,
+              confirmLabel: "Spare & Release (+12 Standing)",
+              declineLabel: "Drive Out Brutally (+1 Pelt, -6 Standing)",
+              dedupeKey: `mercy_${state.day}_${defeatedPack}`,
+              onConfirm: () => {
+                adjustRivalStanding(defeatedPack, 12, "Spared defeated raider in mercy");
+                state.packMorale = Math.min(100, (state.packMorale ?? 76) + 4);
+                addEvent(`Mercy at the Border! Released ${defeatedName} to ${defeatedPack} (+12 Standing, +4 Morale).`, "pack");
+              },
+              onCancel: () => {
+                adjustRivalStanding(defeatedPack, -6, "Humiliated defeated raider");
+                state.inventory.pelts += 1;
+                addEvent(`Harsh Warning! Stripped a trophy pelt from ${defeatedName} (+1 Pelt, -6 ${defeatedPack} Standing).`, "trauma");
+              }
+            });
+          }
         } else {
-          if (raider.carryingPupId && Math.random() < 0.65) {
+          if (raider.carryingPupId && Math.random() < 0.7) {
             freeHeldPup(raider, wolf.name);
           }
-          applyTrauma(wolf, Math.random() < 0.5 ? "frontLegs" : "torso", 16, ["bleeding"], "Rival Raider");
+          const dodgePct = stats?.dodgeChancePct || 10;
+          if (Math.random() * 100 >= dodgePct) {
+            applyTrauma(wolf, Math.random() < 0.5 ? "frontLegs" : "torso", 15, ["bleeding"], "Rival Raider");
+            wolf.staggerTimer = 0.7;
+          } else {
+            addThought(wolf, `Weaved past ${raider.name}'s counter-lunge!`, false);
+          }
           raider.retreating = true;
+          const minHpAfter = Math.min(wolf.parts.head.hp, wolf.parts.torso.hp, wolf.parts.frontLegs.hp, wolf.parts.backLegs.hp);
+          if (wolf.alive && (minHpAfter < 28 || (wolf.statuses.bleeding && minHpAfter < 34))) {
+            setWolfTask(wolf, "FLEEING", getMedicalTarget(), "Tactical retreat to Medical Nest");
+          }
         }
       }
 
@@ -15456,6 +15693,7 @@
           facing: Math.atan2(CLEARING_CENTER.y - entry.y, CLEARING_CENTER.x - entry.x),
           walkPhase: 0,
           attackCooldown: 1.5,
+          staggerTimer: 0,
           retreating: false,
           alive: true
         };
@@ -15464,6 +15702,7 @@
         addEvent(`PREDATOR ALERT! A hungry ${def.name} encroached from ${entry.name}${pupsPresent ? " drawn by the scent of pups!" : "!"}`, "trauma");
         playSound("growl");
         maybeTriggerDangerAutoSlow(`${def.name} encroaching`);
+        spawnAlliedReinforcements(def.name);
         return pred;
       }
 
@@ -15471,6 +15710,10 @@
         if (!pred.alive) return;
         const def = PREDATOR_DEFS[pred.type] || PREDATOR_DEFS.cougar;
         if (pred.attackCooldown > 0) pred.attackCooldown = Math.max(0, pred.attackCooldown - dt);
+        if ((pred.staggerTimer || 0) > 0) {
+          pred.staggerTimer = Math.max(0, pred.staggerTimer - dt);
+          return;
+        }
 
         if (pred.retreating) {
           const dx = pred.exitX - pred.x;
@@ -15537,9 +15780,12 @@
         const stats = computeWolfStats(wolf);
         const royal = getRoyalAuraMods();
         const towerDefense = getBuildingLevel("watchtower") * 0.14 + getBuildingLevel("guard_tower") * 0.18;
-        const dmg = Math.round(18 + (stats?.biteDamage || 22) * 0.85 + (wolf.gear.spear ? 14 : 0) + (wolf.trait === "Vanguard" || wolf.trait === "Aggressor" ? 10 : 0) + royal.combatBonus * 45 + towerDefense * 22);
+        const combatExp = wolf.skillMemory?.patrol || 0;
+        const wetMult = (wolf.wetness || 0) >= 48 ? 0.86 : 1.0;
+        const dmg = Math.round((18 + (stats?.biteDamage || 22) * 0.85 + Math.min(18, combatExp * 1.4) + (wolf.gear.spear ? 14 : 0) + (wolf.trait === "Vanguard" || wolf.trait === "Aggressor" ? 10 : 0) + royal.combatBonus * 45 + towerDefense * 22) * wetMult);
 
         pred.hp -= dmg;
+        pred.staggerTimer = Math.max(pred.staggerTimer || 0, 1.1);
         recordWolfSkill(wolf, "patrol", 1.2);
         for (let i = 0; i < 6; i++) {
           state.particles.push({
@@ -15554,24 +15800,39 @@
           state.inventory.meat += def.loot.meat;
           state.inventory.pelts += def.loot.pelts;
           state.inventory.bones += def.loot.bones;
-          state.inventory.knowledge += 2;
+          state.inventory.knowledge += 1;
           state.packMorale = Math.min(100, (state.packMorale ?? 76) + 7);
           state.borderIntegrity = Math.min(100, (state.borderIntegrity ?? 78) + 6);
+          const neighbors = getRivalPackNames();
+          if (neighbors.length) {
+            const favored = neighbors[Math.floor(Math.random() * neighbors.length)];
+            adjustRivalStanding(favored, 5, `Impressed by slaying mutual ${def.name} threat`);
+          }
           addThought(wolf, `Brought down the ${def.name} defending our pack!`, true);
-          addEvent(`${wolf.name} slew the invading ${def.name} (+${def.loot.meat} Meat, +${def.loot.pelts} Pelt, +${def.loot.bones} Bones, +2 Knowledge)!`, "scavenge");
+          addEvent(`${wolf.name} slew the invading ${def.name} (+${def.loot.meat} Meat, +${def.loot.pelts} Pelt, +${def.loot.bones} Bones, +1 Knowledge)!`, "scavenge");
           playSound("craft");
         } else if (pred.hp <= pred.maxHp * 0.28 || (Math.random() < (p.bravery / 220 + towerDefense * 0.5))) {
           pred.retreating = true;
           state.inventory.pelts += 1;
-          state.inventory.knowledge += 1;
+          if (Math.random() < 0.4) state.inventory.knowledge += 1;
           state.packMorale = Math.min(100, (state.packMorale ?? 76) + 4);
-          addThought(wolf, `Sent the ${def.name} Limping back outside the border!`, true);
-          addEvent(`${wolf.name} drove off the ${def.name} (+1 Pelt, +1 Knowledge, +4 Morale)!`, "scavenge");
+          addThought(wolf, `Sent the ${def.name} limping back outside the border!`, true);
+          addEvent(`${wolf.name} drove off the ${def.name} (+1 Pelt, +4 Morale)!`, "scavenge");
           playSound("craft");
         } else {
-          const armorReduce = Math.max(0.45, 1 - (stats?.furArmorPct || 0) / 100 - (wolf.gear.armor ? 0.25 : 0));
-          const hitDmg = Math.max(8, Math.round(def.damage * 0.72 * armorReduce));
-          applyTrauma(wolf, Math.random() < 0.5 ? "frontLegs" : "torso", hitDmg, ["bleeding"], def.name);
+          const dodgePct = stats?.dodgeChancePct || 10;
+          if (Math.random() * 100 >= dodgePct) {
+            const armorReduce = Math.max(0.45, 1 - (stats?.furArmorPct || 0) / 100 - (wolf.gear.armor ? 0.25 : 0));
+            const hitDmg = Math.max(8, Math.round(def.damage * 0.72 * armorReduce));
+            applyTrauma(wolf, Math.random() < 0.5 ? "frontLegs" : "torso", hitDmg, ["bleeding"], def.name);
+            wolf.staggerTimer = 0.75;
+            const minHpAfter = Math.min(wolf.parts.head.hp, wolf.parts.torso.hp, wolf.parts.frontLegs.hp, wolf.parts.backLegs.hp);
+            if (wolf.alive && (minHpAfter < 28 || (wolf.statuses.bleeding && minHpAfter < 34))) {
+              setWolfTask(wolf, "FLEEING", getMedicalTarget(), "Tactical retreat to Medical Nest");
+            }
+          } else {
+            addThought(wolf, `Dodged the ${def.name}'s heavy swipe!`, false);
+          }
         }
       }
 
@@ -16411,13 +16672,41 @@
           duration = 12.0;
           color = "#48a978";
           energyMode = "restore";
+        } else if (st === "SHAKE_DRY") {
+          duration = 2.6;
+          color = "#6ac6f7";
+          energyMode = "calm";
+        } else if (st === "SHELTER_TREE") {
+          duration = 10.0;
+          color = "#5c9e76";
+          energyMode = "restore";
+        } else if (st === "FORAGE_STORM_ITEM") {
+          duration = 3.2;
+          color = "#4de39d";
+          energyMode = "task";
+        } else if (st === "SHADOWING_MENTOR") {
+          duration = 6.5;
+          color = "#ffd166";
+          energyMode = "calm";
+        } else if (st === "RIVAL_CLASH") {
+          duration = 4.2;
+          color = "#e06d53";
+          energyMode = "intense";
+        } else if (st === "DEFEND_CARCASS") {
+          duration = 1.6;
+          color = "#e29b3b";
+          energyMode = "intense";
+        } else if (st === "RALLY_DEFEND") {
+          duration = 11.0;
+          color = "#ffad42";
+          energyMode = "task";
         } else if (st === "HUNTING") {
           duration = 1.6;
           color = "#d9534f";
           energyMode = "intense";
         } else {
           const isTraveling = st && (st.startsWith("GO_") || st === "ROAM" || st === "FLEEING" || st === "VISITOR_APPROACH" || st === "VISITOR_LEAVE");
-          const mult = (st === "FLEEING" || st === "GO_INTERCEPT" || st === "GO_INTERCEPT_PREDATOR") ? 1.25 : 0.92;
+          const mult = (st === "FLEEING" || st === "GO_INTERCEPT" || st === "GO_INTERCEPT_PREDATOR" || st === "GO_DEFEND_CARCASS") ? 1.25 : 0.92;
           return { active: false, traveling: !!isTraveling, pct: 0, duration: 0, elapsed: 0, remaining: 0, color: "#7aa6d8", energyMode: isTraveling ? "travel" : "normal", energyMult: mult };
         }
 
@@ -16444,6 +16733,9 @@
           wolf.vy = 0;
           return;
         }
+        if ((wolf.staggerTimer || 0) > 0) wolf.staggerTimer = Math.max(0, wolf.staggerTimer - dt);
+        if ((wolf.scentMaskTimer || 0) > 0) wolf.scentMaskTimer = Math.max(0, wolf.scentMaskTimer - dt);
+        if ((wolf.shakeTimer || 0) > 0) wolf.shakeTimer = Math.max(0, wolf.shakeTimer - dt);
 
         const royal = getRoyalAuraMods();
         if (wolf.isPup) {
@@ -16558,7 +16850,30 @@
         );
         wolf.needs.social = Math.max(0, wolf.needs.social - dt * 0.15 * socialMult * detachedSocialDrain);
         const outsideClearing = !isInsideClearing(wolf.x, wolf.y);
-        const baseSafetyDelta = (outsideClearing && !wolf.isVisitor ? -0.75 * nightFactor : 0.25) - isolationDrain - crowdStress;
+        const wMask = getWeatherScentMask();
+        const shelteredStates = ["SLEEPING", "MEDICAL_REST", "PRE_BIRTH_REST", "NURSING_PUPS", "PUP_NAP", "SHELTER_TREE", "FIREPIT_REST"];
+        const isSheltered = shelteredStates.includes(wolf.state);
+        if (wMask.wetnessRate > 0 && !isSheltered) {
+          const expoMult = outsideClearing ? 1.0 : 0.58;
+          wolf.wetness = Math.min(100, (wolf.wetness || 0) + wMask.wetnessRate * expoMult * dt * 0.45);
+          wolf.mudLevel = Math.min(100, (wolf.mudLevel || 0) + wMask.mudRate * expoMult * dt * 0.45);
+          if (wolf.mudLevel >= 30) wolf.scentMaskTimer = Math.max(wolf.scentMaskTimer || 0, 12);
+        } else {
+          const dryRate = wolf.state === "FIREPIT_REST" ? 13 : isSheltered ? 6.5 : 2.2;
+          wolf.wetness = Math.max(0, (wolf.wetness || 0) - dryRate * dt);
+          if (isInsideClearing(wolf.x, wolf.y) && !wMask.isRainyOrStorm) {
+            wolf.mudLevel = Math.max(0, (wolf.mudLevel || 0) - 1.5 * dt);
+          }
+        }
+        if ((wolf.wetness || 0) >= 42 && !isSheltered && (wMask.isColdStorm || nightNow || season === "Winter")) {
+          wolf.coldExposure = Math.min(100, (wolf.coldExposure || 0) + dt * 2.4);
+        }
+        if (physStats?.bestFriendNearby) {
+          wolf.needs.social = Math.min(100, wolf.needs.social + dt * 1.15);
+          wolf.needs.safety = Math.min(100, wolf.needs.safety + dt * 1.35);
+        }
+        const wetComfortDrain = (wolf.wetness || 0) >= 52 && !isSheltered ? 0.35 : 0;
+        const baseSafetyDelta = (outsideClearing && !wolf.isVisitor ? -0.75 * nightFactor : 0.25) - isolationDrain - crowdStress - wetComfortDrain;
         const safetyDelta = baseSafetyDelta < 0 ? baseSafetyDelta * paranoidSafetyMult : baseSafetyDelta;
         wolf.needs.safety = Math.max(0, Math.min(100, wolf.needs.safety + dt * safetyDelta));
 
@@ -16707,10 +17022,10 @@
               break;
             }
             if (moveToward(wolf, pal.x + 18, pal.y + 4, dt)) {
-              const isSpar = wolf.target.kind === "sparring";
+              const isSpar = wolf.target.kind === "sparring" || wolf.target.kind === "play_fight";
               wolf.state = "LEISURE_SOCIALIZING";
               wolf.stateTimer = 0;
-              wolf.stateLabel = isSpar ? `Sparring with ${pal.name}` : `Grooming ${pal.name}`;
+              wolf.stateLabel = wolf.target.kind === "play_fight" ? `Play-fighting with ${pal.name}` : isSpar ? `Sparring with ${pal.name}` : `Grooming ${pal.name}`;
               spawnCourtshipParticles((wolf.x + pal.x) / 2, (wolf.y + pal.y) / 2, 2);
             }
             break;
@@ -16721,21 +17036,27 @@
             wolf.vy = 0;
             if (pal) {
               wolf.facing = Math.atan2(pal.y - wolf.y, pal.x - wolf.x);
+              if (wolf.target.kind === "play_fight" || wolf.target.kind === "sparring") {
+                wolf.walkPhase += dt * 13;
+              }
               if (Math.random() < dt * 1.4) {
                 spawnCourtshipParticles((wolf.x + pal.x) / 2, (wolf.y + pal.y) / 2, 1);
               }
             }
             if (!pal || wolf.stateTimer >= 5.5) {
               if (pal) {
-                const isSpar = wolf.target.kind === "sparring";
+                const isPlayFight = wolf.target.kind === "play_fight";
+                const isSpar = wolf.target.kind === "sparring" || isPlayFight;
                 wolf.needs.social = Math.min(100, wolf.needs.social + 26);
                 pal.needs.social = Math.min(100, pal.needs.social + 22);
                 wolf.needs.safety = Math.min(100, wolf.needs.safety + 10);
-                adjustRelationship(wolf, pal, isSpar ? 7 : 10);
+                adjustRelationship(wolf, pal, isPlayFight ? 6 : isSpar ? 7 : 10);
                 if (canCourt(wolf, pal)) adjustRomance(wolf, pal, isSpar ? 2 : 3);
                 if (wolf.familiar) wolf.familiarBond = (wolf.familiarBond || 0) + 1;
-                recordWolfSkill(wolf, "social", 1);
-                if (isSpar) {
+                recordWolfSkill(wolf, isPlayFight ? "patrol" : "social", 1);
+                if (isPlayFight) {
+                  addThought(wolf, `Tumbled in a harmless play-fight with ${pal.name} — felt great!`, true);
+                } else if (isSpar) {
                   addThought(wolf, `Shared a spirited sparring match with ${pal.name}!`, true);
                 } else {
                   addThought(wolf, `Paused to groom pine needles out of ${pal.name}'s coat.`, true);
@@ -17699,6 +18020,239 @@
             }
             break;
           }
+          case "SHAKE_DRY": {
+            wolf.vx = 0;
+            wolf.vy = 0;
+            wolf.shakeTimer = Math.max(0.2, 2.6 - wolf.stateTimer);
+            wolf.stateLabel = "Shaking water & mud off coat";
+            if (Math.random() < dt * 16) {
+              const angS = Math.random() * Math.PI * 2;
+              state.particles.push({
+                x: wolf.x + (Math.random() - 0.5) * 14,
+                y: wolf.y - 4,
+                vx: Math.cos(angS) * 44,
+                vy: -12 + Math.sin(angS) * 26,
+                life: 0.45,
+                maxLife: 0.45,
+                color: (wolf.mudLevel || 0) > (wolf.wetness || 0) ? "#8c694a" : "#7cc7f7",
+                size: 2.4
+              });
+            }
+            if (wolf.stateTimer >= 2.6) {
+              wolf.wetness = 0;
+              wolf.mudLevel = 0;
+              wolf.shakeTimer = 0;
+              wolf.needs.safety = Math.min(100, wolf.needs.safety + 12);
+              addThought(wolf, "Shook off the rain and mud—coat feels light again!", true);
+              finishWolfTask(wolf, "SHAKE_DRY", 14);
+            }
+            break;
+          }
+          case "GO_SHELTER_TREE": {
+            if (moveToward(wolf, wolf.target.x, wolf.target.y, dt)) {
+              wolf.state = "SHELTER_TREE";
+              wolf.stateTimer = 0;
+              wolf.stateLabel = `Sheltered under ${wolf.target.canopyName || "Pines"}`;
+            }
+            break;
+          }
+          case "SHELTER_TREE": {
+            wolf.vx = 0;
+            wolf.vy = 0;
+            wolf.needs.energy = Math.min(100, wolf.needs.energy + dt * 3.8);
+            wolf.needs.safety = Math.min(100, wolf.needs.safety + dt * 3.2);
+            const stillRaining = getWeatherScentMask().isRainyOrStorm;
+            if ((!stillRaining && wolf.stateTimer >= 3.0) || wolf.stateTimer >= 10.0) {
+              finishWolfTask(wolf, "GO_SHELTER_TREE", 10);
+            }
+            break;
+          }
+          case "GO_FORAGE_STORM_ITEM": {
+            const item = (state.washedUpItems || []).find((it) => it.id === wolf.target.itemId);
+            if (!item) {
+              finishWolfTask(wolf, "GO_FORAGE_STORM_ITEM", 5);
+              break;
+            }
+            if (moveToward(wolf, item.x, item.y, dt)) {
+              wolf.state = "FORAGE_STORM_ITEM";
+              wolf.stateTimer = 0;
+              wolf.stateLabel = `Collecting ${item.name}`;
+            }
+            break;
+          }
+          case "FORAGE_STORM_ITEM": {
+            wolf.vx = 0;
+            wolf.vy = 0;
+            if (wolf.stateTimer >= 3.2) {
+              const idx = (state.washedUpItems || []).findIndex((it) => it.id === wolf.target.itemId);
+              if (idx >= 0) {
+                const it = state.washedUpItems[idx];
+                state.washedUpItems.splice(idx, 1);
+                if (it.type === "berries") {
+                  state.inventory.berries = Math.min(getFoodCapacity(), (state.inventory.berries || 0) + it.amt);
+                } else {
+                  state.inventory[it.type] = (state.inventory[it.type] || 0) + it.amt;
+                }
+                if (Math.random() < 0.35) state.inventory.knowledge += 1;
+                recordWolfSkill(wolf, "gather", 1);
+                addThought(wolf, `Found ${it.name} (+${it.amt}) washed loose by the storm!`, true);
+                addEvent(`${wolf.name} foraged ${it.name} (+${it.amt}) after the storm!`, "scavenge");
+                playSound("craft");
+              }
+              finishWolfTask(wolf, "GO_FORAGE_STORM_ITEM", 8);
+            }
+            break;
+          }
+          case "GO_SHADOW_MENTOR": {
+            const mentor = state.wolves.find((w) => w.id === wolf.target.mentorId && w.alive && !w.isPup);
+            if (!mentor) {
+              finishWolfTask(wolf, "GO_SHADOW_MENTOR", 6);
+              break;
+            }
+            if (moveToward(wolf, mentor.x + 18, mentor.y + 10, dt)) {
+              wolf.state = "SHADOWING_MENTOR";
+              wolf.stateTimer = 0;
+              wolf.stateLabel = `Learning from ${mentor.name}`;
+            }
+            break;
+          }
+          case "SHADOWING_MENTOR": {
+            const mentor = state.wolves.find((w) => w.id === wolf.target.mentorId && w.alive && !w.isPup);
+            if (!mentor) {
+              finishWolfTask(wolf, "GO_SHADOW_MENTOR", 6);
+              break;
+            }
+            if (Math.hypot(mentor.x - wolf.x, mentor.y - wolf.y) > 48) {
+              moveToward(wolf, mentor.x + 16, mentor.y + 8, dt);
+            } else {
+              wolf.vx = 0;
+              wolf.vy = 0;
+              wolf.facing = Math.atan2(mentor.y - wolf.y, mentor.x - wolf.x);
+            }
+            wolf.needs.curiosity = Math.min(100, wolf.needs.curiosity + dt * 3.8);
+            wolf.needs.safety = Math.min(100, wolf.needs.safety + dt * 3.5);
+            if (wolf.stateTimer >= 6.5) {
+              const prevProg = wolf.mentorshipProgress || 0;
+              wolf.mentorshipProgress = Math.min(100, prevProg + 35);
+              wolf.mentorshipBonuses = wolf.mentorshipBonuses || { str: 0, agi: 0, sta: 0, int: 0, stl: 0, dom: 0 };
+              wolf.quirkNotes = Array.isArray(wolf.quirkNotes) ? wolf.quirkNotes : [];
+              const mPers = mentor.personality || getDefaultPersonality(mentor.trait);
+              if (wolf.personality) {
+                wolf.personality.bravery = clampAxis(wolf.personality.bravery + Math.sign(mPers.bravery - wolf.personality.bravery) * 3);
+                wolf.personality.intellect = clampAxis(wolf.personality.intellect + Math.sign(mPers.intellect - wolf.personality.intellect) * 3);
+              }
+              if (prevProg < 40 && wolf.mentorshipProgress >= 40) {
+                const statKey = (mentor.trait === "Aggressor" || mentor.trait === "Vanguard") ? "str"
+                  : (mentor.trait === "Scout" || mentor.trait === "Wanderer") ? "agi"
+                  : (mentor.trait === "Tinkerer" || mentor.trait === "Architect" || mentor.trait === "Herbalist") ? "int"
+                  : mentor.trait === "Warden" ? "sta" : "dom";
+                wolf.mentorshipBonuses[statKey] = (wolf.mentorshipBonuses[statKey] || 0) + 1;
+                if (mPers.bravery < 40 && !wolf.quirkNotes.includes("Overly Cautious Watcher")) {
+                  wolf.quirkNotes.push("Overly Cautious Watcher");
+                } else if (mPers.bravery >= 66 && !wolf.quirkNotes.includes("Fearless Flanker")) {
+                  wolf.quirkNotes.push("Fearless Flanker");
+                } else if (!wolf.quirkNotes.length) {
+                  wolf.quirkNotes.push(`${mentor.trait}-Trained`);
+                }
+                addEvent(`Mentorship Milestone! ${wolf.name} learned ${mentor.name}'s technique (+1 ${statKey.toUpperCase()}).`, "pack");
+              } else if (prevProg < 90 && wolf.mentorshipProgress >= 90) {
+                wolf.mentorshipBonuses.stl = (wolf.mentorshipBonuses.stl || 0) + 1;
+                recordWolfSkill(wolf, "hunt", 1.2);
+                addThought(wolf, `Mastered stalking & pack tactics under ${mentor.name}!`, true);
+              }
+              adjustRelationship(wolf, mentor, 8);
+              finishWolfTask(wolf, "GO_SHADOW_MENTOR", 10);
+            }
+            break;
+          }
+          case "GO_DEFEND_CARCASS": {
+            const scav = (state.scavengers || []).find((sc) => sc.id === wolf.target.scavId && sc.alive && !sc.retreating);
+            if (!scav) {
+              finishWolfTask(wolf, "GO_DEFEND_CARCASS", 5);
+              break;
+            }
+            if (moveToward(wolf, scav.x, scav.y, dt) || Math.hypot(scav.x - wolf.x, scav.y - wolf.y) < 20) {
+              wolf.state = "DEFEND_CARCASS";
+              wolf.stateTimer = 0;
+              wolf.stateLabel = `Chasing ${scav.name}`;
+            }
+            break;
+          }
+          case "DEFEND_CARCASS": {
+            const scav = (state.scavengers || []).find((sc) => sc.id === wolf.target.scavId && sc.alive && !sc.retreating);
+            if (!scav) {
+              finishWolfTask(wolf, "GO_DEFEND_CARCASS", 5);
+              break;
+            }
+            moveToward(wolf, scav.x, scav.y, dt);
+            if (wolf.stateTimer >= 1.2) {
+              resolveScavengerClash(wolf, scav);
+              finishWolfTask(wolf, "GO_DEFEND_CARCASS", 6);
+            }
+            break;
+          }
+          case "GO_RIVAL_CLASH": {
+            const rival = state.wolves.find((w) => w.id === wolf.target.wolfId && w.alive);
+            if (!rival) {
+              finishWolfTask(wolf, "GO_RIVAL_CLASH", 10);
+              break;
+            }
+            if (moveToward(wolf, rival.x + 18, rival.y + 4, dt)) {
+              wolf.state = "RIVAL_CLASH";
+              wolf.stateTimer = 0;
+              wolf.stateLabel = `Dominance clash with ${rival.name}`;
+              playSound("growl");
+            }
+            break;
+          }
+          case "RIVAL_CLASH": {
+            const rival = state.wolves.find((w) => w.id === wolf.target.wolfId && w.alive);
+            wolf.vx = 0;
+            wolf.vy = 0;
+            if (rival) {
+              wolf.facing = Math.atan2(rival.y - wolf.y, rival.x - wolf.x);
+              wolf.walkPhase += dt * 12;
+            }
+            if (!rival || wolf.stateTimer >= 4.2) {
+              if (rival) {
+                const resolved = Math.random() < 0.35;
+                adjustRelationship(wolf, rival, resolved ? 5 : -4);
+                wolf.needs.energy = Math.max(0, wolf.needs.energy - 6);
+                rival.needs.energy = Math.max(0, rival.needs.energy - 5);
+                addThought(wolf, resolved ? `Settled dominance tension with ${rival.name} cleanly.` : `Snapped at ${rival.name} over rank and scraps!`, true);
+                addEvent(resolved ? `${wolf.name} and ${rival.name} settled their rivalry with a stern stare.` : `Pack Rivalry! ${wolf.name} and ${rival.name} snapped over food & rank.`, "pack");
+              }
+              finishWolfTask(wolf, "GO_RIVAL_CLASH", 16);
+            }
+            break;
+          }
+          case "RALLY_DEFEND": {
+            const raider = (state.raiders || []).find((r) => r.alive && (!r.retreating || r.carryingPupId));
+            if (raider) {
+              setWolfTask(wolf, "GO_INTERCEPT", { raiderId: raider.id, x: raider.x, y: raider.y }, `Rallying vs ${raider.name}`);
+              break;
+            }
+            const pred = (state.predators || []).find((pr) => pr.alive && !pr.retreating);
+            if (pred) {
+              setWolfTask(wolf, "GO_INTERCEPT_PREDATOR", { predId: pred.id, x: pred.x, y: pred.y }, `Rallying vs ${pred.name}`);
+              break;
+            }
+            const scav = (state.scavengers || []).find((sc) => sc.alive && !sc.retreating);
+            if (scav) {
+              setWolfTask(wolf, "GO_DEFEND_CARCASS", { scavId: scav.id, x: scav.x, y: scav.y }, `Chasing ${scav.name}`);
+              break;
+            }
+            const arrived = moveToward(wolf, wolf.target.x, wolf.target.y, dt);
+            if (arrived) {
+              wolf.vx = 0;
+              wolf.vy = 0;
+              wolf.stateLabel = "Defending Camp Perimeter";
+            }
+            if (!state.campRallyActive || wolf.stateTimer >= 11.0) {
+              finishWolfTask(wolf, "RALLY_DEFEND", 4);
+            }
+            break;
+          }
           default:
             finishWolfTask(wolf);
         }
@@ -17844,6 +18398,19 @@
           skillMemory: opts.skillMemory
             ? { craft: 0, hunt: 0, heal: 0, gather: 0, patrol: 0, social: 0, ...opts.skillMemory }
             : { craft: 0, hunt: 0, heal: 0, gather: 0, patrol: 0, social: 0 },
+          wetness: opts.wetness || 0,
+          mudLevel: opts.mudLevel || 0,
+          shakeTimer: 0,
+          scentMaskTimer: 0,
+          staggerTimer: 0,
+          mentorId: opts.mentorId || null,
+          apprenticeIds: Array.isArray(opts.apprenticeIds) ? [...opts.apprenticeIds] : [],
+          mentorshipProgress: opts.mentorshipProgress || 0,
+          mentorshipBonuses: opts.mentorshipBonuses
+            ? { str: 0, agi: 0, sta: 0, int: 0, stl: 0, dom: 0, ...opts.mentorshipBonuses }
+            : { str: 0, agi: 0, sta: 0, int: 0, stl: 0, dom: 0 },
+          quirkNotes: Array.isArray(opts.quirkNotes) ? [...opts.quirkNotes] : [],
+          originPack: opts.originPack || "",
           actionCooldowns: {},
           commitLock: null,
           behaviorGenotype: opts.behaviorGenotype
@@ -17958,13 +18525,21 @@
         spoilTimer: 0,
         smokehouseTimer: 0,
         mateCheckTimer: 0,
+        nextWolfId: 1,
         nextBuildingId: 1,
         nextRaiderId: 1,
         nextPredatorId: 1,
+        nextScavengerId: 1,
+        nextAlliedId: 1,
+        nextStormItemId: 1,
         nextRivalHunterId: 1,
         nextPreyId: 1,
         nextCarcassId: 1,
         nextHuntPartyId: 1,
+        nextBulkRaidIn: 210 + Math.random() * 90,
+        lastMercyPromptDay: 0,
+        campRallyActive: false,
+        diplomacyCooldowns: {},
         soundEnabled: !!audioPrefs.enabled,
         selectedWolfId: 1,
         familiars: ["Hollow Raven"],
@@ -17996,6 +18571,10 @@
         buildings: [],
         raiders: [],
         predators: [],
+        scavengers: [],
+        alliedDefenders: [],
+        washedUpItems: [],
+        burrows: generateBurrows(),
         kidnappedWolves: [],
         rivalHunters: [],
         prey: [],
@@ -18061,16 +18640,27 @@
         state.nextBuildingId = 1;
         state.nextRaiderId = 1;
         state.nextPredatorId = 1;
+        state.nextScavengerId = 1;
+        state.nextAlliedId = 1;
+        state.nextStormItemId = 1;
         state.nextRivalHunterId = 1;
         state.nextPreyId = 1;
         state.nextCarcassId = 1;
         state.nextHuntPartyId = 1;
+        state.nextBulkRaidIn = 210 + Math.random() * 90;
+        state.lastMercyPromptDay = 0;
+        state.campRallyActive = false;
+        state.diplomacyCooldowns = {};
         if (!Array.isArray(state.familiars) || state.familiars.length === 0) state.familiars = ["Hollow Raven"];
         if (window.AWOO_ONLINE) window.AWOO_ONLINE.setLocalPackContext(state.packName);
         state.rivalPacks = createDefaultRivalPacksState();
         state.buildings = [];
         state.raiders = [];
         state.predators = [];
+        state.scavengers = [];
+        state.alliedDefenders = [];
+        state.washedUpItems = [];
+        state.burrows = generateBurrows();
         state.kidnappedWolves = [];
         state.rivalHunters = [];
         state.prey = [];
@@ -18636,20 +19226,63 @@
         }
         ctx.globalAlpha = 1;
 
-        // 4b. Prey Wildlife & Harvestable Carcasses in Outer Forest
+        // 4b. Burrows, Storm-Washed Items, Carcasses, Prey & Camp Rally Ring
+        drawBurrows();
+        drawWashedUpItems(nowSec);
         drawCarcasses(nowSec);
         drawPrey(nowSec);
 
-        // 5. Wolves, Rival Raiders & Tournament Hunters sorted by Y
+        if (state.campRallyActive) {
+          const rallyPulse = 0.45 + 0.25 * Math.sin(nowSec * 5.2);
+          ctx.save();
+          ctx.beginPath();
+          ctx.ellipse(LANDMARKS.den.x, LANDMARKS.den.y, 124, 88, 0, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(226, 155, 59, ${rallyPulse.toFixed(2)})`;
+          ctx.lineWidth = 2.4;
+          ctx.setLineDash([8, 6]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+        }
+
+        // Best-Friend Proximity Bond Aura Lines
+        const livingPackForBonds = state.wolves.filter((w) => w.alive && !w.isVisitor);
+        for (let i = 0; i < livingPackForBonds.length; i++) {
+          const a = livingPackForBonds[i];
+          for (let j = i + 1; j < livingPackForBonds.length; j++) {
+            const b = livingPackForBonds[j];
+            const rel = a.relationships?.[b.id] || 0;
+            if (rel >= 25 && Math.hypot(a.x - b.x, a.y - b.y) <= 95) {
+              ctx.save();
+              ctx.strokeStyle = "rgba(116, 224, 158, 0.34)";
+              ctx.lineWidth = 1.4;
+              ctx.setLineDash([3, 4]);
+              ctx.beginPath();
+              ctx.moveTo(a.x, a.y + 4);
+              ctx.lineTo(b.x, b.y + 4);
+              ctx.stroke();
+              ctx.setLineDash([]);
+              ctx.restore();
+            }
+          }
+        }
+
+        // 5. Wolves, Allies, Rival Raiders, Scavengers & Tournament Hunters sorted by Y
         const sortedWolves = [...state.wolves].sort((a, b) => a.y - b.y);
         for (const wolf of sortedWolves) {
           if (wolf.alive) drawWolfSprite(wolf, nowSec);
+        }
+        for (const ally of state.alliedDefenders || []) {
+          if (ally.alive) drawAlliedDefenderSprite(ally, nowSec);
         }
         for (const raider of state.raiders || []) {
           if (raider.alive) drawRaiderSprite(raider, nowSec);
         }
         for (const pred of state.predators || []) {
           if (pred.alive) drawPredatorSprite(pred, nowSec);
+        }
+        for (const scav of state.scavengers || []) {
+          if (scav.alive) drawScavengerSprite(scav, nowSec);
         }
         for (const hunter of state.rivalHunters || []) {
           if (hunter.alive) drawRivalHunterSprite(hunter, nowSec);
@@ -19557,6 +20190,193 @@
         ctx.restore();
       }
 
+      function drawBurrows() {
+        for (const b of state.burrows || []) {
+          ctx.save();
+          ctx.translate(b.x, b.y);
+          ctx.fillStyle = "#3a2d22";
+          ctx.beginPath();
+          ctx.ellipse(0, 2, 13, 7.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#0b0f13";
+          ctx.beginPath();
+          ctx.ellipse(0, 1.5, 7.5, 4.2, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      function drawWashedUpItems(nowSec) {
+        for (const item of state.washedUpItems || []) {
+          const pulse = 0.72 + 0.28 * Math.sin(nowSec * 3.8 + item.id);
+          ctx.save();
+          ctx.translate(item.x, item.y);
+          ctx.fillStyle = `rgba(87, 196, 201, ${(0.22 * pulse).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(0, 0, 14, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = item.color || "#4de39d";
+          ctx.strokeStyle = "#0b0f13";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(-3, 2, 4.2, 0, Math.PI * 2);
+          ctx.arc(3, -1, 4.0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          if (showOverlayLabels) {
+            ctx.font = "700 9.5px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillStyle = "#9be6ea";
+            ctx.fillText(item.name, 0, -14);
+          }
+          ctx.restore();
+        }
+      }
+
+      function drawScavengerSprite(scav, nowSec) {
+        const def = SCAVENGER_DEFS[scav.type] || SCAVENGER_DEFS.fox;
+        const flipX = Math.cos(scav.facing || 0) < 0 ? -1 : 1;
+        ctx.save();
+        ctx.translate(scav.x, scav.y);
+
+        ctx.save();
+        ctx.scale(flipX, 1);
+        if (scav.type === "crow") {
+          const flap = Math.sin(nowSec * 14 + scav.id) * 6;
+          const hoverY = -10 + Math.sin(nowSec * 4 + scav.id) * 3;
+          ctx.translate(0, hoverY);
+          ctx.fillStyle = def.color;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 7, 4, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#323a46";
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(-2, -1);
+          ctx.lineTo(-10, -7 + flap);
+          ctx.moveTo(2, -1);
+          ctx.lineTo(10, -7 + flap);
+          ctx.stroke();
+          ctx.fillStyle = "#c9a84c";
+          ctx.beginPath();
+          ctx.moveTo(6, -1);
+          ctx.lineTo(11, 0);
+          ctx.lineTo(6, 1.5);
+          ctx.fill();
+        } else if (scav.type === "fox") {
+          const stride = Math.sin(scav.walkPhase || 0) * 3.5;
+          ctx.fillStyle = "#2b201b";
+          for (const lx of [-7 - stride, -3 + stride, 4 + stride, 7 - stride]) ctx.fillRect(lx - 1.3, 2, 2.6, 7);
+          ctx.fillStyle = def.color;
+          ctx.beginPath();
+          ctx.ellipse(-13, -1, 6, 3, -0.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#f2efe9";
+          ctx.beginPath();
+          ctx.arc(-17, -2, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = def.color;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 11, 6.2, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(10, -3.5, 5.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(7, -8);
+          ctx.lineTo(9.5, -13);
+          ctx.lineTo(12, -8);
+          ctx.fill();
+        } else {
+          // Scavenger Bear
+          const stride = Math.sin(scav.walkPhase || 0) * 3.5;
+          ctx.fillStyle = def.accent;
+          for (const lx of [-10 - stride * 0.6, -4 + stride * 0.6, 4 + stride * 0.6, 10 - stride * 0.6]) {
+            ctx.fillRect(lx - 2.6, 3, 5.2, 9);
+          }
+          ctx.fillStyle = def.color;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 17, 11.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(14, -3.5, 8.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        const hpFrac = Math.max(0, Math.min(1, scav.hp / Math.max(1, scav.maxHp)));
+        ctx.fillStyle = "rgba(11, 15, 19, 0.84)";
+        ctx.fillRect(-14, -20, 28, 3.6);
+        ctx.fillStyle = "#e29b3b";
+        ctx.fillRect(-14, -20, 28 * hpFrac, 3.6);
+
+        if (showOverlayLabels) {
+          ctx.font = "700 9.5px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#f2c14e";
+          ctx.fillText(scav.name, 0, 20);
+        }
+        ctx.restore();
+      }
+
+      function drawAlliedDefenderSprite(ally, nowSec) {
+        ctx.save();
+        ctx.translate(ally.x, ally.y);
+
+        ctx.beginPath();
+        ctx.ellipse(0, 4, 21, 13, 0, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(121, 226, 169, 0.72)";
+        ctx.lineWidth = 1.7;
+        ctx.stroke();
+
+        const flipX = Math.cos(ally.facing || 0) < 0 ? -1 : 1;
+        const stride = Math.sin(ally.walkPhase || 0) * 4.2;
+        ctx.save();
+        ctx.scale(flipX, 1);
+        ctx.fillStyle = ally.coatSecondary || "#b8cabd";
+        for (const lx of [-9 - stride, -4 + stride, 5 + stride, 10 - stride]) {
+          ctx.fillRect(lx - 1.8, 3, 3.6, 8.5);
+        }
+        ctx.fillStyle = ally.coatPrimary || "#5d7463";
+        ctx.beginPath();
+        ctx.moveTo(-14, -2);
+        ctx.quadraticCurveTo(-22, -6, -26, 1);
+        ctx.quadraticCurveTo(-19, 4, -14, 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 15, 9.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#48a978";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(8, -5.5);
+        ctx.lineTo(11, 5);
+        ctx.stroke();
+        ctx.fillStyle = ally.coatPrimary || "#5d7463";
+        ctx.beginPath();
+        ctx.arc(13, -4.5, 7.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#79e2a9";
+        ctx.beginPath();
+        ctx.arc(16.5, -5.8, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        const hpFrac = Math.max(0, Math.min(1, ally.hp / Math.max(1, ally.maxHp)));
+        ctx.fillStyle = "rgba(11, 15, 19, 0.84)";
+        ctx.fillRect(-15, -23, 30, 3.8);
+        ctx.fillStyle = "#48a978";
+        ctx.fillRect(-15, -23, 30 * hpFrac, 3.8);
+
+        if (showOverlayLabels) {
+          ctx.font = "700 10px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#8ee6b8";
+          ctx.fillText(`${ally.name} (Ally)`, 0, 21);
+        }
+        ctx.restore();
+      }
+
       function drawRivalHunterSprite(hunter, nowSec) {
         ctx.save();
         ctx.translate(hunter.x, hunter.y);
@@ -19836,18 +20656,21 @@
 
         const st = wolf.state || "ROAM";
         const isSleepingPose = !animateIdle && (st === "SLEEPING" || st === "FIREPIT_REST" || st === "NARCOLEPSY_NAP" || st === "PUP_NAP" || st === "PRE_BIRTH_REST" || st === "NURSING_PUPS");
-        const isPlayPose = !animateIdle && (st === "PUP_PLAY" || st === "PUP_FROLIC" || st === "PUP_BEG");
+        const isPlayPose = !animateIdle && (st === "PUP_PLAY" || st === "PUP_FROLIC" || st === "PUP_BEG" || st === "PLAY_FIGHT" || st === "SHADOWING_MENTOR");
         const isHowlPose = !animateIdle && (st === "LEISURE_HOWL" || st === "PUP_HOWL");
-        const isCombatPose = !animateIdle && (st === "GO_INTERCEPT" || st === "GO_INTERCEPT_PREDATOR" || st === "HUNTING" || st === "ARGUING");
+        const isCombatPose = !animateIdle && (st === "GO_INTERCEPT" || st === "GO_INTERCEPT_PREDATOR" || st === "HUNTING" || st === "ARGUING" || st === "RIVAL_CLASH" || st === "DEFEND_CARCASS" || st === "RALLY_DEFEND");
         const isFleePose = !animateIdle && (st === "FLEEING" || wolf.mood === "Terrified");
+        const isShaking = !animateIdle && (st === "SHAKE_DRY" || (wolf.shakeTimer || 0) > 0);
 
         const moving = !animateIdle && Math.hypot(wolf.vx || 0, wolf.vy || 0) > 5;
         const stride = moving ? Math.sin(wolf.walkPhase || 0) * 4.5 : (animateIdle ? Math.sin(nowSec * 1.4 + (wolf.id || 1)) * 0.4 : 0);
         const breathe = animateIdle ? Math.sin(nowSec * 2.1 + (wolf.id || 1)) * 0.35 : (isSleepingPose ? Math.sin(nowSec * 1.8 + (wolf.id || 1)) * 0.45 : 0);
         const pupBounceY = !animateIdle && wolf.isPup && (moving || isPlayPose) ? -Math.abs(Math.sin((wolf.walkPhase || nowSec * 9) * 0.9)) * 2.6 : 0;
-        const combatJitterX = isCombatPose ? Math.sin(nowSec * 15 + (wolf.id || 1)) * 1.1 : 0;
+        const shakeJitterX = isShaking ? Math.sin(nowSec * 42 + (wolf.id || 1)) * 2.1 : 0;
+        const combatJitterX = (isCombatPose ? Math.sin(nowSec * 15 + (wolf.id || 1)) * 1.1 : 0) + shakeJitterX;
         const poseBodyY = (isSleepingPose ? 3.2 : isPlayPose ? 1.0 : 0) + pupBounceY;
-        const poseTilt = isPlayPose ? 0.16 + Math.sin(nowSec * 10 + (wolf.id || 1)) * 0.09 : isCombatPose ? 0.08 : isFleePose ? -0.05 : 0;
+        const shakeTilt = isShaking ? Math.sin(nowSec * 36 + (wolf.id || 1)) * 0.16 : 0;
+        const poseTilt = (isPlayPose ? 0.16 + Math.sin(nowSec * 10 + (wolf.id || 1)) * 0.09 : isCombatPose ? 0.08 : isFleePose ? -0.05 : 0) + shakeTilt;
 
         const furDepthFactor = furKey === "hairless" ? 0.91 : furKey === "short" ? 0.97 : furKey === "long" ? 1.08 : furKey === "dire" ? 1.16 : 1.0;
         const rx = 16 * b.len * (wolf.isPup ? 0.92 : 1.0);
@@ -20168,6 +20991,23 @@
           c.lineTo(rx * 0.16, ry * 0.26);
           c.moveTo(-rx * 0.08, -ry * 0.44);
           c.lineTo(rx * 0.24, ry * 0.06);
+          c.stroke();
+        }
+
+        // Mud & Wetness Sheen
+        if ((wolf.mudLevel || 0) >= 28) {
+          c.fillStyle = "rgba(86, 62, 42, 0.55)";
+          for (const [mx, my, mr] of [[-7, 3.5, 2.6], [0, 5.2, 2.2], [6, 3.2, 2.4]]) {
+            c.beginPath();
+            c.arc(mx * b.len, my * b.depth, mr, 0, Math.PI * 2);
+            c.fill();
+          }
+        }
+        if ((wolf.wetness || 0) >= 40) {
+          c.strokeStyle = "rgba(143, 212, 255, 0.45)";
+          c.lineWidth = 1.2;
+          c.beginPath();
+          c.ellipse(0, -ry * 0.42, rx * 0.72, ry * 0.38, 0, Math.PI, Math.PI * 2);
           c.stroke();
         }
 
@@ -20666,6 +21506,19 @@
         }
 
         c.restore(); // end head
+
+        // Spraying water/mud droplets during Shake Dry animation
+        if (isShaking) {
+          for (let d = 0; d < 6; d++) {
+            const ang = nowSec * 11 + d * 1.05;
+            const dist = 14 + ((nowSec * 28 + d * 7) % 14);
+            c.fillStyle = (wolf.mudLevel || 0) > 25 && d % 2 === 0 ? "rgba(130, 96, 62, 0.85)" : "rgba(143, 212, 255, 0.85)";
+            c.beginPath();
+            c.arc(Math.cos(ang) * dist, Math.sin(ang) * dist * 0.65 - 2, 1.8, 0, Math.PI * 2);
+            c.fill();
+          }
+        }
+
         c.restore(); // end flip/scale
       }
 
@@ -22600,6 +23453,22 @@
           el.qolDangerSlowState.textContent = dangerAutoSlowEnabled ? "ON" : "OFF";
           el.qolDangerSlowState.style.color = dangerAutoSlowEnabled ? "var(--accent-moss)" : "var(--text-muted)";
         }
+        const rallyOn = !!(typeof state !== "undefined" && state?.campRallyActive);
+        if (el.btnRallyCamp) {
+          el.btnRallyCamp.classList.toggle("active", rallyOn);
+          el.btnRallyCamp.setAttribute("aria-pressed", rallyOn ? "true" : "false");
+        }
+        if (el.rallyCampLabel) {
+          el.rallyCampLabel.textContent = rallyOn ? "Rally ON" : "Rally Camp";
+        }
+        if (el.btnQolRallyCamp) {
+          el.btnQolRallyCamp.classList.toggle("active", rallyOn);
+          el.btnQolRallyCamp.setAttribute("aria-pressed", rallyOn ? "true" : "false");
+        }
+        if (el.qolRallyState) {
+          el.qolRallyState.textContent = rallyOn ? "ON" : "OFF";
+          el.qolRallyState.style.color = rallyOn ? "#ffd176" : "var(--text-muted)";
+        }
       }
 
       function cycleSelectedWolf(delta = 1) {
@@ -22680,13 +23549,17 @@
         });
       }
       setCompactHud(compactHudEnabled);
-      if (el.btnToggleHudCompact) {
-        el.btnToggleHudCompact.addEventListener("click", () => {
-          setCompactHud(!compactHudEnabled);
-          playSound("click");
+      if (el.btnRallyCamp) {
+        el.btnRallyCamp.addEventListener("click", () => {
+          toggleCampRally();
         });
       }
-      setCompactHud(compactHudEnabled);
+      if (el.btnQolRallyCamp) {
+        el.btnQolRallyCamp.addEventListener("click", () => {
+          toggleCampRally();
+          closeAllPopovers();
+        });
+      }
       if (el.btnToggleQolMenu && el.qolMenuPopover) {
         el.btnToggleQolMenu.addEventListener("click", (e) => {
           e.stopPropagation();
@@ -23444,8 +24317,26 @@
           relRows.push(`<div class="rel-row"><span style="color:#e25845;">${t("insp.heartache")}</span><span style="color:#e25845;">${tMood(wolf.jealousMoodType)} (${Math.ceil(wolf.betrayalTimer)}s)</span></div>`);
         }
 
-        relRows.push(`<div class="rel-row"><span>${t("insp.bestFriend")}</span><span style="color:var(--accent-moss);">${bfText}</span></div>`);
+        relRows.push(`<div class="rel-row"><span>${t("insp.bestFriend")}</span><span style="color:var(--accent-moss);">${bfText}${stats?.bestFriendNearby ? " (Aura +15%)" : ""}</span></div>`);
         relRows.push(`<div class="rel-row"><span>${t("insp.rival")}</span><span style="color:var(--accent-crimson);">${rivText}</span></div>`);
+        if (wolf.mentorId) {
+          const mentor = state.wolves.find((m) => m.id === wolf.mentorId && m.alive);
+          if (mentor) {
+            const mPct = Math.min(100, Math.round(wolf.mentorshipProgress || 0));
+            relRows.push(`<div class="rel-prog-wrap">
+              <div class="rel-prog-head"><span>Mentor: ${escapeHtml(mentor.name)} (${tTrait(mentor.trait)})</span><span>${mPct}%</span></div>
+              <div class="romance-track"><div class="romance-fill" style="width:${mPct}%;background:#57c4c9;"></div></div>
+            </div>`);
+          }
+        }
+        if (Array.isArray(wolf.apprenticeIds) && wolf.apprenticeIds.length > 0) {
+          const appNames = wolf.apprenticeIds
+            .map((id) => state.wolves.find((a) => a.id === id && a.alive && a.isPup)?.name)
+            .filter(Boolean);
+          if (appNames.length) {
+            relRows.push(`<div class="rel-row"><span>Mentoring</span><span style="color:#57c4c9;">${escapeHtml(appNames.join(", "))}</span></div>`);
+          }
+        }
 
         el.inspRelSummary.textContent = wolf.pregnancy
           ? t("insp.expecting")
@@ -23509,6 +24400,18 @@
         if (wolf.statuses.infected) activeStatuses.push(`<div class="status-line">${t("st.infected")}</div>`);
         if (wolf.statuses.frostbite) activeStatuses.push(`<div class="status-line">${t("st.frostbite")}</div>`);
         if (wolf.statuses.hypothermia) activeStatuses.push(`<div class="status-line">${t("st.hypothermia")}</div>`);
+        if ((wolf.wetness || 0) >= 30) {
+          activeStatuses.push(`<div class="status-line" style="color:#8fd4ff;">Soaked (${Math.round(wolf.wetness)}%) — slows movement & chills coat</div>`);
+        }
+        if ((wolf.mudLevel || 0) >= 28) {
+          activeStatuses.push(`<div class="status-line" style="color:#c9a679;">Muddy (${Math.round(wolf.mudLevel)}%) — masks scent (needs Shake Dry)</div>`);
+        }
+        if ((wolf.scentMaskTimer || 0) > 0) {
+          activeStatuses.push(`<div class="status-line" style="color:#7aa6d8;">Scent Masked (${Math.ceil(wolf.scentMaskTimer)}s) — +stealth ambush</div>`);
+        }
+        for (const qn of (wolf.quirkNotes || [])) {
+          activeStatuses.push(`<div class="status-line" style="color:#ffd176;">Quirk: ${escapeHtml(qn)}</div>`);
+        }
         for (const scar of wolf.scars) {
           activeStatuses.push(`<div class="status-line scar">${t("st.scarred", { name: escapeHtml(scar.name), note: escapeHtml(scar.note) })}</div>`);
         }
@@ -23940,6 +24843,46 @@
             return;
           }
         }
+        for (const scav of state.scavengers || []) {
+          if (scav.alive && Math.hypot(scav.x - pos.x, scav.y - pos.y) < 28) {
+            showCanvasTooltip(
+              scav.name,
+              `Carcass Scavenger · HP ${Math.round(scav.hp)}/${scav.maxHp}`,
+              "Drawn by fresh kills! Drag a wolf onto it to chase it away before it steals meat."
+            );
+            return;
+          }
+        }
+        for (const ally of state.alliedDefenders || []) {
+          if (ally.alive && Math.hypot(ally.x - pos.x, ally.y - pos.y) < 28) {
+            showCanvasTooltip(
+              `${ally.name} (Allied Warrior)`,
+              `${ally.packName} · HP ${Math.round(ally.hp)}/${ally.maxHp}`,
+              "Allied neighbor warrior helping defend your camp!"
+            );
+            return;
+          }
+        }
+        for (const item of state.washedUpItems || []) {
+          if (Math.hypot(item.x - pos.x, item.y - pos.y) < 22) {
+            showCanvasTooltip(
+              item.name,
+              `Post-Storm Cache (+${item.amt})`,
+              "Washed ashore by the storm. Drag a wolf here to collect it."
+            );
+            return;
+          }
+        }
+        for (const b of state.burrows || []) {
+          if (Math.hypot(b.x - pos.x, b.y - pos.y) < 18) {
+            showCanvasTooltip(
+              "Rabbit Burrow",
+              "Outer Forest Shelter",
+              "Startled rabbits bolt here to escape hunters."
+            );
+            return;
+          }
+        }
 
         // 1b2. Check Rival Tournament Hunters
         for (const h of state.rivalHunters || []) {
@@ -24094,6 +25037,30 @@
                 cmd: { state: "GO_INTERCEPT_PREDATOR", target: { predId: prd.id, x: prd.x, y: prd.y }, label: `Repelling ${prd.name}` }
               };
             }
+          }
+        }
+
+        for (const scav of state.scavengers || []) {
+          if (scav.alive && !scav.retreating && Math.hypot(scav.x - px, scav.y - py) <= 30) {
+            return {
+              label: `Chase ${scav.name}`,
+              color: "#e29b3b",
+              snapX: scav.x,
+              snapY: scav.y,
+              cmd: { state: "GO_DEFEND_CARCASS", target: { scavId: scav.id, x: scav.x, y: scav.y }, label: `Chasing off ${scav.name}` }
+            };
+          }
+        }
+
+        for (const item of state.washedUpItems || []) {
+          if (Math.hypot(item.x - px, item.y - py) <= 26) {
+            return {
+              label: `Forage ${item.name}`,
+              color: "#57c4c9",
+              snapX: item.x,
+              snapY: item.y,
+              cmd: { state: "GO_FORAGE_STORM_ITEM", target: { itemId: item.id, x: item.x, y: item.y }, label: `Foraging ${item.name}` }
+            };
           }
         }
 
@@ -25855,10 +26822,17 @@
           nextBuildingId: state.nextBuildingId,
           nextRaiderId: state.nextRaiderId,
           nextPredatorId: state.nextPredatorId,
+          nextScavengerId: state.nextScavengerId || 1,
+          nextAlliedId: state.nextAlliedId || 1,
+          nextStormItemId: state.nextStormItemId || 1,
           nextRivalHunterId: state.nextRivalHunterId,
           nextPreyId: state.nextPreyId,
           nextCarcassId: state.nextCarcassId,
           nextHuntPartyId: state.nextHuntPartyId,
+          nextBulkRaidIn: state.nextBulkRaidIn ?? 210,
+          lastMercyPromptDay: state.lastMercyPromptDay || 0,
+          campRallyActive: !!state.campRallyActive,
+          diplomacyCooldowns: JSON.parse(JSON.stringify(state.diplomacyCooldowns || {})),
           selectedWolfId: state.selectedWolfId,
           familiars: [...(state.familiars || ["Hollow Raven"])],
           gatherTurnsLeft: state.gatherTurnsLeft ?? 5,
@@ -25873,6 +26847,10 @@
           buildings: (state.buildings || []).map((b) => ({ ...b })),
           raiders: (state.raiders || []).map((r) => ({ ...r })),
           predators: (state.predators || []).map((p) => ({ ...p })),
+          scavengers: (state.scavengers || []).map((s) => ({ ...s })),
+          alliedDefenders: (state.alliedDefenders || []).map((a) => ({ ...a })),
+          washedUpItems: (state.washedUpItems || []).map((it) => ({ ...it })),
+          burrows: (state.burrows || []).map((b) => ({ ...b })),
           kidnappedWolves: (state.kidnappedWolves || []).map((k) => JSON.parse(JSON.stringify(k))),
           rivalHunters: (state.rivalHunters || []).map((h) => ({ ...h })),
           prey: (state.prey || []).map((p) => ({ ...p })),
@@ -25945,10 +26923,17 @@
         state.nextBuildingId = Number(data.nextBuildingId) || 1;
         state.nextRaiderId = Number(data.nextRaiderId) || 1;
         state.nextPredatorId = Number(data.nextPredatorId) || 1;
+        state.nextScavengerId = Number(data.nextScavengerId) || 1;
+        state.nextAlliedId = Number(data.nextAlliedId) || 1;
+        state.nextStormItemId = Number(data.nextStormItemId) || 1;
         state.nextRivalHunterId = Number(data.nextRivalHunterId) || 1;
         state.nextPreyId = Number(data.nextPreyId) || 1;
         state.nextCarcassId = Number(data.nextCarcassId) || 1;
         state.nextHuntPartyId = Number(data.nextHuntPartyId) || 1;
+        state.nextBulkRaidIn = typeof data.nextBulkRaidIn === "number" ? data.nextBulkRaidIn : 210;
+        state.lastMercyPromptDay = Number(data.lastMercyPromptDay) || 0;
+        state.campRallyActive = !!data.campRallyActive;
+        state.diplomacyCooldowns = data.diplomacyCooldowns ? JSON.parse(JSON.stringify(data.diplomacyCooldowns)) : {};
 
         state.inventory = {
           berries: 6, meat: 0, jerky: 0, spoiledFood: 0, pelts: 0, mutagenicHearts: 0,
@@ -25991,6 +26976,19 @@
         for (const prd of state.predators) {
           if (prd.id >= state.nextPredatorId) state.nextPredatorId = prd.id + 1;
         }
+        state.scavengers = Array.isArray(data.scavengers) ? data.scavengers.map((s) => ({ ...s })) : [];
+        for (const sc of state.scavengers) {
+          if (sc.id >= state.nextScavengerId) state.nextScavengerId = sc.id + 1;
+        }
+        state.alliedDefenders = Array.isArray(data.alliedDefenders) ? data.alliedDefenders.map((a) => ({ ...a })) : [];
+        for (const al of state.alliedDefenders) {
+          if (al.id >= state.nextAlliedId) state.nextAlliedId = al.id + 1;
+        }
+        state.washedUpItems = Array.isArray(data.washedUpItems) ? data.washedUpItems.map((it) => ({ ...it })) : [];
+        for (const it of state.washedUpItems) {
+          if (it.id >= state.nextStormItemId) state.nextStormItemId = it.id + 1;
+        }
+        state.burrows = Array.isArray(data.burrows) && data.burrows.length ? data.burrows.map((b) => ({ ...b })) : generateBurrows();
         state.kidnappedWolves = Array.isArray(data.kidnappedWolves) ? JSON.parse(JSON.stringify(data.kidnappedWolves)) : [];
         state.rivalHunters = Array.isArray(data.rivalHunters) ? data.rivalHunters.map((h) => ({ ...h })) : [];
         for (const rh of state.rivalHunters) {
@@ -26038,6 +27036,16 @@
             playTargetId: raw.playTargetId || null,
             kidnappedHoldBy: raw.kidnappedHoldBy || null,
             traderStock: Array.isArray(raw.traderStock) ? JSON.parse(JSON.stringify(raw.traderStock)) : null,
+            wetness: Number(raw.wetness) || 0,
+            mudLevel: Number(raw.mudLevel) || 0,
+            shakeTimer: Number(raw.shakeTimer) || 0,
+            scentMaskTimer: Number(raw.scentMaskTimer) || 0,
+            staggerTimer: Number(raw.staggerTimer) || 0,
+            mentorId: raw.mentorId || null,
+            apprenticeIds: Array.isArray(raw.apprenticeIds) ? [...raw.apprenticeIds] : [],
+            mentorshipProgress: Number(raw.mentorshipProgress) || 0,
+            mentorshipBonuses: { ...base.mentorshipBonuses, ...(raw.mentorshipBonuses || {}) },
+            quirkNotes: Array.isArray(raw.quirkNotes) ? [...raw.quirkNotes] : [],
             sizeGene: clampSizeGene(raw.sizeGene ?? base.sizeGene),
             furLength: FUR_LENGTHS[raw.furLength] ? raw.furLength : base.furLength,
             buildType: BUILD_TYPES[raw.buildType] ? raw.buildType : base.buildType,
@@ -26085,6 +27093,7 @@
         renderHUD();
         renderEventLog();
         renderInspector();
+        syncQolControlsUI();
         playSound("heal");
       }
 
@@ -26905,6 +27914,8 @@
           }
         } else if (e.key === "b" || e.key === "B") {
           toggleBuildCampMode(!buildCampMode);
+        } else if (e.key === "r" || e.key === "R") {
+          toggleCampRally();
         } else if (e.key === "l" || e.key === "L") {
           showOverlayLabels = !showOverlayLabels;
           syncQolControlsUI();
@@ -27623,7 +28634,7 @@
             sector.skirmish = false;
             sector.skirmishTimer = 0;
             if (sector.owner === "rival") {
-              if (sector.rivalPack) adjustRivalStanding(sector.rivalPack, -12, "Lost frontier sector");
+              if (sector.rivalPack) adjustRivalStanding(sector.rivalPack, squad.mission === "war" ? -16 : -10, "Lost frontier sector");
               sector.owner = "pack";
               sector.rivalPack = "";
               sector.fortify = 1;
@@ -27870,6 +28881,45 @@
             rescuePanel.style.display = "none";
             kidnappedListEl.innerHTML = "";
           }
+        }
+
+        if (el.warMapDiplomacyList) {
+          const rivals = Object.entries(state.rivalPacks || {});
+          const alliedCount = rivals.filter(([, inf]) => (inf?.standing ?? 0) >= 45).length;
+          const friendlyCount = rivals.filter(([, inf]) => (inf?.standing ?? 0) >= 12 && (inf?.standing ?? 0) < 45).length;
+          if (el.warMapAlliesCount) {
+            el.warMapAlliesCount.textContent = `${alliedCount} Allied · ${friendlyCount} Friendly`;
+          }
+          const canGiftFood = (state.inventory.meat || 0) >= 2 || (state.inventory.berries || 0) >= 3;
+          const packFull = state.wolves.filter((w) => w.alive && !w.isVisitor).length >= 16;
+          const cds = state.diplomacyCooldowns || {};
+          el.warMapDiplomacyList.innerHTML = rivals.map(([pName, info]) => {
+            const score = Math.round(info?.standing ?? 0);
+            const stLabel = getStandingLabel(score);
+            const barPct = Math.max(4, Math.min(100, Math.round(((score + 100) / 200) * 100)));
+            const stColor = score >= 45 ? "#48a978" : score >= 12 ? "#57c4c9" : score >= -15 ? "#e29b3b" : "#d9534f";
+            const howlCd = (cds[`${pName}:howl`] || 0) > state.day;
+            const tipsCd = (cds[`${pName}:tips`] || 0) > state.day;
+            const recCd = (cds[`${pName}:recruit`] || 0) > state.day;
+            const safePack = escapeHtml(pName);
+            return `<div class="diplo-card">
+              <div class="diplo-card-head">
+                <span style="display:inline-flex;align-items:center;gap:5px;">
+                  <span style="width:8px;height:8px;border-radius:2px;background:${escapeHtml(info?.badgeColor || "#7aa6d8")};display:inline-block;"></span>
+                  <strong>${safePack}</strong>
+                </span>
+                <span class="tabular" style="color:${stColor};font-weight:700;">${stLabel} (${score >= 0 ? "+" : ""}${score})</span>
+              </div>
+              <div class="diplo-bar-track"><div class="diplo-bar-fill" style="width:${barPct}%;background:${stColor};"></div></div>
+              ${info?.note ? `<div style="font-size:10px;color:var(--text-muted);">${escapeHtml(info.note)}</div>` : ""}
+              <div class="diplo-actions">
+                <button type="button" data-diplo-pack="${safePack}" data-diplo-action="gift" ${canGiftFood ? "" : "disabled"} title="Send 2 Raw Meat or 3 Berries (+14 Standing)">Gift Food</button>
+                <button type="button" data-diplo-pack="${safePack}" data-diplo-action="howl" ${howlCd ? "disabled" : ""} title="Peaceful border greeting (+9 Standing, 1d CD)">Howl</button>
+                <button type="button" data-diplo-pack="${safePack}" data-diplo-action="tips" ${(score < 12 || tipsCd) ? "disabled" : ""} title="Requires Friendly+ (+2 Knowledge)">Hunt Lore</button>
+                <button type="button" data-diplo-pack="${safePack}" data-diplo-action="recruit" ${(score < 12 || recCd || packFull) ? "disabled" : ""} title="Requires Friendly+ (recruit unrelated kin/mate)">Kin Mate</button>
+              </div>
+            </div>`;
+          }).join("");
         }
 
         const squads = state.warSquads || [];
@@ -28337,6 +29387,18 @@
           selectWarMapSectorAtClient(e.clientX, e.clientY);
         });
       }
+      if (el.warMapDiplomacyList) {
+        el.warMapDiplomacyList.addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-diplo-action]");
+          if (!btn) return;
+          const packName = btn.dataset.diploPack;
+          const action = btn.dataset.diploAction;
+          if (packName && action) {
+            performPackDiplomacy(packName, action);
+            renderEventLog();
+          }
+        });
+      }
       if (el.warMapSectorActions) {
         el.warMapSectorActions.addEventListener("click", async (e) => {
           const online = window.AWOO_ONLINE;
@@ -28714,11 +29776,22 @@
             if ((state.carcasses || []).some((c) => c.meatLeft <= 0 || c.decayTimer <= 0)) {
               state.carcasses = state.carcasses.filter((c) => c.meatLeft > 0 && c.decayTimer > 0);
             }
+            for (const scav of state.scavengers || []) {
+              updateScavenger(scav, stepDt);
+            }
+            if ((state.scavengers || []).some((sc) => !sc.alive)) {
+              state.scavengers = state.scavengers.filter((sc) => sc.alive);
+            }
+            for (let i = (state.washedUpItems || []).length - 1; i >= 0; i--) {
+              state.washedUpItems[i].ttl -= stepDt;
+              if (state.washedUpItems[i].ttl <= 0) state.washedUpItems.splice(i, 1);
+            }
 
             // Periodic Organic Conception (Opposite-Sex) & Stray Pup Adoption (Same-Sex) for bonded Mates
             state.mateCheckTimer += stepDt;
             if (state.mateCheckTimer >= 42) {
               state.mateCheckTimer = 0;
+              assignMentorsForAdolescents();
               for (const w of state.wolves) {
                 if (w.alive && !w.isPup && !w.isVisitor && w.mateId && w.mateId > w.id) {
                   const mate = state.wolves.find((m) => m.id === w.mateId && m.alive);
@@ -28733,6 +29806,8 @@
                   }
                 }
               }
+            } else if ((state.wolves || []).some((w) => w.alive && w.isPup && (w.ageSec || 0) >= PUP_MATURATION_SEC * 0.45 && !w.mentorId)) {
+              assignMentorsForAdolescents();
             }
 
             state.nextVisitorIn -= stepDt;
@@ -28761,11 +29836,24 @@
                 spawnRaider();
               }
             }
+            state.nextBulkRaidIn = (state.nextBulkRaidIn ?? 210) - stepDt * (pupsNow ? 1.25 : 1.0);
+            if (state.nextBulkRaidIn <= 0) {
+              state.nextBulkRaidIn = 195 + Math.random() * 95;
+              if (state.day >= 2 || pupsNow) {
+                spawnBulkRaid();
+              }
+            }
             for (const r of state.raiders || []) {
               updateRaider(r, stepDt);
             }
             if ((state.raiders || []).some((r) => !r.alive)) {
               state.raiders = state.raiders.filter((r) => r.alive);
+            }
+            for (const ally of state.alliedDefenders || []) {
+              updateAlliedDefender(ally, stepDt);
+            }
+            if ((state.alliedDefenders || []).some((a) => !a.alive)) {
+              state.alliedDefenders = state.alliedDefenders.filter((a) => a.alive);
             }
 
             state.nextPredatorIn = (state.nextPredatorIn ?? 145) - stepDt * (pupsNow ? 1.55 : 1.0);
@@ -28856,6 +29944,17 @@
             const borderDrain = (curSeason === "Autumn" ? 0.30 : 0.20) * royalAura.borderDecayMult;
             const borderSupport = towerLevels * 0.065 + warRoomLvls * 0.035 + wardenCount * 0.045;
             state.borderIntegrity = Math.max(0, Math.min(100, (state.borderIntegrity ?? 78) - (borderDrain - borderSupport) * stepDt));
+            if (state.borderIntegrity < 42 && state.rivalPacks) {
+              state._borderFrictionTimer = (state._borderFrictionTimer || 0) + stepDt;
+              if (state._borderFrictionTimer >= 20) {
+                state._borderFrictionTimer = 0;
+                const keys = Object.keys(state.rivalPacks).filter((k) => (state.rivalPacks[k]?.standing ?? 0) > -15);
+                if (keys.length) {
+                  const k = keys[Math.floor(Math.random() * keys.length)];
+                  adjustRivalStanding(k, -2, "Neglected borders caused territory friction");
+                }
+              }
+            }
 
             state.nextSkirmishIn = (state.nextSkirmishIn ?? 130) - stepDt;
             if (state.nextSkirmishIn <= 0) {
