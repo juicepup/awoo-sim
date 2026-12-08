@@ -68,19 +68,20 @@
     /* Layout Shell */
     .app-shell {
       display: grid;
-      grid-template-rows: 46px 1fr;
-      height: 100vh;
+      grid-template-rows: 40px 1fr;
+      height: 100dvh;
       width: 100vw;
+      overflow: hidden;
     }
 
-    /* Top Bar — compact single-row HUD fitting 1200px+ effortlessly */
+    /* Top Bar — compact single-row HUD fitting 1140px+ effortlessly */
     .top-bar {
       position: relative;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
-      padding: 0 10px;
+      gap: 5px;
+      padding: 0 8px;
       background-color: var(--bg-panel);
       border-bottom: 1px solid var(--border-hairline);
       z-index: 30;
@@ -89,14 +90,14 @@
     .brand-lockup {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       white-space: nowrap;
       flex-shrink: 0;
     }
 
     .brand-title {
       font-family: var(--font-display);
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 700;
       letter-spacing: 0.015em;
       color: var(--text-primary);
@@ -105,12 +106,12 @@
     .weather-widget {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      font-size: 11px;
+      gap: 4px;
+      font-size: 10.5px;
       color: var(--text-secondary);
       white-space: nowrap;
-      padding: 3px 8px;
-      margin-left: 2px;
+      padding: 2px 6px;
+      margin-left: 1px;
       background: rgba(255, 255, 255, 0.02);
       border: 1px solid transparent;
       border-left: 1px solid var(--border-hairline);
@@ -220,7 +221,7 @@
     .supply-strip {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       white-space: nowrap;
       min-width: 0;
     }
@@ -228,14 +229,14 @@
     .inv-item {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      font-size: 11.5px;
+      gap: 3px;
+      font-size: 11px;
       color: var(--text-secondary);
     }
 
     .ui-ico {
-      width: 13px;
-      height: 13px;
+      width: 12px;
+      height: 12px;
       flex-shrink: 0;
       display: inline-block;
       vertical-align: -2px;
@@ -246,7 +247,7 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
+      gap: 4px;
     }
 
     .inv-val {
@@ -260,7 +261,7 @@
     .inv-val.good { color: var(--accent-moss); }
     .inv-val.know { color: var(--accent-amber); }
 
-    @media (max-width: 1340px) {
+    @media (max-width: 1380px) {
       .inv-lbl { display: none; }
       .brand-full-sub { display: none; }
     }
@@ -365,19 +366,19 @@
     .top-actions {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
       flex-shrink: 0;
     }
 
     .lang-select {
       font-family: var(--font-sans);
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 600;
       color: var(--text-secondary);
       background-color: var(--bg-surface);
       border: 1px solid var(--border-hairline);
       border-radius: var(--radius-sm);
-      padding: 4px 6px;
+      padding: 3px 5px;
       cursor: pointer;
       flex-shrink: 0;
     }
@@ -393,19 +394,19 @@
       background-color: var(--bg-void);
       border: 1px solid var(--border-hairline);
       border-radius: var(--radius-md);
-      padding: 2px;
+      padding: 1.5px;
       gap: 1px;
     }
 
     button {
       font-family: var(--font-sans);
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 600;
       color: var(--text-secondary);
       background-color: var(--bg-surface);
       border: 1px solid var(--border-hairline);
       border-radius: var(--radius-sm);
-      padding: 5px 9px;
+      padding: 4px 8px;
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
@@ -435,9 +436,9 @@
     .speed-btn {
       border: none;
       background: transparent;
-      padding: 3px 6px;
+      padding: 2px 5px;
       border-radius: 3px;
-      font-size: 11px;
+      font-size: 10.5px;
     }
 
     .speed-btn.active {
@@ -482,7 +483,7 @@
     /* Main Workspace */
     .workspace {
       display: grid;
-      grid-template-columns: 1fr 364px;
+      grid-template-columns: 1fr clamp(288px, 23vw, 332px);
       height: 100%;
       min-height: 0;
       overflow: hidden;
@@ -491,7 +492,7 @@
     /* Left Column: Canvas + Bottom Pack Roster & Event Log */
     .stage-column {
       display: grid;
-      grid-template-rows: 1fr 182px;
+      grid-template-rows: 1fr clamp(128px, 18vh, 158px);
       min-width: 0;
       min-height: 0;
       border-right: 1px solid var(--border-hairline);
@@ -504,6 +505,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      min-height: 0;
     }
 
     #worldCanvas {
@@ -524,13 +526,13 @@
 
     .canvas-overlay-bar {
       position: absolute;
-      top: 10px;
-      left: 10px;
-      right: 10px;
+      top: 6px;
+      left: 6px;
+      right: 6px;
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      gap: 8px;
+      gap: 6px;
       pointer-events: none;
     }
 
@@ -538,7 +540,7 @@
       display: flex;
       flex-direction: column;
       align-items: flex-start;
-      gap: 6px;
+      gap: 4px;
       min-width: 0;
       pointer-events: none;
     }
@@ -546,7 +548,7 @@
     .pack-roster-strip {
       display: flex;
       flex-wrap: wrap;
-      gap: 5px;
+      gap: 4px;
       pointer-events: auto;
     }
 
@@ -554,7 +556,7 @@
       display: inline-flex;
       align-items: center;
       gap: 2px;
-      padding: 2px;
+      padding: 1px 2px;
       background-color: rgba(13, 18, 24, 0.88);
       border: 1px solid var(--border-hairline);
       border-radius: var(--radius-sm);
@@ -563,21 +565,21 @@
     }
 
     .pack-focus-lbl {
-      font-size: 10.5px;
+      font-size: 10px;
       font-weight: 700;
       color: var(--text-muted);
-      padding: 0 6px;
+      padding: 0 5px;
       white-space: nowrap;
     }
 
     .focus-mode-btn {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
       border: none;
       background: transparent;
-      padding: 3px 7px;
-      font-size: 11px;
+      padding: 2px 6px;
+      font-size: 10.5px;
       color: var(--text-secondary);
       border-radius: 3px;
     }
@@ -590,19 +592,33 @@
     .roster-btn {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 4px 8px;
+      gap: 5px;
+      padding: 3px 7px;
       background-color: rgba(18, 24, 31, 0.9);
       border: 1px solid var(--border-hairline);
       border-radius: var(--radius-sm);
       color: var(--text-secondary);
-      font-size: 11.5px;
+      font-size: 11px;
     }
 
     .roster-btn.selected {
       border-color: var(--accent-amber);
       background-color: rgba(28, 36, 46, 0.96);
       color: var(--text-primary);
+    }
+
+    body.hud-compact .pack-focus-strip {
+      display: none !important;
+    }
+    body.hud-compact .survival-hud-strip .surv-chip:not(.danger) {
+      display: none !important;
+    }
+    body.hud-compact .survival-hud-strip:not(:has(.surv-chip.danger[style*="inline-flex"])) {
+      display: none !important;
+    }
+    body.hud-compact .roster-btn {
+      padding: 2px 6px;
+      font-size: 10.5px;
     }
 
     .roster-swatch {
@@ -666,7 +682,7 @@
     /* Bottom Dock: Event Log + Quick Recipes */
     .bottom-dock {
       display: grid;
-      grid-template-columns: 1fr 308px;
+      grid-template-columns: 1fr clamp(228px, 20vw, 272px);
       background-color: var(--bg-panel);
       border-top: 1px solid var(--border-hairline);
       min-height: 0;
@@ -683,10 +699,10 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      padding: 6px 12px;
+      gap: 6px;
+      padding: 5px 10px;
       border-bottom: 1px solid var(--border-hairline);
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 600;
       color: var(--text-primary);
       flex-shrink: 0;
@@ -695,7 +711,7 @@
     .panel-sub {
       font-weight: 400;
       color: var(--text-muted);
-      font-size: 11px;
+      font-size: 10.5px;
     }
 
     .log-filter-bar {
@@ -704,14 +720,14 @@
       background-color: var(--bg-void);
       border: 1px solid var(--border-hairline);
       border-radius: var(--radius-sm);
-      padding: 2px;
+      padding: 1.5px;
     }
 
     .log-filter-btn {
       border: none;
       background: transparent;
-      padding: 2px 7px;
-      font-size: 11px;
+      padding: 2px 6px;
+      font-size: 10.5px;
       color: var(--text-secondary);
     }
 
@@ -723,36 +739,36 @@
     .event-list {
       flex: 1;
       overflow-y: auto;
-      padding: 8px 14px;
+      padding: 6px 10px;
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 4px;
     }
 
     .event-row {
       display: flex;
       align-items: baseline;
-      gap: 10px;
-      font-size: 12px;
-      line-height: 1.4;
+      gap: 8px;
+      font-size: 11.5px;
+      line-height: 1.35;
       color: var(--text-secondary);
-      padding-bottom: 4px;
+      padding-bottom: 3px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.03);
     }
 
     .event-time {
       color: var(--text-muted);
-      font-size: 11px;
+      font-size: 10.5px;
       flex-shrink: 0;
       font-family: var(--font-mono);
       font-variant-numeric: tabular-nums;
     }
 
     .event-cat {
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 600;
       flex-shrink: 0;
-      min-width: 64px;
+      min-width: 58px;
     }
 
     .cat-trauma { color: var(--accent-crimson); }
@@ -772,18 +788,18 @@
     .recipe-list {
       flex: 1;
       overflow-y: auto;
-      padding: 8px 12px;
+      padding: 6px 8px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 4px;
     }
 
     .recipe-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: 7px 9px;
+      gap: 8px;
+      padding: 5px 7px;
       background-color: var(--bg-surface);
       border: 1px solid var(--border-hairline);
       border-radius: var(--radius-sm);
@@ -793,34 +809,34 @@
       min-width: 0;
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 1.5px;
     }
 
     .recipe-name {
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
       color: var(--text-primary);
       display: flex;
       align-items: baseline;
-      gap: 6px;
+      gap: 5px;
     }
 
     .recipe-owned {
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 400;
       color: var(--text-muted);
       font-family: var(--font-mono);
     }
 
     .recipe-cost {
-      font-size: 11px;
+      font-size: 10.5px;
       color: var(--text-secondary);
-      line-height: 1.3;
+      line-height: 1.25;
     }
 
     .recipe-btn {
-      padding: 5px 10px;
-      font-size: 11px;
+      padding: 4px 8px;
+      font-size: 10.5px;
     }
 
     /* Right Column: Wolf Inspector Sidebar */
@@ -836,7 +852,7 @@
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 2px;
-      padding: 8px 14px;
+      padding: 5px 10px;
       border-bottom: 1px solid var(--border-hairline);
       background-color: var(--bg-void);
     }
@@ -844,8 +860,8 @@
     .insp-tab-btn {
       border: none;
       background: transparent;
-      padding: 6px 8px;
-      font-size: 12px;
+      padding: 5px 6px;
+      font-size: 11.5px;
       color: var(--text-secondary);
       border-radius: var(--radius-sm);
     }
@@ -864,24 +880,25 @@
     }
 
     .helper-note {
-      font-size: 11.5px;
+      font-size: 11px;
       color: var(--text-secondary);
       background-color: rgba(11, 15, 19, 0.55);
       border: 1px solid rgba(255, 255, 255, 0.05);
       border-radius: var(--radius-sm);
-      padding: 7px 9px;
-      line-height: 1.38;
-      margin-bottom: 10px;
+      padding: 6px 8px;
+      line-height: 1.35;
+      margin-bottom: 8px;
     }
 
     .inspector-empty {
-      padding: 32px 20px;
+      padding: 24px 16px;
       color: var(--text-muted);
       text-align: center;
+      font-size: 12px;
     }
 
     .inspector-section {
-      padding: 10px 13px;
+      padding: 8px 11px;
       border-bottom: 1px solid var(--border-hairline);
     }
 
@@ -890,10 +907,10 @@
     }
 
     .section-title {
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 600;
       color: var(--text-secondary);
-      margin-bottom: 7px;
+      margin-bottom: 5px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -902,8 +919,8 @@
     .wolf-name-row {
       display: flex;
       align-items: center;
-      gap: 8px;
-      margin-bottom: 6px;
+      gap: 6px;
+      margin-bottom: 4px;
     }
 
     .wolf-name-input {
@@ -913,9 +930,9 @@
       border-radius: var(--radius-sm);
       color: var(--text-primary);
       font-family: var(--font-display);
-      font-size: 15.5px;
+      font-size: 14px;
       font-weight: 700;
-      padding: 4px 8px;
+      padding: 3px 7px;
       min-width: 0;
     }
 
@@ -1049,15 +1066,15 @@
     .needs-grid {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 4px;
     }
 
     .need-row {
       display: grid;
-      grid-template-columns: 92px 1fr 32px;
+      grid-template-columns: 80px 1fr 28px;
       align-items: center;
-      gap: 7px;
-      font-size: 11.5px;
+      gap: 6px;
+      font-size: 11px;
     }
 
     .need-label {
@@ -1223,8 +1240,8 @@
     /* Live Wolf Portrait & Physical Profile */
     .insp-portrait-wrap {
       display: grid;
-      grid-template-columns: 132px 1fr;
-      gap: 10px;
+      grid-template-columns: 112px 1fr;
+      gap: 8px;
       align-items: stretch;
     }
 
@@ -1237,12 +1254,12 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      min-height: 86px;
+      min-height: 74px;
     }
 
     #inspPortraitCanvas {
-      width: 132px;
-      height: 86px;
+      width: 112px;
+      height: 74px;
       display: block;
     }
 
@@ -1261,7 +1278,7 @@
     .insp-phys-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 4px 8px;
+      gap: 3px 6px;
       align-content: center;
     }
 
@@ -1274,13 +1291,13 @@
     }
 
     .insp-phys-k {
-      font-size: 9.5px;
+      font-size: 9px;
       color: var(--text-muted);
       line-height: 1.15;
     }
 
     .insp-phys-v {
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 600;
       color: var(--text-primary);
       font-family: var(--font-mono);
@@ -1299,14 +1316,14 @@
     .attr-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 6px 10px;
+      gap: 5px 8px;
     }
 
     .attr-cell {
       display: flex;
       flex-direction: column;
-      gap: 3px;
-      padding: 4px 6px;
+      gap: 2px;
+      padding: 3px 5px;
       background-color: rgba(11, 15, 19, 0.45);
       border: 1px solid var(--border-hairline);
       border-radius: var(--radius-sm);
@@ -1411,12 +1428,12 @@
     .override-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 5px;
+      gap: 4px;
     }
 
     .override-grid button {
-      padding: 5px 6px;
-      font-size: 11px;
+      padding: 4px 5px;
+      font-size: 10.5px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -1431,8 +1448,8 @@
     .thought-stream {
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      max-height: 155px;
+      gap: 4px;
+      max-height: 116px;
       overflow-y: auto;
     }
 
@@ -1464,7 +1481,7 @@
       align-items: center;
       justify-content: center;
       z-index: 50;
-      padding: 12px;
+      padding: 10px;
     }
 
     .modal-backdrop.open {
@@ -1474,7 +1491,7 @@
     .modal-card {
       width: 100%;
       max-width: 500px;
-      max-height: calc(100vh - 24px);
+      max-height: calc(100dvh - 20px);
       display: flex;
       flex-direction: column;
       background-color: var(--bg-panel);
@@ -1487,22 +1504,22 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 10px 15px;
+      padding: 8px 13px;
       border-bottom: 1px solid var(--border-hairline);
       flex-shrink: 0;
     }
 
     .modal-title {
       font-family: var(--font-display);
-      font-size: 15.5px;
+      font-size: 14.5px;
       font-weight: 700;
     }
 
     .modal-body {
-      padding: 13px 15px;
+      padding: 11px 13px;
       display: flex;
       flex-direction: column;
-      gap: 11px;
+      gap: 9px;
       overflow-y: auto;
       min-height: 0;
     }
@@ -1623,7 +1640,7 @@
       display: flex;
       justify-content: flex-end;
       gap: 8px;
-      padding: 12px 18px;
+      padding: 9px 13px;
       border-top: 1px solid var(--border-hairline);
     }
 
@@ -1867,14 +1884,14 @@
     .canvas-right-tools {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 5px;
       pointer-events: auto;
     }
 
     .canvas-reset-btn {
       display: none;
-      padding: 5px 10px;
-      font-size: 11px;
+      padding: 4px 8px;
+      font-size: 10.5px;
       background-color: rgba(18, 24, 31, 0.94);
       border: 1px solid var(--accent-amber);
       color: var(--accent-amber);
@@ -1890,13 +1907,13 @@
       align-items: center;
       flex-wrap: wrap;
       justify-content: flex-end;
-      gap: 5px;
+      gap: 4px;
       pointer-events: auto;
     }
 
     .canvas-qol-btn {
-      padding: 5px 8px;
-      font-size: 11px;
+      padding: 4px 7px;
+      font-size: 10.5px;
       background-color: rgba(18, 24, 31, 0.92);
       border: 1px solid var(--border-strong);
       color: var(--text-secondary);
@@ -1909,19 +1926,19 @@
       background-color: rgba(226, 155, 59, 0.14);
     }
     .qol-menu-popover {
-      width: 256px;
+      width: 244px;
       top: calc(100% + 6px);
       right: 0;
-      padding: 10px 11px;
+      padding: 9px 10px;
       display: none;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
     }
     .qol-menu-popover.open {
       display: flex;
     }
     .qol-pop-title {
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 700;
       color: var(--text-primary);
       margin-bottom: 2px;
@@ -1933,15 +1950,15 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 6px 8px;
-      font-size: 11.5px;
+      padding: 5px 8px;
+      font-size: 11px;
     }
     .qol-hint {
-      font-size: 10.5px;
+      font-size: 10px;
       color: var(--text-muted);
-      line-height: 1.35;
+      line-height: 1.32;
       border-top: 1px solid var(--border-hairline);
-      padding-top: 6px;
+      padding-top: 5px;
     }
 
     .canvas-zoom-bar {
@@ -1955,8 +1972,8 @@
     }
 
     .canvas-zoom-btn {
-      padding: 5px 9px;
-      font-size: 12px;
+      padding: 4px 7px;
+      font-size: 11px;
       font-weight: 700;
       line-height: 1.1;
       background: transparent;
@@ -1971,9 +1988,9 @@
     }
 
     .canvas-zoom-readout {
-      min-width: 58px;
-      padding: 5px 8px;
-      font-size: 11px;
+      min-width: 50px;
+      padding: 4px 6px;
+      font-size: 10.5px;
       font-weight: 700;
       text-align: center;
       background: transparent;
@@ -2789,64 +2806,40 @@
       background: rgba(255, 255, 255, 0.24);
     }
 
-    @media (max-width: 1180px) {
-      .workspace {
-        grid-template-columns: 1fr 312px;
-      }
-      .bottom-dock {
-        grid-template-columns: 1fr 240px;
-      }
-    }
-
     .mobile-sheet-bar,
     .mobile-thumb-nav,
     .mobile-only-menu-group {
       display: none;
     }
 
-    @media (max-width: 900px) {
-      html, body {
-        overflow: hidden;
-        height: 100%;
-      }
+    @media (max-height: 740px) and (min-width: 901px) {
       .app-shell {
-        height: 100dvh;
-        min-height: 0;
-        grid-template-rows: 46px 1fr 48px;
+        grid-template-rows: 36px 1fr;
       }
-      .top-bar {
-        flex-wrap: nowrap;
-        padding: 0 8px;
-        gap: 4px;
-        overflow: visible;
+      .stage-column {
+        grid-template-rows: 1fr 116px;
       }
-      .brand-lockup {
-        gap: 5px;
-        min-width: 0;
+      .pack-focus-strip,
+      .survival-hud-strip {
+        display: none;
       }
-      .brand-title {
-        font-size: 13px;
+      .inspector-section {
+        padding: 6px 10px;
       }
-      .weather-widget {
-        padding: 3px 6px;
-        font-size: 10.5px;
+      .thought-stream {
+        max-height: 90px;
+      }
+    }
+
+    @media (max-width: 1140px) {
+      .workspace {
+        grid-template-columns: 1fr 286px;
+      }
+      .bottom-dock {
+        grid-template-columns: 1fr 222px;
       }
       .weather-hazard {
         display: none;
-      }
-      .supply-strip {
-        gap: 6px;
-      }
-      .supply-hide-sm {
-        display: none;
-      }
-      .top-actions {
-        gap: 4px;
-      }
-      .top-actions .speed-btn {
-        padding: 4px 5px;
-        font-size: 10.5px;
-        min-height: 30px;
       }
       .top-hide-mobile {
         display: none !important;
@@ -2858,6 +2851,49 @@
         padding-bottom: 5px;
         margin-bottom: 4px;
         border-bottom: 1px solid var(--border-hairline);
+      }
+    }
+
+    @media (max-width: 900px) {
+      html, body {
+        overflow: hidden;
+        height: 100%;
+      }
+      .app-shell {
+        height: 100dvh;
+        min-height: 0;
+        grid-template-rows: 42px 1fr calc(44px + env(safe-area-inset-bottom, 0px));
+      }
+      .top-bar {
+        flex-wrap: nowrap;
+        padding: 0 7px;
+        gap: 4px;
+        overflow: visible;
+      }
+      .brand-lockup {
+        gap: 4px;
+        min-width: 0;
+      }
+      .brand-title {
+        font-size: 12.5px;
+      }
+      .weather-widget {
+        padding: 2px 5px;
+        font-size: 10px;
+      }
+      .supply-strip {
+        gap: 5px;
+      }
+      .supply-hide-sm {
+        display: none;
+      }
+      .top-actions {
+        gap: 3px;
+      }
+      .top-actions .speed-btn {
+        padding: 3px 5px;
+        font-size: 10px;
+        min-height: 28px;
       }
       .workspace {
         grid-template-columns: 1fr;
@@ -2873,12 +2909,12 @@
         height: 100%;
       }
       .canvas-overlay-bar {
-        top: 6px;
-        left: 6px;
-        right: 6px;
+        top: 5px;
+        left: 5px;
+        right: 5px;
         flex-direction: column;
         align-items: stretch;
-        gap: 5px;
+        gap: 4px;
       }
       .pack-roster-strip {
         flex-wrap: nowrap;
@@ -2891,8 +2927,8 @@
         display: none;
       }
       .roster-btn {
-        min-height: 34px;
-        padding: 4px 9px;
+        min-height: 30px;
+        padding: 3px 8px;
       }
       .pack-focus-strip,
       .survival-hud-strip {
@@ -2906,18 +2942,18 @@
       }
       .canvas-cam-row {
         justify-content: flex-start;
-        gap: 4px;
+        gap: 3px;
       }
       .canvas-zoom-btn,
       .canvas-zoom-readout,
       .canvas-qol-btn,
       .canvas-reset-btn {
-        min-height: 34px;
-        padding: 5px 8px;
+        min-height: 30px;
+        padding: 4px 7px;
       }
       .storeroom-panel {
         position: fixed;
-        top: 52px;
+        top: 46px;
         left: 8px;
         right: 8px;
         width: auto;
@@ -2927,7 +2963,7 @@
       }
       .weather-popover {
         position: fixed;
-        top: 52px;
+        top: 46px;
         left: 8px;
         right: 8px;
         width: auto;
@@ -2938,11 +2974,12 @@
         position: fixed;
         left: 0;
         right: 0;
-        bottom: 48px;
+        bottom: calc(44px + env(safe-area-inset-bottom, 0px));
         z-index: 42;
-        max-height: 64dvh;
+        max-height: 58dvh;
         background-color: var(--bg-panel);
         border-top: 1px solid var(--border-strong);
+        border-radius: 12px 12px 0 0;
         box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.72);
         overflow-y: auto;
       }
@@ -2960,16 +2997,16 @@
         max-height: 24dvh;
       }
       .bottom-dock.mobile-sheet-open .craft-ledger {
-        max-height: 32dvh;
+        max-height: 30dvh;
       }
       .mobile-sheet-bar {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 7px 12px;
+        padding: 6px 12px;
         background-color: var(--bg-void);
         border-bottom: 1px solid var(--border-hairline);
-        font-size: 12px;
+        font-size: 11.5px;
         font-weight: 700;
         color: var(--text-primary);
         flex-shrink: 0;
@@ -2978,14 +3015,15 @@
         z-index: 5;
       }
       .mobile-sheet-close {
-        min-width: 36px;
-        min-height: 32px;
-        padding: 3px 10px;
+        min-width: 34px;
+        min-height: 28px;
+        padding: 3px 9px;
       }
       .mobile-thumb-nav {
         display: grid;
         grid-template-columns: repeat(4, 1fr);
-        height: 48px;
+        height: calc(44px + env(safe-area-inset-bottom, 0px));
+        padding-bottom: env(safe-area-inset-bottom, 0px);
         background-color: var(--bg-panel);
         border-top: 1px solid var(--border-strong);
         z-index: 45;
@@ -2995,13 +3033,13 @@
         border-radius: 0;
         background: transparent;
         color: var(--text-secondary);
-        font-size: 11px;
+        font-size: 10.5px;
         font-weight: 700;
-        min-height: 44px;
+        min-height: 40px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 5px;
+        gap: 4px;
         border-right: 1px solid var(--border-hairline);
       }
       .mobile-thumb-btn:last-child {
@@ -3014,11 +3052,17 @@
       .override-grid button,
       .pie-sub-chip,
       .recipe-btn {
-        min-height: 38px;
+        min-height: 32px;
+      }
+      .modal-backdrop {
+        padding: 6px;
+      }
+      .modal-card {
+        max-height: calc(100dvh - 12px);
       }
       .warmap-canvas-stage,
       #warMapCanvas {
-        min-height: 360px;
+        min-height: 290px;
       }
     }
 
@@ -3027,14 +3071,54 @@
         transform: translate(-50%, -50%) scale(0.84);
       }
       .pie-wedge-btn {
-        padding: 7px 11px;
-        font-size: 11.5px;
+        padding: 6px 10px;
+        font-size: 11px;
       }
       .clock-meta {
         display: none;
       }
-      .top-actions #btnPlay4x {
+      .top-actions #btnPlay2x,
+      .top-actions #btnPlay4x,
+      #quickAudioLabel {
         display: none;
+      }
+      .supply-hide-xs {
+        display: none;
+      }
+      .brand-title {
+        font-size: 12px;
+      }
+      .weather-temp {
+        font-size: 10px;
+      }
+      .canvas-qol-btn,
+      .canvas-zoom-btn,
+      .canvas-zoom-readout,
+      .canvas-reset-btn {
+        font-size: 10px;
+        padding: 3px 6px;
+        min-height: 28px;
+      }
+      .insp-portrait-wrap {
+        grid-template-columns: 100px 1fr;
+      }
+      #inspPortraitCanvas {
+        width: 100px;
+        height: 68px;
+      }
+      .warmap-canvas-stage,
+      #warMapCanvas {
+        min-height: 230px;
+      }
+    }
+
+    @media (pointer: coarse) {
+      .inspector-sidebar,
+      .event-list,
+      .recipe-list,
+      .modal-body,
+      .dir-body {
+        -webkit-overflow-scrolling: touch;
       }
     }
 
@@ -3045,7 +3129,7 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 4px;
-      padding: 8px 10px;
+      padding: 6px 8px;
       border-bottom: 1px solid var(--border-hairline);
       background: var(--bg-panel-elevated);
       flex-shrink: 0;
@@ -3054,9 +3138,9 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      padding: 7px 8px;
-      font-size: 12px;
+      gap: 5px;
+      padding: 5px 7px;
+      font-size: 11.5px;
       font-weight: 700;
       border-radius: var(--radius-sm);
       background: transparent;
@@ -3407,6 +3491,67 @@
       font-size: 11.5px;
     }
 
+    .rally-camp-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      font-size: 10.5px;
+      font-weight: 700;
+      border-radius: 3px;
+      border: 1px solid rgba(226, 155, 59, 0.48);
+      background: rgba(226, 155, 59, 0.14);
+      color: #ffd176;
+      cursor: pointer;
+    }
+    .rally-camp-btn:hover {
+      background: rgba(226, 155, 59, 0.24);
+    }
+    .rally-camp-btn.active {
+      background: rgba(217, 83, 79, 0.28);
+      border-color: #f49592;
+      color: #ffd9d8;
+      box-shadow: 0 0 8px rgba(217, 83, 79, 0.45);
+    }
+    .diplo-card {
+      padding: 6px 8px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .diplo-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+    }
+    .diplo-bar-track {
+      height: 4px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .diplo-bar-fill {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 0.25s ease;
+    }
+    .diplo-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 2px;
+    }
+    .diplo-actions button {
+      padding: 3px 6px;
+      font-size: 10px;
+      flex: 1 1 auto;
+    }
+
     /* -----------------------------------------------------------------------
        ROYALTY, SURVIVAL STRIP, SIMS PIE MENU & WAR/TERRITORY MAP
        ----------------------------------------------------------------------- */
@@ -3414,12 +3559,12 @@
       display: inline-flex;
       align-items: center;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 4px;
       background-color: rgba(15, 20, 26, 0.9);
       border: 1px solid var(--border-hairline);
       border-radius: var(--radius-sm);
-      padding: 4px 8px;
-      font-size: 11px;
+      padding: 2px 7px;
+      font-size: 10.5px;
       color: var(--text-secondary);
       pointer-events: auto;
     }
@@ -3866,8 +4011,8 @@
       color: #ffd896;
       font-weight: 700;
       border-radius: var(--radius-sm);
-      padding: 5px 10px;
-      font-size: 11.5px;
+      padding: 4px 8px;
+      font-size: 11px;
       cursor: pointer;
       white-space: nowrap;
       transition: background 140ms ease, border-color 140ms ease;
@@ -4060,8 +4205,8 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      padding: 5px 8px;
-      font-size: 11.5px;
+      padding: 4px 7px;
+      font-size: 11px;
     }
     .audio-top-btn.active {
       border-color: rgba(111, 168, 121, 0.55);
@@ -4126,7 +4271,7 @@
           <span class="inv-lbl" data-i18n="sup.splints">Splint</span>
           <span class="inv-val good" id="invSplints">1</span>
         </span>
-        <span class="inv-item" data-i18n-title="tip.knowledge" title="Speeds up crafting across the pack">
+        <span class="inv-item supply-hide-xs" data-i18n-title="tip.knowledge" title="Speeds up crafting across the pack">
           <svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="#e29b3b" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M8 2.5a4 4 0 0 1 2.2 7.3V12H5.8V9.8A4 4 0 0 1 8 2.5z"/><line x1="6.3" y1="13.8" x2="9.7" y2="13.8"/></svg>
           <span class="inv-lbl" data-i18n="sup.knowledge">Know</span>
           <span class="inv-val know" id="invKnowledge">10</span>
@@ -4247,6 +4392,7 @@
               <button type="button" class="menu-item-btn" data-mobile-trigger="btnOpenWorldMap">Territory &amp; War Map</button>
               <button type="button" class="menu-item-btn" data-mobile-trigger="btnOpenOnlineHub">Online Arena &amp; Market</button>
               <button type="button" class="menu-item-btn" data-mobile-trigger="btnOpenAuthModal">Alpha Account / Sign In</button>
+              <button type="button" class="menu-item-btn" data-mobile-trigger="btnOpenSignUpModal">Create Alpha Account</button>
               <button type="button" class="menu-item-btn" data-mobile-trigger="btnOpenHelp">Field Guide (?)</button>
             </div>
             <button type="button" class="menu-item-btn" id="btnOpenSaveModal" data-i18n="menu.saveLoad">Save / Load &amp; JSON</button>
@@ -4301,6 +4447,10 @@
                   <svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9" stroke-linecap="round"/></svg>
                   <span data-i18n="focus.care">Care</span>
                 </button>
+                <button type="button" class="rally-camp-btn" id="btnRallyCamp" aria-pressed="false" title="Rally &amp; Defend Camp (R) — Summon able adults to guard Safe Den, pups &amp; intercept raiders/predators">
+                  <svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 2l5 2.5v4c0 3-2 4.8-5 5.8-3-1-5-2.8-5-5.8v-4L8 2z"/><path d="M8 5.2v4.2M6 7.5h4" stroke-linecap="round"/></svg>
+                  <span id="rallyCampLabel">Rally Camp</span>
+                </button>
               </div>
               <div class="survival-hud-strip" id="survivalHudStrip" aria-label="Pack Survival Status">
                 <span class="surv-chip good" id="survMoraleChip" title="Pack Morale — boosted by Benevolent/Wise Royalty, Royal Den, warmth & full bellies; low morale risks dissent or desertion">
@@ -4334,10 +4484,15 @@
                 </div>
                 <button type="button" class="canvas-qol-btn active" id="btnToggleDragMode" title="Smart Drag: drag directly from a wolf to send orders, or drag ground to pan camera">Drag: Smart</button>
                 <button type="button" class="canvas-qol-btn active" id="btnToggleLabels" title="Toggle canvas wolf nameplates &amp; progress bars (L)">Labels</button>
+                <button type="button" class="canvas-qol-btn" id="btnToggleHudCompact" title="Compact HUD overlays for smaller screens (H)">HUD</button>
                 <div class="popover-wrap">
                   <button type="button" class="canvas-qol-btn" id="btnToggleQolMenu" aria-expanded="false" title="Quick Pack Commands &amp; Survival QoL">Pack QoL ▾</button>
                   <div class="popover-panel qol-menu-popover" id="qolMenuPopover" role="region" aria-label="Pack Quality of Life">
                     <div class="qol-pop-title">Pack Quick Commands</div>
+                    <button type="button" class="qol-action-btn" id="btnQolRallyCamp" title="Toggle Rally &amp; Defend Camp perimeter defense (R)">
+                      <span>Rally / Defend Camp</span>
+                      <span class="panel-sub" id="qolRallyState">OFF</span>
+                    </button>
                     <button type="button" class="qol-action-btn" id="btnQolRecallPack" title="Call outdoor wolves into Safe Den / Firepit shelter">
                       <span>Recall Pack to Shelter</span>
                       <span class="panel-sub">Safety</span>
@@ -4350,7 +4505,7 @@
                       <span>Auto-Slow on Danger</span>
                       <strong id="qolDangerSlowState" style="color:var(--accent-moss);">ON</strong>
                     </button>
-                    <div class="qol-hint">Tip: Drag directly from any wolf onto prey, buildings, or terrain to issue orders. Keys: [ / ] wolf · F follow · B build · M map · L labels.</div>
+                    <div class="qol-hint">Tip: Drag directly from any wolf onto prey, buildings, or terrain to issue orders. Keys: [ / ] wolf · F follow · B build · M map · L labels · H compact HUD.</div>
                   </div>
                 </div>
                 <div class="popover-wrap" id="zoomPopoverWrap">
@@ -5066,6 +5221,14 @@
                 <span class="panel-sub tabular" id="warMapKidnappedCount">0 missing</span>
               </div>
               <div id="warMapKidnappedList" style="display:flex;flex-direction:column;gap:6px;"></div>
+            </div>
+
+            <div class="warmap-panel" id="warMapDiplomacyPanel">
+              <div class="warmap-panel-head">
+                <span>Neighbor Pack Diplomacy</span>
+                <span class="panel-sub" id="warMapAlliesCount">0 Allied</span>
+              </div>
+              <div id="warMapDiplomacyList" style="display:flex;flex-direction:column;gap:6px;max-height:215px;overflow-y:auto;"></div>
             </div>
 
             <div class="warmap-panel">
@@ -9024,15 +9187,16 @@
           tier: "small",
           tierLabel: "Low Risk",
           hp: 24,
-          speed: 78,
+          speed: 82,
           meat: 2,
           bones: 0,
           pelts: 0,
           hearts: 0,
           counterChance: 0.04,
           counterDmg: 7,
-          boltChance: 0.25,
+          boltChance: 0.28,
           carcassDrop: false,
+          burrowBolter: true,
           color: "#9e9386",
           radius: 7.5
         },
@@ -9060,7 +9224,7 @@
           tier: "medium",
           tierLabel: "Medium Risk",
           hp: 68,
-          speed: 86,
+          speed: 88,
           meat: 5,
           bones: 1,
           pelts: 1,
@@ -9069,6 +9233,7 @@
           counterDmg: 14,
           boltChance: 0.56,
           carcassDrop: true,
+          herdAnimal: true,
           color: "#8f6948",
           radius: 13.5
         },
@@ -9077,7 +9242,7 @@
           name: "Wild Boar",
           tier: "high",
           tierLabel: "High Risk",
-          hp: 108,
+          hp: 112,
           speed: 58,
           meat: 7,
           bones: 2,
@@ -9087,6 +9252,7 @@
           counterDmg: 22,
           boltChance: 0.08,
           carcassDrop: true,
+          dangerousFrontal: true,
           color: "#4e3f3a",
           radius: 13
         },
@@ -9105,6 +9271,7 @@
           counterDmg: 28,
           boltChance: 0.24,
           carcassDrop: true,
+          dangerousFrontal: true,
           color: "#43605b",
           radius: 17.5
         },
@@ -9123,6 +9290,7 @@
           counterDmg: 32,
           boltChance: 0.05,
           carcassDrop: true,
+          dangerousFrontal: true,
           color: "#392c29",
           radius: 19
         }
@@ -9551,6 +9719,19 @@
         cougar: { type: "cougar", name: "Mountain Cougar", hp: 94, damage: 20, speed: 52, radius: 14, color: "#b3834c", accent: "#78532a", loot: { meat: 3, pelts: 1, bones: 1 } },
         wolverine: { type: "wolverine", name: "Shadow Wolverine", hp: 84, damage: 17, speed: 46, radius: 13, color: "#3b3536", accent: "#8c6d46", loot: { meat: 2, pelts: 1, bones: 1 } },
         lynx: { type: "lynx", name: "Dire Lynx", hp: 78, damage: 16, speed: 54, radius: 13, color: "#8c7662", accent: "#3e332a", loot: { meat: 2, pelts: 1, bones: 1 } }
+      };
+
+      const SCAVENGER_DEFS = {
+        crow: { type: "crow", name: "Carrion Crow Flock", hp: 28, damage: 5, speed: 74, radius: 9.5, stealPerTrip: 2, color: "#272b33", accent: "#5d6878", loot: { knowledge: 1 } },
+        fox: { type: "fox", name: "Opportunist Red Fox", hp: 48, damage: 11, speed: 62, radius: 11.5, stealPerTrip: 3, color: "#c25a2b", accent: "#f0e5d8", loot: { meat: 1, pelts: 1 } },
+        bear: { type: "bear", name: "Scavenger Grizzly", hp: 128, damage: 22, speed: 36, radius: 17, stealPerTrip: 6, color: "#573928", accent: "#352116", loot: { meat: 3, pelts: 1, bones: 1 } }
+      };
+
+      const DIPLOMACY_ACTIONS = {
+        gift: { label: "Share Meat Gift", standingDelta: 14, cooldownDays: 0 },
+        howl: { label: "Peaceful Border Howl", standingDelta: 9, cooldownDays: 1 },
+        tips: { label: "Exchange Hunt Tips", standingDelta: 4, cooldownDays: 1, minStanding: 12 },
+        recruit: { label: "Invite Kin / Mate", standingDelta: -4, cooldownDays: 2, minStanding: 12 }
       };
 
       const COAT_PRESETS = [
@@ -10439,6 +10620,10 @@
           };
         };
 
+        const mentorBonus = wolf.mentorshipBonuses || {};
+        const bestFriend = typeof getBestFriendNearby === "function" ? getBestFriendNearby(wolf) : null;
+        const wetnessVal = wolf.wetness || 0;
+
         // 1. Strength
         const strSize = Math.round(szDelta * 22);
         const strTrait = (trait === "Aggressor" || trait === "Vanguard") ? 3 : trait === "Warden" ? 2 : (trait === "Caretaker" || trait === "Herbalist") ? -1 : 0;
@@ -10451,6 +10636,7 @@
           ["Role", strTrait],
           ["Muts", strMuts],
           ["Gear", strGear],
+          ["Mentor", mentorBonus.str || 0],
           ["Pup", pupPenalty]
         ], "Boosts bite damage, carry weight, war squad might, and camp construction speed.");
 
@@ -10466,6 +10652,7 @@
           ["Build", build.agiMod],
           ["Role", agiTrait],
           ["Muts", agiMuts],
+          ["Mentor", mentorBonus.agi || 0],
           ["Flaw", agiDisorder],
           ["Injury", agiStatus],
           ["Pup", wolf.isPup ? -1 : 0]
@@ -10483,6 +10670,7 @@
           ["Role", staTrait],
           ["Will", staPers],
           ["Muts", staMuts],
+          ["Mentor", mentorBonus.sta || 0],
           ["Flaw", staDisorder],
           ["Age", elderPenalty],
           ["Pup", wolf.isPup ? -2 : 0]
@@ -10496,6 +10684,7 @@
           ["Intellect", intPers],
           ["Role", intTrait],
           ["Muts", intMuts],
+          ["Mentor", mentorBonus.int || 0],
           ["Age", (wolf.ageDays || 0) >= 5 && !wolf.isPup ? 1 : 0],
           ["Pup", wolf.isPup ? -2 : 0]
         ], "Boosts crafting speed, Pack Knowledge discovery, and Outer Edge hazard awareness.");
@@ -10511,6 +10700,7 @@
           ["Build", build.stealthMod],
           ["Role", stlTrait],
           ["Muts", stlMuts],
+          ["Mentor", mentorBonus.stl || 0],
           ["Cloak", gear.cloak ? 1 : 0]
         ], "Reduces prey bolting chance and lowers ambush/hazard risk when scavenging the Outer Edge.");
 
@@ -10528,6 +10718,7 @@
           ["Role", domTrait],
           ["Scars", domScars],
           ["Charisma", domPers],
+          ["Mentor", mentorBonus.dom || 0],
           ["Flaw", domDisorder],
           ["Pup", wolf.isPup ? -3 : 0]
         ], "Intimidates rival raiders, strengthens pack aura contagion, and raises courtship appeal.");
@@ -10552,6 +10743,7 @@
           (muts.includes("Redfang Berserker Fangs") ? 1.18 : 1.0) *
           (muts.includes("Venom Fang") ? 1.16 : 1.0) *
           (muts.includes("Rotted Fangs") ? 0.78 : 1.0) *
+          (bestFriend ? 1.15 : 1.0) *
           ((typeof hasDisorder === "function" && hasDisorder(wolf, "feral_frenzy")) ? 1.14 : 1.0)
         );
         const carryWeight = Math.max(2, Math.round((3 + Math.max(0, strength.value - 8) * 0.34 + szDelta * 3.2) * (gear.basket ? 1.35 : 1.0)));
@@ -10565,7 +10757,8 @@
             (szDelta >= 0 ? Math.round(szDelta * 18) : Math.round(szDelta * 14)) +
             (muts.includes("Frostbound Ice-Pelt") ? 65 : 0) +
             (muts.includes("Sun-Scorched Hide") ? -25 : 0) +
-            (gear.cloak ? 45 : 0)
+            (gear.cloak ? 45 : 0) -
+            (wetnessVal >= 55 ? 24 : wetnessVal >= 25 ? 12 : 0)
           )
         );
         const furArmorPct = Math.max(
@@ -10580,23 +10773,25 @@
         );
         const dodgeChancePct = Math.max(
           2,
-          Math.min(56, Math.round(7 + (agility.value - 10) * 2.0 + (statuses.limping ? -10 : 0) + (muts.includes("Twin Tails") ? 6 : 0)))
+          Math.min(56, Math.round(7 + (agility.value - 10) * 2.0 + (statuses.limping ? -10 : 0) + (muts.includes("Twin Tails") ? 6 : 0) + (bestFriend ? 4 : 0) - (wetnessVal >= 50 ? 6 : 0)))
         );
         const gluttonMult = (typeof hasDisorder === "function" && hasDisorder(wolf, "ravenous_gluttony")) ? 1.45 : 1.0;
         const hungerRate = Number(Math.max(0.68, Math.min(2.15, (1.0 + szDelta * 0.72 + build.hungerDelta) * gluttonMult)).toFixed(2));
         const pregMovePenalty = wolf.pregnancy ? (wolf.pregnancy.progress >= 65 ? 0.68 : 0.78) : 1.0;
         const mutSpeedPenalty = muts.includes("Withered Sinew") ? 0.84 : 1.0;
         const lethargySpeedPenalty = (typeof hasDisorder === "function" && hasDisorder(wolf, "chronic_lethargy")) ? 0.84 : 1.0;
-        const physicalSpeedMult = Number(Math.max(0.48, Math.min(1.38, (1.0 - szDelta * 0.42 + fur.speedBonus + (build.key === "lean" ? 0.04 : build.key === "stocky" ? -0.03 : 0)) * pregMovePenalty * mutSpeedPenalty * lethargySpeedPenalty)).toFixed(2));
+        const wetSpeedPenalty = wetnessVal >= 55 ? 0.84 : wetnessVal >= 28 ? 0.93 : 1.0;
+        const physicalSpeedMult = Number(Math.max(0.45, Math.min(1.38, (1.0 - szDelta * 0.42 + fur.speedBonus + (build.key === "lean" ? 0.04 : build.key === "stocky" ? -0.03 : 0)) * pregMovePenalty * mutSpeedPenalty * lethargySpeedPenalty * wetSpeedPenalty)).toFixed(2));
         const seasonNow = typeof getSeason === "function" ? getSeason() : "Spring";
         const weatherNow = state ? state.weather : "Clear";
         const isWarmWeather = seasonNow === "Summer" || weatherNow === "Heatwave";
         const lethargyEnergyMult = (typeof hasDisorder === "function" && hasDisorder(wolf, "chronic_lethargy")) ? 1.35 : 1.0;
         const scorchHeatMult = (isWarmWeather && muts.includes("Sun-Scorched Hide")) ? 1.35 : 1.0;
+        const wetEnergyMult = wetnessVal >= 45 ? 1.24 : 1.0;
         const energyDrainMult = Number(
-          Math.max(0.65, Math.min(2.1, (1.0 - (stamina.value - 10) * 0.02) * (isWarmWeather ? fur.heatDrainMult : 1.0) * lethargyEnergyMult * scorchHeatMult)).toFixed(2)
+          Math.max(0.65, Math.min(2.25, (1.0 - (stamina.value - 10) * 0.02) * (isWarmWeather ? fur.heatDrainMult : 1.0) * lethargyEnergyMult * scorchHeatMult * wetEnergyMult)).toFixed(2)
         );
-        const boltAvoidMult = Number(Math.max(0.38, Math.min(1.32, 1.0 - (stealth.value - 10) * 0.032)).toFixed(2));
+        const boltAvoidMult = Number(Math.max(0.36, Math.min(1.32, 1.0 - (stealth.value - 10) * 0.032 - ((wolf.scentMaskTimer || 0) > 0 ? 0.14 : 0))).toFixed(2));
         const craftSpeedMult = Number(Math.max(0.76, Math.min(1.58, 1.0 + (intelligence.value - 10) * 0.032)).toFixed(2));
 
         return {
@@ -10625,7 +10820,10 @@
           physicalSpeedMult,
           energyDrainMult,
           boltAvoidMult,
-          craftSpeedMult
+          craftSpeedMult,
+          bestFriendNearby: !!bestFriend,
+          bestFriendName: bestFriend ? bestFriend.name : "",
+          wetPenalty: wetnessVal >= 55 ? "Soaked" : wetnessVal >= 28 ? "Damp" : ""
         };
       }
 
@@ -10976,6 +11174,12 @@
           addEvent(`${state.packName} endured the Winter Blizzard! (Total Blizzards survived: ${state.blizzardsSurvived})`, "pack");
           triggerStinger("blizzard_survived");
         }
+        const harshStorms = ["Thunderstorm", "Summer Downpour", "Freezing Rain", "Blizzard"];
+        if (harshStorms.includes(prev) && !harshStorms.includes(state.weather)) {
+          if (typeof spawnWashedUpStormItems === "function") {
+            spawnWashedUpStormItems(2 + Math.floor(Math.random() * 2));
+          }
+        }
         if (state.weather !== prev) {
           const tag = def.sev === "danger" ? "trauma" : "pack";
           addEvent(`Weather shifted to ${state.weather} (${state.temperatureC}°C) — ${def.desc}.`, tag);
@@ -11053,8 +11257,8 @@
 
       function getStandingLabel(score) {
         if (score >= 45) return "Allied";
-        if (score >= 12) return "Warm";
-        if (score >= -15) return "Guarded";
+        if (score >= 12) return "Friendly";
+        if (score >= -15) return "Neutral";
         return "Hostile";
       }
 
@@ -11062,8 +11266,258 @@
         if (!state.rivalPacks) return;
         const entry = state.rivalPacks[packName];
         if (!entry) return;
+        const prevLabel = getStandingLabel(entry.standing);
         entry.standing = Math.max(-100, Math.min(100, Math.round(entry.standing + delta)));
         if (reason) entry.note = reason;
+        const newLabel = getStandingLabel(entry.standing);
+        if (newLabel !== prevLabel) {
+          addEvent(`Diplomacy Shift: ${packName} is now ${newLabel} (${entry.standing >= 0 ? "+" : ""}${entry.standing})!`, newLabel === "Hostile" ? "trauma" : "pack");
+        }
+      }
+
+      function generateBurrows() {
+        const burrows = [];
+        const spots = 6;
+        for (let i = 0; i < spots; i++) {
+          const ang = (i / spots) * Math.PI * 2 + 0.35;
+          const rx = CLEARING_RADIUS_X + 75 + (i % 2) * 35;
+          const ry = CLEARING_RADIUS_Y + 45 + ((i + 1) % 2) * 30;
+          burrows.push({
+            id: i + 1,
+            x: Math.round(Math.max(46, Math.min(WORLD_WIDTH - 46, CLEARING_CENTER.x + Math.cos(ang) * rx))),
+            y: Math.round(Math.max(46, Math.min(WORLD_HEIGHT - 46, CLEARING_CENTER.y + Math.sin(ang) * ry)))
+          });
+        }
+        return burrows;
+      }
+
+      function getNearestTreeCanopy(x, y) {
+        const canopies = [
+          { name: "North Pine Canopy", x: 380, y: 158 },
+          { name: "East Hemlock Boughs", x: 925, y: 270 },
+          { name: "South Cedar Shelter", x: 695, y: 558 },
+          { name: "West Fir Thicket", x: 185, y: 395 }
+        ];
+        let best = canopies[0];
+        let bestD = Infinity;
+        for (const c of canopies) {
+          const d = Math.hypot(c.x - x, c.y - y);
+          if (d < bestD) { bestD = d; best = c; }
+        }
+        return best;
+      }
+
+      function getWeatherScentMask() {
+        const w = state?.weather || "Clear";
+        if (w === "Thunderstorm") return { maskPct: 0.45, wetnessRate: 9.5, mudRate: 5.5, isRainyOrStorm: true, isColdStorm: false, isWindy: true };
+        if (w === "Summer Downpour") return { maskPct: 0.40, wetnessRate: 8.5, mudRate: 5.0, isRainyOrStorm: true, isColdStorm: false, isWindy: true };
+        if (w === "Freezing Rain") return { maskPct: 0.38, wetnessRate: 7.5, mudRate: 3.5, isRainyOrStorm: true, isColdStorm: true, isWindy: true };
+        if (w === "Spring Rain") return { maskPct: 0.25, wetnessRate: 4.5, mudRate: 2.8, isRainyOrStorm: true, isColdStorm: false, isWindy: false };
+        if (w === "Blizzard") return { maskPct: 0.42, wetnessRate: 3.5, mudRate: 0.5, isRainyOrStorm: true, isColdStorm: true, isWindy: true };
+        if (w === "Dense Fog" || w === "Morning Mist") return { maskPct: 0.34, wetnessRate: 1.2, mudRate: 0.4, isRainyOrStorm: false, isColdStorm: false, isWindy: false };
+        if (w === "Autumn Gale") return { maskPct: 0.28, wetnessRate: 0, mudRate: 0, isRainyOrStorm: false, isColdStorm: false, isWindy: true };
+        return { maskPct: 0, wetnessRate: 0, mudRate: 0, isRainyOrStorm: false, isColdStorm: false, isWindy: false };
+      }
+
+      function getBestFriendNearby(wolf) {
+        if (!wolf || !wolf.alive || !state?.wolves) return null;
+        let best = null;
+        let bestScore = 24;
+        for (const other of state.wolves) {
+          if (!other.alive || other.id === wolf.id || other.isVisitor) continue;
+          const rel = wolf.relationships?.[other.id] || 0;
+          if (rel < 25) continue;
+          if (Math.hypot(other.x - wolf.x, other.y - wolf.y) <= 95 && rel > bestScore) {
+            best = other;
+            bestScore = rel;
+          }
+        }
+        return best;
+      }
+
+      function assignMentorsForAdolescents() {
+        if (!state?.wolves) return;
+        const adults = state.wolves.filter((w) => w.alive && !w.isPup && !w.isVisitor && !w.kidnappedHoldBy);
+        if (!adults.length) return;
+        for (const pup of state.wolves) {
+          if (!pup.alive || !pup.isPup || pup.isVisitor || pup.kidnappedHoldBy) continue;
+          if ((pup.ageSec || 0) < PUP_MATURATION_SEC * 0.45) continue;
+          if (pup.mentorId) {
+            const current = state.wolves.find((w) => w.id === pup.mentorId && w.alive && !w.isPup);
+            if (current) continue;
+            pup.mentorId = null;
+          }
+          // Prefer adult with fewest apprentices & complementary/strong traits
+          const sorted = [...adults].sort((a, b) => {
+            const appA = (a.apprenticeIds || []).length;
+            const appB = (b.apprenticeIds || []).length;
+            if (appA !== appB) return appA - appB;
+            const relA = pup.relationships?.[a.id] || 0;
+            const relB = pup.relationships?.[b.id] || 0;
+            return relB - relA;
+          });
+          const mentor = sorted[0];
+          if (!mentor) continue;
+          pup.mentorId = mentor.id;
+          mentor.apprenticeIds = Array.isArray(mentor.apprenticeIds) ? mentor.apprenticeIds : [];
+          if (!mentor.apprenticeIds.includes(pup.id)) mentor.apprenticeIds.push(pup.id);
+          adjustRelationship(pup, mentor, 6);
+          addEvent(`Apprenticeship! Growing pup ${pup.name} paired with mentor ${mentor.name} (${mentor.trait}).`, "pack");
+        }
+      }
+
+      function spawnWashedUpStormItems(count = 2) {
+        if (!state) return;
+        state.washedUpItems = state.washedUpItems || [];
+        if (state.washedUpItems.length >= 6) return;
+        const types = [
+          { type: "rareHerbs", name: "Storm-Washed Rare Herbs", amt: 1, color: "#4de39d" },
+          { type: "sharpFlint", name: "Exposed Creek Flint", amt: 1, color: "#97c6e8" },
+          { type: "bones", name: "Washed-Up Antler Bones", amt: 1, color: "#ece6d8" },
+          { type: "berries", name: "Fallen Berry Cluster", amt: 2, color: "#d65ca8" },
+          { type: "sticks", name: "Storm-Felled Branches", amt: 2, color: "#b58550" }
+        ];
+        const spawnedNames = [];
+        for (let i = 0; i < count; i++) {
+          if (state.washedUpItems.length >= 6) break;
+          const tpl = types[Math.floor(Math.random() * types.length)];
+          const ang = Math.random() * Math.PI * 2;
+          const x = Math.max(70, Math.min(WORLD_WIDTH - 70, CLEARING_CENTER.x + Math.cos(ang) * (CLEARING_RADIUS_X * 0.65 + Math.random() * 85)));
+          const y = Math.max(70, Math.min(WORLD_HEIGHT - 70, CLEARING_CENTER.y + Math.sin(ang) * (CLEARING_RADIUS_Y * 0.65 + Math.random() * 65)));
+          state.washedUpItems.push({
+            id: state.nextStormItemId++,
+            type: tpl.type,
+            name: tpl.name,
+            amt: tpl.amt,
+            color: tpl.color,
+            x: Math.round(x),
+            y: Math.round(y),
+            ttl: 180
+          });
+          spawnedNames.push(tpl.name);
+        }
+        if (spawnedNames.length) {
+          addEvent(`Post-Storm Foraging: ${spawnedNames.length} washed-up cache${spawnedNames.length > 1 ? "s" : ""} surfaced around the clearing!`, "scavenge");
+        }
+      }
+
+      function toggleCampRally(force = null) {
+        if (!state) return;
+        const next = force === null ? !state.campRallyActive : !!force;
+        state.campRallyActive = next;
+        if (next) {
+          playSound("howl");
+          let rallied = 0;
+          for (const w of state.wolves) {
+            if (!w.alive || w.isPup || w.isVisitor || w.kidnappedHoldBy) continue;
+            if (w.pregnancy && w.pregnancy.progress >= 72) continue;
+            if ((w.nursingTimer || 0) > 0) continue;
+            const minHp = Math.min(...Object.values(w.parts || {}).map((pt) => pt?.hp ?? 100));
+            if (minHp < 32) continue;
+            const raider = (state.raiders || []).find((r) => r.alive && (!r.retreating || r.carryingPupId));
+            const pred = (state.predators || []).find((p) => p.alive && !p.retreating);
+            const scav = (state.scavengers || []).find((s) => s.alive && !s.retreating);
+            if (raider) {
+              setWolfTask(w, "GO_INTERCEPT", { raiderId: raider.id, x: raider.x, y: raider.y }, `Rallying against ${raider.name}!`, true);
+            } else if (pred) {
+              setWolfTask(w, "GO_INTERCEPT_PREDATOR", { predId: pred.id, x: pred.x, y: pred.y }, `Rallying against ${pred.name}!`, true);
+            } else if (scav) {
+              setWolfTask(w, "GO_DEFEND_CARCASS", { scavId: scav.id, x: scav.x, y: scav.y }, `Chasing ${scav.name}`, true);
+            } else {
+              const ang = Math.random() * Math.PI * 2;
+              setWolfTask(w, "RALLY_DEFEND", { x: LANDMARKS.den.x + Math.cos(ang) * 78, y: LANDMARKS.den.y + Math.sin(ang) * 58 }, "Guarding Camp Perimeter", true);
+            }
+            rallied++;
+          }
+          addEvent(`CAMP RALLY CALLED! ${rallied} healthy defender${rallied === 1 ? "" : "s"} converging to guard pups and camp!`, "pack");
+        } else {
+          addEvent("Camp Rally stood down — pack returning to normal routines.", "pack");
+        }
+        if (typeof syncQolControlsUI === "function") syncQolControlsUI();
+        if (typeof renderHUD === "function") renderHUD();
+      }
+
+      function performPackDiplomacy(packName, action) {
+        const entry = state.rivalPacks?.[packName];
+        if (!entry) return false;
+        state.diplomacyCooldowns = state.diplomacyCooldowns || {};
+        const cdKey = `${packName}:${action}`;
+        if ((state.diplomacyCooldowns[cdKey] || 0) > state.day) {
+          addEvent(`${packName} diplomacy (${action}) is on cooldown until Day ${state.diplomacyCooldowns[cdKey]}.`, "pack");
+          return false;
+        }
+        if (action === "gift") {
+          if ((state.inventory.meat || 0) >= 2) {
+            state.inventory.meat -= 2;
+          } else if ((state.inventory.berries || 0) >= 3) {
+            state.inventory.berries -= 3;
+          } else {
+            addEvent("Need at least 2 Raw Meat or 3 Berries to send a diplomatic border gift.", "pack");
+            return false;
+          }
+          adjustRivalStanding(packName, 14, "Shared surplus food at border");
+          state.packMorale = Math.min(100, (state.packMorale ?? 76) + 2);
+          addEvent(`Border Diplomacy: Sent surplus food gift to ${packName} (+14 Standing).`, "pack");
+          playSound("craft");
+        } else if (action === "howl") {
+          state.diplomacyCooldowns[cdKey] = state.day + 1;
+          adjustRivalStanding(packName, 9, "Peaceful boundary greeting");
+          state.packMorale = Math.min(100, (state.packMorale ?? 76) + 3);
+          addEvent(`Peaceful Howl answered by ${packName} across the ridge (+9 Standing, +3 Morale).`, "pack");
+          playSound("howl");
+        } else if (action === "tips") {
+          if (entry.standing < 12) {
+            addEvent(`${packName} must be Friendly or Allied (+12 Standing) before exchanging hunting lore.`, "pack");
+            return false;
+          }
+          state.diplomacyCooldowns[cdKey] = state.day + 1;
+          state.inventory.knowledge += 2;
+          adjustRivalStanding(packName, 4, "Exchanged hunting trails & lore");
+          const hunters = state.wolves.filter((w) => w.alive && !w.isPup && !w.isVisitor);
+          if (hunters.length) recordWolfSkill(hunters[Math.floor(Math.random() * hunters.length)], "hunt", 1.5);
+          addEvent(`Allied Lore Exchange with ${packName}: gained +2 Knowledge and shared hunting routes!`, "pack");
+          playSound("craft");
+        } else if (action === "recruit") {
+          if (entry.standing < 12) {
+            addEvent(`${packName} must be Friendly or Allied (+12 Standing) to offer a pack recruit/mate.`, "pack");
+            return false;
+          }
+          if (state.wolves.filter((w) => w.alive && !w.isVisitor).length >= 16) {
+            addEvent("Pack is already at full capacity (16 wolves).", "pack");
+            return false;
+          }
+          state.diplomacyCooldowns[cdKey] = state.day + 2;
+          adjustRivalStanding(packName, -4, "Sent an unrelated kin recruit to join your pack");
+          const packDef = RIVAL_PACKS[packName];
+          const sex = Math.random() < 0.5 ? "Female" : "Male";
+          const traits = ["Scout", "Vanguard", "Wanderer", "Herbalist", "Warden"];
+          const trait = traits[Math.floor(Math.random() * traits.length)];
+          const namePool = ["Kestrel", "Sable", "Rowan", "Fen", "Birch", "Cairn", "Tala", "Bram"];
+          const existing = new Set(state.wolves.map((w) => w.name));
+          const name = namePool.find((n) => !existing.has(n)) || `Envoy-${state.nextWolfId}`;
+          const newWolf = createWolf({
+            id: state.nextWolfId++,
+            name,
+            sex,
+            trait,
+            coatPrimary: packDef?.coatPrimary || "#6a5c53",
+            coatSecondary: packDef?.coatSecondary || "#b8aa9d",
+            eyeColor: "#e6aa3d",
+            sizeGene: Number((0.92 + Math.random() * 0.2).toFixed(2)),
+            furLength: "medium",
+            buildType: "athletic",
+            x: OUTER_NODES[1].x,
+            y: OUTER_NODES[1].y,
+            originPack: packName
+          });
+          state.wolves.push(newWolf);
+          syncFamilyTreeWolf(newWolf);
+          addEvent(`Diplomatic Kin! ${name} (${sex} ${trait}) from ${packName} joined your pack, diversifying genetics!`, "pack");
+          playSound("howl");
+        }
+        if (typeof renderWorldMapSidebar === "function") renderWorldMapSidebar();
+        if (typeof renderHUD === "function") renderHUD();
+        return true;
       }
 
       function areWolvesRelated(wA, wB) {
@@ -14008,8 +14462,8 @@
         return spawnVisitingWolf(false, "Wizard Wolf");
       }
 
-      function spawnPrey(forceTier = null, nearPoint = null) {
-        if ((state.prey || []).length >= 7) return null;
+      function spawnPrey(forceTier = null, nearPoint = null, herdMeta = null) {
+        if ((state.prey || []).length >= 9) return null;
         const season = getSeason();
         let key = "rabbit";
         if (forceTier === "small") {
@@ -14032,13 +14486,15 @@
         }
         const def = PREY_DEFS[key];
         const ang = Math.random() * Math.PI * 2;
-        const px = nearPoint ? nearPoint.x + (Math.random() - 0.5) * 70 : CLEARING_CENTER.x + Math.cos(ang) * (CLEARING_RADIUS_X + 52 + Math.random() * 68);
-        const py = nearPoint ? nearPoint.y + (Math.random() - 0.5) * 55 : CLEARING_CENTER.y + Math.sin(ang) * (CLEARING_RADIUS_Y + 34 + Math.random() * 52);
+        const px = nearPoint ? nearPoint.x + (Math.random() - 0.5) * 60 : CLEARING_CENTER.x + Math.cos(ang) * (CLEARING_RADIUS_X + 52 + Math.random() * 68);
+        const py = nearPoint ? nearPoint.y + (Math.random() - 0.5) * 48 : CLEARING_CENTER.y + Math.sin(ang) * (CLEARING_RADIUS_Y + 34 + Math.random() * 52);
         const clampedX = Math.max(36, Math.min(WORLD_WIDTH - 36, px));
         const clampedY = Math.max(36, Math.min(WORLD_HEIGHT - 36, py));
+        const myId = state.nextPreyId++;
+        const herdId = def.herdAnimal ? (herdMeta?.herdId || myId) : null;
 
         const prey = {
-          id: state.nextPreyId++,
+          id: myId,
           type: key,
           name: def.name,
           tier: def.tier,
@@ -14056,11 +14512,21 @@
           alertTimer: 0,
           bleedTimer: 0,
           bolted: false,
+          herdId,
+          herdLeaderId: def.herdAnimal ? (herdMeta?.herdLeaderId || myId) : null,
+          burrowTargetId: null,
           alive: true
         };
         state.prey.push(prey);
         if (def.tier === "boss") {
-          addEvent(`Rare Boss Prey spotted in the Outer Forest: ${def.name}! Organize a strong hunting party.`, "scavenge");
+          addEvent(`Rare Boss Prey spotted in the Outer Forest: ${def.name}! Use a Flanker & Tracker to avoid frontal gore.`, "scavenge");
+        }
+        if (def.herdAnimal && !herdMeta && (state.prey || []).length < 8) {
+          const mateCount = 1 + (Math.random() < 0.5 ? 1 : 0);
+          for (let m = 0; m < mateCount; m++) {
+            if ((state.prey || []).length >= 9) break;
+            spawnPrey("medium", { x: clampedX, y: clampedY }, { herdId, herdLeaderId: myId });
+          }
         }
         return prey;
       }
@@ -14077,6 +14543,55 @@
           }
         }
 
+        // Rabbits bolt to nearest burrow if frightened
+        if (def.burrowBolter && (prey.bolted || prey.alertTimer > 0) && (state.burrows || []).length > 0) {
+          let burrow = prey.burrowTargetId ? state.burrows.find((b) => b.id === prey.burrowTargetId) : null;
+          if (!burrow) {
+            burrow = state.burrows.reduce((best, b) => Math.hypot(b.x - prey.x, b.y - prey.y) < Math.hypot(best.x - prey.x, best.y - prey.y) ? b : best, state.burrows[0]);
+            prey.burrowTargetId = burrow ? burrow.id : null;
+          }
+          if (burrow) {
+            const dxB = burrow.x - prey.x;
+            const dyB = burrow.y - prey.y;
+            const distB = Math.hypot(dxB, dyB);
+            const dashSpeed = def.speed * 1.42;
+            if (distB > 9) {
+              const step = Math.min(distB, dashSpeed * dt);
+              prey.vx = (dxB / distB) * dashSpeed;
+              prey.vy = (dyB / distB) * dashSpeed;
+              prey.x += (dxB / distB) * step;
+              prey.y += (dyB / distB) * step;
+              prey.facing = Math.atan2(dyB, dxB);
+              prey.walkPhase += dt * 15;
+              return;
+            } else {
+              prey.alive = false;
+              state.particles.push({ x: burrow.x, y: burrow.y, vx: 0, vy: -8, life: 0.7, maxLife: 0.7, color: "#7c654d", size: 4 });
+              return;
+            }
+          }
+        }
+
+        // Deer herd panic propagation & cohesive grazing
+        if (def.herdAnimal && prey.herdId) {
+          const leader = (state.prey || []).find((m) => m.alive && m.id === prey.herdLeaderId);
+          if ((prey.bolted || prey.alertTimer > 2.2)) {
+            const scentMask = getWeatherScentMask().maskPct;
+            const panicRadius = scentMask > 0.25 ? 85 : 135;
+            for (const mate of state.prey) {
+              if (!mate.alive || mate.id === prey.id || mate.herdId !== prey.herdId) continue;
+              if (mate.alertTimer < 2 && Math.hypot(mate.x - prey.x, mate.y - prey.y) <= panicRadius) {
+                mate.alertTimer = 4.2;
+                mate.targetX = prey.bolted ? (mate.x < CLEARING_CENTER.x ? 26 : WORLD_WIDTH - 26) : Math.max(36, Math.min(WORLD_WIDTH - 36, mate.x + (mate.x - prey.x) * 1.4));
+                mate.targetY = prey.bolted ? (mate.y < CLEARING_CENTER.y ? 26 : WORLD_HEIGHT - 26) : Math.max(36, Math.min(WORLD_HEIGHT - 36, mate.y + (mate.y - prey.y) * 1.4));
+              }
+            }
+          } else if (leader && leader.id !== prey.id && prey.wanderTimer <= 0.1) {
+            prey.targetX = Math.max(40, Math.min(WORLD_WIDTH - 40, leader.x + (Math.random() - 0.5) * 64));
+            prey.targetY = Math.max(40, Math.min(WORLD_HEIGHT - 40, leader.y + (Math.random() - 0.5) * 52));
+          }
+        }
+
         prey.wanderTimer -= dt;
         if (prey.wanderTimer <= 0) {
           prey.wanderTimer = 3 + Math.random() * 5;
@@ -14090,7 +14605,7 @@
         const dx = tx - prey.x;
         const dy = ty - prey.y;
         const dist = Math.hypot(dx, dy);
-        const speed = prey.bolted ? def.speed * 1.35 : prey.alertTimer > 0 ? def.speed * 0.85 : def.speed * 0.34;
+        const speed = prey.bolted ? def.speed * 1.35 : prey.alertTimer > 0 ? def.speed * 0.92 : def.speed * 0.34;
         if (dist > 4) {
           const step = Math.min(dist, speed * dt);
           prey.vx = (dx / dist) * speed;
@@ -14181,27 +14696,88 @@
       }
 
       function spawnCarcassScavenger(carcass) {
-        if ((state.raiders || []).length >= 2) return;
+        state.scavengers = state.scavengers || [];
+        if (state.scavengers.length >= 3) return null;
         const entry = OUTER_NODES[Math.floor(Math.random() * OUTER_NODES.length)];
-        const name = RAIDER_NAMES[Math.floor(Math.random() * RAIDER_NAMES.length)];
-        const raider = {
-          id: state.nextRaiderId++,
-          name,
+        const isLarge = /Boar|Elk|Bear|Stag/i.test(carcass.preyName || "");
+        const typeKey = isLarge && Math.random() < 0.28 ? "bear" : Math.random() < 0.52 ? "fox" : "crow";
+        const def = SCAVENGER_DEFS[typeKey];
+        const scav = {
+          id: state.nextScavengerId++,
+          type: def.type,
+          name: def.name,
           x: entry.x,
           y: entry.y,
           exitX: entry.x,
           exitY: entry.y,
           targetCarcassId: carcass.id,
-          hp: 58,
-          maxHp: 58,
+          hp: def.hp,
+          maxHp: def.hp,
           facing: Math.atan2(carcass.y - entry.y, carcass.x - entry.x),
           walkPhase: 0,
           retreating: false,
           alive: true
         };
-        state.raiders.push(raider);
-        addEvent(`Rival scavenger ${name} smelled the unguarded ${carcass.preyName} carcass and is rushing to steal it!`, "trauma");
+        state.scavengers.push(scav);
+        addEvent(`Carcass Competition! ${def.name} descended from ${entry.name} to scavenge the unguarded ${carcass.preyName}!`, "trauma");
         playSound("growl");
+        return scav;
+      }
+
+      function updateScavenger(scav, dt) {
+        if (!scav.alive) return;
+        const def = SCAVENGER_DEFS[scav.type] || SCAVENGER_DEFS.fox;
+        const targetCarcass = !scav.retreating
+          ? (state.carcasses || []).find((c) => c.id === scav.targetCarcassId && c.meatLeft > 0) || (state.carcasses || []).find((c) => c.meatLeft > 0)
+          : null;
+        if (!scav.retreating && !targetCarcass) scav.retreating = true;
+
+        const tx = scav.retreating ? scav.exitX : targetCarcass.x;
+        const ty = scav.retreating ? scav.exitY : targetCarcass.y;
+        const dx = tx - scav.x;
+        const dy = ty - scav.y;
+        const dist = Math.hypot(dx, dy);
+        const spd = scav.retreating ? def.speed * 1.3 : def.speed;
+        if (dist > 8) {
+          const step = Math.min(dist, spd * dt);
+          scav.x += (dx / dist) * step;
+          scav.y += (dy / dist) * step;
+          scav.facing = Math.atan2(dy, dx);
+          scav.walkPhase += dt * (scav.type === "crow" ? 16 : 9);
+        } else if (scav.retreating) {
+          scav.alive = false;
+        } else if (targetCarcass) {
+          const guardNearby = state.wolves.some((w) => w.alive && !w.isVisitor && !w.isPup && Math.hypot(w.x - targetCarcass.x, w.y - targetCarcass.y) < 42);
+          if (guardNearby) {
+            scav.retreating = true;
+          } else {
+            const stolen = Math.min(targetCarcass.meatLeft, def.stealPerTrip);
+            targetCarcass.meatLeft -= stolen;
+            addEvent(`${def.name} tore ${stolen} Meat off the unguarded ${targetCarcass.preyName} carcass!`, "trauma");
+            scav.retreating = true;
+          }
+        }
+      }
+
+      function resolveScavengerClash(wolf, scav) {
+        if (!scav.alive || scav.retreating) return;
+        const def = SCAVENGER_DEFS[scav.type] || SCAVENGER_DEFS.fox;
+        const stats = computeWolfStats(wolf);
+        const dmg = Math.round(14 + (stats?.biteDamage || 20) * 0.65);
+        scav.hp -= dmg;
+        recordWolfSkill(wolf, "hunt", 0.6);
+        if (scav.hp <= 0 || Math.random() < 0.72) {
+          scav.retreating = true;
+          if (def.loot?.meat) state.inventory.meat += def.loot.meat;
+          if (def.loot?.pelts) state.inventory.pelts += def.loot.pelts;
+          if (def.loot?.bones) state.inventory.bones += def.loot.bones;
+          state.packMorale = Math.min(100, (state.packMorale ?? 76) + 2);
+          addThought(wolf, `Chased ${def.name} away from our hard-earned kill!`, true);
+          addEvent(`${wolf.name} chased off ${def.name} and protected the pack's kill!`, "scavenge");
+          playSound("craft");
+        } else if (scav.type === "bear") {
+          applyTrauma(wolf, "frontLegs", 12, ["bleeding"], def.name);
+        }
       }
 
       function resolvePreyStrike(wolf, prey) {
@@ -14209,33 +14785,42 @@
         const def = PREY_DEFS[prey.type] || PREY_DEFS.rabbit;
         const p = wolf.personality || getDefaultPersonality(wolf.trait);
         const stats = computeWolfStats(wolf);
+        const scentMask = getWeatherScentMask();
 
         // Identify active co-hunters near/assigned to same prey
         const coHunters = state.wolves.filter(
           (w) => w.alive && (w.state === "GO_HUNT_PREY" || w.state === "HUNTING") && w.target?.preyId === prey.id
         );
         const hasTracker = coHunters.some((w) => w.huntRole === "Tracker" || w.mutations.includes("Echo-Ear") || w.mutations.includes("Third Eye"));
-        const hasFlanker = coHunters.some((w) => w.huntRole === "Flanker" || w.mutations.includes("Twin Tails"));
+        const hasFlanker = coHunters.some((w) => w.huntRole === "Flanker" || w.mutations.includes("Twin Tails")) || wolf.huntRole === "Flanker";
 
-        // Bolt check for alert deer / small game (scaled by wolf Stealth!)
+        // Approach angle for flanking vs frontal charge
+        const attackAngle = Math.atan2(wolf.y - prey.y, wolf.x - prey.x);
+        const angleDiff = Math.abs(Math.atan2(Math.sin(attackAngle - (prey.facing || 0)), Math.cos(attackAngle - (prey.facing || 0))));
+        const isFlankedOrBehind = hasFlanker || angleDiff > 1.35 || scentMask.maskPct >= 0.34 || (wolf.scentMaskTimer || 0) > 0;
+
+        // Bolt check for alert deer / small game (scaled by Stealth & Storm Scent Masking vs Wetness chill)
         let boltChance = def.boltChance * (stats?.boltAvoidMult || 1.0);
-        if (state.weather === "Morning Mist" || state.weather === "Dense Fog") boltChance *= 0.78;
-        if (hasTracker) boltChance *= 0.52;
+        if (scentMask.maskPct > 0) boltChance *= (1 - scentMask.maskPct * 0.72);
+        if ((wolf.wetness || 0) >= 48) boltChance *= 1.18;
+        if (hasTracker) boltChance *= 0.54;
         if (hasFlanker) boltChance *= 0.45;
         if (wolf.gear.cloak) boltChance *= 0.78;
         if (prey.hp > prey.maxHp * 0.45 && Math.random() < boltChance * 0.55) {
           prey.bolted = true;
           prey.alertTimer = 8;
-          addThought(wolf, `${prey.name} bolted through the pines! Need a Flanker or Tracker next time.`, true);
+          addThought(wolf, `${prey.name} bolted! Need Flankers or masked scent next time.`, true);
           addEvent(`${prey.name} startled and bolted before ${wolf.name}'s party could box it in.`, "scavenge");
           finishWolfTask(wolf, "GO_HUNT_PREY", 6);
           return;
         }
 
-        // Calculate wolf strike damage using Strength-scaled Bite Damage + Role/Buffs
+        // Calculate wolf strike damage (includes Best Friend aura, Flanking bonus, and Wetness accuracy debuff)
         const royal = getRoyalAuraMods();
         let strike = (stats ? stats.biteDamage * 0.94 : 20) + (p.bravery / 100) * 12 + getTraitDef(wolf.trait).combatBonus * 18 + royal.huntBonus * 22 + getBuildingLevel("war_room") * 4;
         if (wolf.huntRole === "Striker") strike += 11;
+        if (isFlankedOrBehind) strike *= 1.25;
+        if ((wolf.wetness || 0) >= 50) strike *= 0.88;
         if (wolf.mutations.includes("Venom Fang")) {
           prey.bleedTimer = Math.max(prey.bleedTimer, 9);
         }
@@ -14263,7 +14848,8 @@
           state.inventory.bones += def.bones;
           state.inventory.pelts += def.pelts;
           state.inventory.mutagenicHearts += def.hearts;
-          state.inventory.knowledge += def.tier === "boss" ? 5 : def.tier === "high" ? 3 : def.tier === "medium" ? 2 : 1;
+          const knowGain = def.tier === "boss" ? 3 : def.tier === "high" ? 2 : def.tier === "medium" ? 1 : (Math.random() < 0.4 ? 1 : 0);
+          state.inventory.knowledge += knowGain;
 
           if (state.worldEvent?.id === "hunting_tournament" && state.worldEvent.killsByPack) {
             const pts = def.tier === "boss" ? 5 : def.tier === "high" ? 3 : def.tier === "medium" ? 2 : 1;
@@ -14288,7 +14874,7 @@
                 x: prey.x,
                 y: prey.y,
                 meatLeft: leftOnCarcass,
-                scavengerTimer: 44,
+                scavengerTimer: 28,
                 scavengerSpawned: false,
                 decayTimer: 160
               });
@@ -14299,7 +14885,7 @@
               def.hearts ? `+${def.hearts} Mutagenic Heart` : ""
             ].filter(Boolean).join(", ");
             addEvent(
-              `Hunt Success! ${wolf.name}'s party felled a ${def.name} (${extraLoot || "prime cuts"})! Hauling ${def.meat} Meat back to camp.`,
+              `Hunt Success! ${wolf.name}'s party felled a ${def.name} (${extraLoot || "prime cuts"})! Hauling ${def.meat} Meat — watch for scavengers!`,
               "scavenge"
             );
             playSound("howl");
@@ -14307,7 +14893,7 @@
             // Co-hunters bond over successful takedowns!
             for (const other of coHunters) {
               if (other.id !== wolf.id) {
-                adjustRelationship(wolf, other, 10);
+                adjustRelationship(wolf, other, 11);
                 adjustRomance(wolf, other, 2);
               }
             }
@@ -14320,9 +14906,11 @@
           return;
         }
 
-        // Prey counterattack risk (Boars & Bosses inflict real trauma!)
+        // Prey counterattack risk (Boars & Bosses inflict heavy frontal gore if not flanked!)
         let counterRisk = def.counterChance;
-        if (hasTracker) counterRisk *= 0.72;
+        if (def.dangerousFrontal && !isFlankedOrBehind) counterRisk = Math.min(0.95, counterRisk * 1.25);
+        if (isFlankedOrBehind) counterRisk *= 0.52;
+        if (hasTracker) counterRisk *= 0.78;
         if (wolf.gear.spear) counterRisk *= 0.76;
         if (wolf.gear.cloak) counterRisk *= 0.85;
         if (hasDisorder(wolf, "glass_cannon")) counterRisk *= 0.82;
@@ -14330,8 +14918,9 @@
         if (Math.random() < counterRisk) {
           const partRoll = Math.random();
           const part = partRoll < 0.34 ? "frontLegs" : partRoll < 0.64 ? "backLegs" : partRoll < 0.88 ? "torso" : "head";
+          const frontalMult = (def.dangerousFrontal && !isFlankedOrBehind) ? 1.28 : 1.0;
           const statuses = def.tier === "boss" || def.tier === "high" ? ["bleeding", "limping"] : ["bleeding"];
-          applyTrauma(wolf, part, def.counterDmg, statuses, `${def.name} Charge`);
+          applyTrauma(wolf, part, Math.round(def.counterDmg * frontalMult), statuses, `${def.name} ${(def.dangerousFrontal && !isFlankedOrBehind) ? "Frontal Gore" : "Charge"}`);
           playSound("growl");
           if (wolf.alive && (p.bravery < 40 || wolf.parts.torso.hp < 45)) {
             setWolfTask(wolf, "FLEEING", { x: LANDMARKS.den.x, y: LANDMARKS.den.y }, "Retreating from hunt!");
@@ -21593,6 +22182,12 @@
         tooltipDesc: document.getElementById("tooltipDesc"),
         packRoster: document.getElementById("packRoster"),
         packFocusBar: document.getElementById("packFocusBar"),
+        btnRallyCamp: document.getElementById("btnRallyCamp"),
+        rallyCampLabel: document.getElementById("rallyCampLabel"),
+        btnQolRallyCamp: document.getElementById("btnQolRallyCamp"),
+        qolRallyState: document.getElementById("qolRallyState"),
+        warMapDiplomacyList: document.getElementById("warMapDiplomacyList"),
+        warMapAlliesCount: document.getElementById("warMapAlliesCount"),
         packCountLabel: document.getElementById("packCountLabel"),
         knowledgeBonusLabel: document.getElementById("knowledgeBonusLabel"),
         eventList: document.getElementById("eventList"),
@@ -21757,6 +22352,7 @@
         btnNextWolf: document.getElementById("btnNextWolf"),
         btnToggleDragMode: document.getElementById("btnToggleDragMode"),
         btnToggleLabels: document.getElementById("btnToggleLabels"),
+        btnToggleHudCompact: document.getElementById("btnToggleHudCompact"),
         btnToggleQolMenu: document.getElementById("btnToggleQolMenu"),
         qolMenuPopover: document.getElementById("qolMenuPopover"),
         btnQolRecallPack: document.getElementById("btnQolRecallPack"),
@@ -21961,6 +22557,21 @@
         }
       });
 
+      let compactHudEnabled = false;
+      try {
+        compactHudEnabled = localStorage.getItem("awoo_compact_hud") === "1";
+      } catch (_) {}
+      function setCompactHud(enabled) {
+        compactHudEnabled = !!enabled;
+        if (document.body) {
+          document.body.classList.toggle("hud-compact", compactHudEnabled);
+        }
+        try {
+          localStorage.setItem("awoo_compact_hud", compactHudEnabled ? "1" : "0");
+        } catch (_) {}
+        syncQolControlsUI();
+      }
+
       function syncQolControlsUI() {
         const sel = getSelectedWolf();
         const isFollowing = !!(sel && camera.focusWolfId === sel.id);
@@ -21976,6 +22587,11 @@
         }
         if (el.btnToggleLabels) {
           el.btnToggleLabels.classList.toggle("active", showOverlayLabels);
+        }
+        if (el.btnToggleHudCompact) {
+          el.btnToggleHudCompact.classList.toggle("active", compactHudEnabled);
+          el.btnToggleHudCompact.setAttribute("aria-pressed", compactHudEnabled ? "true" : "false");
+          el.btnToggleHudCompact.textContent = compactHudEnabled ? "HUD: Compact" : "HUD";
         }
         if (el.btnQolToggleDangerSlow) {
           el.btnQolToggleDangerSlow.setAttribute("aria-pressed", dangerAutoSlowEnabled ? "true" : "false");
@@ -22057,6 +22673,20 @@
           syncQolControlsUI();
         });
       }
+      if (el.btnToggleHudCompact) {
+        el.btnToggleHudCompact.addEventListener("click", () => {
+          setCompactHud(!compactHudEnabled);
+          playSound("click");
+        });
+      }
+      setCompactHud(compactHudEnabled);
+      if (el.btnToggleHudCompact) {
+        el.btnToggleHudCompact.addEventListener("click", () => {
+          setCompactHud(!compactHudEnabled);
+          playSound("click");
+        });
+      }
+      setCompactHud(compactHudEnabled);
       if (el.btnToggleQolMenu && el.qolMenuPopover) {
         el.btnToggleQolMenu.addEventListener("click", (e) => {
           e.stopPropagation();
@@ -26278,6 +26908,8 @@
         } else if (e.key === "l" || e.key === "L") {
           showOverlayLabels = !showOverlayLabels;
           syncQolControlsUI();
+        } else if (e.key === "h" || e.key === "H") {
+          setCompactHud(!compactHudEnabled);
         }
       });
       el.inspectorEmpty.addEventListener("click", (e) => {
@@ -28335,7 +28967,21 @@
       if (langSelTop) langSelTop.addEventListener("change", (e) => setLanguage(e.target.value));
       if (langSelSetup) langSelSetup.addEventListener("change", (e) => setLanguage(e.target.value));
 
-      window.addEventListener("resize", resizeCanvas);
+      const handleResponsiveViewportChange = () => {
+        resizeCanvas();
+        if (el.worldMapModal?.classList.contains("open") && typeof resizeWarMapCanvas === "function") {
+          resizeWarMapCanvas();
+        }
+      };
+      window.addEventListener("resize", handleResponsiveViewportChange);
+      window.addEventListener("orientationchange", handleResponsiveViewportChange);
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", handleResponsiveViewportChange);
+      }
+      if (typeof ResizeObserver === "function" && canvas.parentElement) {
+        const canvasResizeObserver = new ResizeObserver(() => resizeCanvas());
+        canvasResizeObserver.observe(canvas.parentElement);
+      }
       initWorld("AWOO Pack", packDraft);
       setSpeed(0);
       applyStaticTranslations();
