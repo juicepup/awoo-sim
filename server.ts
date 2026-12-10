@@ -909,9 +909,32 @@ async function startServer(): Promise<void> {
         const now = Date.now();
         if (now - (lastTerritoryActAt.get(p.clientId) || 0) < 2500) return;
         lastTerritoryActAt.set(p.clientId, now);
-        const kind = msg.kind === 'raid' ? 'raid' : 'visit';
+        const validKinds = new Set([
+          'visit',
+          'raid',
+          'alliance_request',
+          'alliance_accept',
+          'alliance_gift',
+          'skirmish'
+        ]);
+        const validOutcomes = new Set([
+          'friendly',
+          'victory',
+          'repelled',
+          'proposed',
+          'allied',
+          'gift_sent',
+          'skirmish_win',
+          'skirmish_repelled'
+        ]);
+        const rawKind = cleanStr(msg.kind, 24, 'visit');
+        const kind = validKinds.has(rawKind) ? rawKind : 'visit';
+        const rawOutcome = cleanStr(msg.outcome, 24, 'friendly');
+        const outcome = validOutcomes.has(rawOutcome) ? rawOutcome : 'friendly';
         const targetUid = cleanStr(msg.targetUid, 128);
         if (!targetUid || targetUid === p.uid) return;
+        const giftRes = cleanStr(msg.giftRes, 24, '');
+        const giftAmount = Math.round(clampNum(msg.giftAmount, 0, 50, 0));
         const payload = {
           type: 'territory:incoming',
           kind,
@@ -923,9 +946,12 @@ async function startServer(): Promise<void> {
             actorUsername: p.username,
             actorPackName: p.packName,
             actorPower: Math.round(clampNum(msg.actorPower, 10, 5000, 100)),
-            outcome: cleanStr(msg.outcome, 16, kind === 'visit' ? 'friendly' : 'repelled'),
+            targetUid,
+            outcome,
             spoilsNote: cleanStr(msg.spoilsNote, 140, ''),
             deltaIntegrity: Math.round(clampNum(msg.deltaIntegrity, -20, 20, 0)),
+            ...(giftRes ? { giftRes } : {}),
+            ...(giftAmount > 0 ? { giftAmount } : {}),
             coatPrimary: cleanStr(msg.coatPrimary, 20, '#6e7681'),
             coatSecondary: cleanStr(msg.coatSecondary, 20, '#b5bdc4'),
             eyeColor: cleanStr(msg.eyeColor, 20, '#e6b85c'),

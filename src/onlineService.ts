@@ -217,11 +217,25 @@ export interface TerritoryClaim {
   movedAtMs: number;
   wins: number;
   raidsFended: number;
+  territorySlots?: number;
+  alliedUids?: string[];
+  bannerMotif?: string;
 }
+
+export type TerritoryEventKind = 'visit' | 'raid' | 'alliance_request' | 'alliance_accept' | 'alliance_gift' | 'skirmish';
+export type TerritoryEventOutcome =
+  | 'friendly'
+  | 'victory'
+  | 'repelled'
+  | 'proposed'
+  | 'allied'
+  | 'gift_sent'
+  | 'skirmish_win'
+  | 'skirmish_repelled';
 
 export interface TerritoryEvent {
   id: string;
-  kind: 'visit' | 'raid';
+  kind: TerritoryEventKind;
   sectorId: string;
   actorUid: string;
   actorUsername: string;
@@ -229,9 +243,11 @@ export interface TerritoryEvent {
   actorPower: number;
   targetUid: string;
   targetPackName: string;
-  outcome: 'friendly' | 'victory' | 'repelled';
+  outcome: TerritoryEventOutcome;
   spoilsNote: string;
   deltaIntegrity: number;
+  giftRes?: string;
+  giftAmount?: number;
   createdAtMs: number;
 }
 
@@ -240,18 +256,79 @@ export interface TerritoryFairnessCheck {
   visitReason: string;
   canAttack: boolean;
   attackReason: string;
+  canSkirmish: boolean;
+  skirmishReason: string;
   fairBandLabel: string;
   shieldRemainingSec: number;
   winChancePct: number;
+  skirmishWinChancePct: number;
+  isAllied: boolean;
 }
 
 const SETTLER_SHIELD_MS = 10 * 60 * 1000;
 const POST_RAID_SHIELD_MS = 10 * 60 * 1000;
 const RELOCATE_COOLDOWN_MS = 90 * 1000;
 const RAID_COOLDOWN_MS = 75 * 1000;
+const SKIRMISH_COOLDOWN_MS = 45 * 1000;
 const VISIT_COOLDOWN_MS = 45 * 1000;
+const GIFT_COOLDOWN_MS = 35 * 1000;
 const FAIR_MIN_RATIO = 0.45;
 const FAIR_MAX_RATIO = 1.75;
+const MAX_ALLIED_PACKS = 8;
+const ALLOWED_GIFT_RESOURCES = new Set([
+  'berries',
+  'meat',
+  'jerky',
+  'herbs',
+  'sticks',
+  'stones',
+  'bones',
+  'sharpFlint',
+  'rareHerbs'
+]);
+
+function normalizeTerritoryKind(val: unknown): TerritoryEventKind {
+  if (
+    val === 'raid' ||
+    val === 'alliance_request' ||
+    val === 'alliance_accept' ||
+    val === 'alliance_gift' ||
+    val === 'skirmish'
+  ) {
+    return val;
+  }
+  return 'visit';
+}
+
+function normalizeTerritoryOutcome(val: unknown): TerritoryEventOutcome {
+  if (
+    val === 'victory' ||
+    val === 'repelled' ||
+    val === 'proposed' ||
+    val === 'allied' ||
+    val === 'gift_sent' ||
+    val === 'skirmish_win' ||
+    val === 'skirmish_repelled'
+  ) {
+    return val;
+  }
+  return 'friendly';
+}
+
+function sanitizeUidList(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const item of raw) {
+    if (typeof item !== 'string') continue;
+    const clean = item.trim();
+    if (!/^[a-zA-Z0-9_-]{1,128}$/.test(clean) || seen.has(clean)) continue;
+    seen.add(clean);
+    out.push(clean);
+    if (out.length >= MAX_ALLIED_PACKS) break;
+  }
+  return out;
+}
 
 function sanitizeString(val: unknown, maxLen: number, fallback = ''): string {
   if (typeof val !== 'string') return fallback;
@@ -324,7 +401,9 @@ class AwooOnlineService {
   private guestId: string;
   private lastRecordedRoomEndId: string | null = null;
   private lastRaidAtMs = 0;
+  private lastSkirmishAtMs = 0;
   private lastVisitAtMs = 0;
+  private lastGiftAtMs = 0;
   private seenTerritoryEventIds = new Set<string>();
 
   constructor() {
@@ -948,9 +1027,11 @@ class AwooOnlineService {
       );
       evSnap.forEach((dSnap) => {
         const d = dSnap.data() as Record<string, unknown>;
+        const giftRes = typeof d.giftRes === 'string' && d.giftRes ? sanitizeString(d.giftRes, 24) : undefined;
+        const giftAmount = typeof d.giftAmount === 'number' && d.giftAmount > 0 ? Math.min(50, Math.round(d.giftAmount)) : undefined;
         events.push({
           id: String(d.id || dSnap.id),
-          kind: d.kind === 'raid' ? 'raid' : 'visit',
+          kind: normalizeTerritoryKind(d.kind),
           sectorId: String(d.sectorId || ''),
           actorUid: String(d.actorUid || ''),
           actorUsername: String(d.actorUsername || 'Alpha'),
@@ -958,9 +1039,11 @@ class AwooOnlineService {
           actorPower: Number(d.actorPower || 100),
           targetUid: String(d.targetUid || ''),
           targetPackName: String(d.targetPackName || 'Pack'),
-          outcome: d.outcome === 'victory' ? 'victory' : d.outcome === 'repelled' ? 'repelled' : 'friendly',
+          outcome: normalizeTerritoryOutcome(d.outcome),
           spoilsNote: String(d.spoilsNote || ''),
           deltaIntegrity: Number(d.deltaIntegrity || 0),
+          ...(giftRes ? { giftRes } : {}),
+          ...(giftAmount ? { giftAmount } : {}),
           createdAtMs: Number(d.createdAtMs || 0)
         });
       });
@@ -974,11 +1057,16 @@ class AwooOnlineService {
         const prev = latestRaidOnTarget.get(ev.targetUid) || 0;
         if (ev.createdAtMs > prev) latestRaidOnTarget.set(ev.targetUid, ev.createdAtMs);
       }
-      if (ev.actorUid === this.user.uid && ev.kind === 'raid' && ev.createdAtMs > this.lastRaidAtMs) {
-        this.lastRaidAtMs = ev.createdAtMs;
-      }
-      if (ev.actorUid === this.user.uid && ev.kind === 'visit' && ev.createdAtMs > this.lastVisitAtMs) {
-        this.lastVisitAtMs = ev.createdAtMs;
+      if (ev.actorUid === this.user.uid) {
+        if (ev.kind === 'raid' && ev.createdAtMs > this.lastRaidAtMs) {
+          this.lastRaidAtMs = ev.createdAtMs;
+        } else if (ev.kind === 'skirmish' && ev.createdAtMs > this.lastSkirmishAtMs) {
+          this.lastSkirmishAtMs = ev.createdAtMs;
+        } else if (ev.kind === 'visit' && ev.createdAtMs > this.lastVisitAtMs) {
+          this.lastVisitAtMs = ev.createdAtMs;
+        } else if (ev.kind === 'alliance_gift' && ev.createdAtMs > this.lastGiftAtMs) {
+          this.lastGiftAtMs = ev.createdAtMs;
+        }
       }
     }
 
@@ -1005,7 +1093,10 @@ class AwooOnlineService {
         effectiveShieldUntilMs: Math.max(baseShield, postRaidShield),
         movedAtMs: Number(d.movedAtMs || 0),
         wins: Number(d.wins || 0),
-        raidsFended: Number(d.raidsFended || 0)
+        raidsFended: Number(d.raidsFended || 0),
+        territorySlots: Math.max(1, Math.min(6, Math.round(Number(d.territorySlots || 1)))),
+        alliedUids: sanitizeUidList(d.alliedUids),
+        bannerMotif: sanitizeString(d.bannerMotif || 'moon', 24, 'moon')
       });
     });
 
@@ -1013,12 +1104,12 @@ class AwooOnlineService {
     this.territoryEvents = events;
     this.myTerritory = list.find((c) => c.ownerUid === this.user?.uid) || null;
 
-    // Deliver unseen incoming visits/raids that happened recently (including offline raids)
+    // Deliver unseen incoming visits/alliances/gifts/skirmishes/raids within the past 24h
     const now = Date.now();
     const myUid = this.user.uid;
     const recentIncoming = events
       .filter((ev) => ev.targetUid === myUid && now - ev.createdAtMs < 24 * 60 * 60 * 1000 && !this.seenTerritoryEventIds.has(ev.id))
-      .slice(0, 4)
+      .slice(0, 8)
       .reverse();
     for (const ev of recentIncoming) {
       this.markTerritoryEventSeen(ev.id);
@@ -1039,6 +1130,9 @@ class AwooOnlineService {
     powerScore: number;
     defenseRating: number;
     fortify: number;
+    territorySlots?: number;
+    alliedUids?: string[];
+    bannerMotif?: string;
   }): Promise<{ ok: boolean; error?: string; claim?: TerritoryClaim }> {
     if (!this.user || !this.profile) {
       return { ok: false, error: 'Sign in required to claim a multiplayer territory.' };
@@ -1063,6 +1157,9 @@ class AwooOnlineService {
     const fortify = Math.max(0, Math.min(3, Math.round(input.fortify || 0)));
     const packName = sanitizeString(input.packName || this.localPackName, 36, this.profile.packName);
     const royalTitle = sanitizeString(input.royalTitle || '', 48, '');
+    const territorySlots = Math.max(1, Math.min(6, Math.round(input.territorySlots ?? existingMine?.territorySlots ?? 1)));
+    const alliedUids = sanitizeUidList(input.alliedUids ?? existingMine?.alliedUids ?? []);
+    const bannerMotif = sanitizeString(input.bannerMotif ?? existingMine?.bannerMotif ?? 'moon', 24, 'moon');
 
     try {
       const snap = await getDoc(targetRef);
@@ -1078,6 +1175,9 @@ class AwooOnlineService {
           powerScore,
           defenseRating,
           fortify,
+          territorySlots,
+          alliedUids,
+          bannerMotif,
           wins: Math.max(0, Math.min(100000, Math.round(this.profile.wins || 0))),
           updatedAt: serverTimestamp()
         });
@@ -1104,6 +1204,9 @@ class AwooOnlineService {
           powerScore,
           defenseRating,
           fortify,
+          territorySlots,
+          alliedUids,
+          bannerMotif,
           shieldUntilMs,
           movedAtMs: now,
           wins: Math.max(0, Math.min(100000, Math.round(this.profile.wins || 0))),
@@ -1139,18 +1242,80 @@ class AwooOnlineService {
     }
   }
 
+  isAlliedWith(target: TerritoryClaim | null | undefined): boolean {
+    if (!this.user || !target) return false;
+    const myUid = this.user.uid;
+    const mineHas = (this.myTerritory?.alliedUids || []).includes(target.ownerUid);
+    const theirsHas = (target.alliedUids || []).includes(myUid);
+    return mineHas || theirsHas;
+  }
+
+  hasPendingAllianceWith(targetUid: string): boolean {
+    if (!this.user || !targetUid) return false;
+    const myUid = this.user.uid;
+    const cutoff = Date.now() - 72 * 60 * 60 * 1000;
+    for (const ev of this.territoryEvents) {
+      if (ev.createdAtMs < cutoff) continue;
+      const matchesPair =
+        (ev.actorUid === myUid && ev.targetUid === targetUid) ||
+        (ev.actorUid === targetUid && ev.targetUid === myUid);
+      if (!matchesPair) continue;
+      if (ev.kind === 'alliance_accept') return false;
+      if (ev.kind === 'alliance_request') return true;
+    }
+    return false;
+  }
+
+  getIncomingAllianceRequests(): TerritoryEvent[] {
+    if (!this.user) return [];
+    const myUid = this.user.uid;
+    const allies = new Set(this.myTerritory?.alliedUids || []);
+    const seenActors = new Set<string>();
+    const pending: TerritoryEvent[] = [];
+    const cutoff = Date.now() - 72 * 60 * 60 * 1000;
+    for (const ev of this.territoryEvents) {
+      if (ev.createdAtMs < cutoff) continue;
+      if (ev.kind === 'alliance_request' && ev.targetUid === myUid && !allies.has(ev.actorUid) && !seenActors.has(ev.actorUid)) {
+        seenActors.add(ev.actorUid);
+        pending.push(ev);
+      }
+    }
+    return pending;
+  }
+
+  async syncAcceptedAllyUid(allyUid: string): Promise<void> {
+    if (!this.user || !this.myTerritory || !/^[a-zA-Z0-9_-]{1,128}$/.test(allyUid) || allyUid === this.user.uid) return;
+    const current = sanitizeUidList(this.myTerritory.alliedUids);
+    if (current.includes(allyUid) || current.length >= MAX_ALLIED_PACKS) return;
+    const nextAllies = [...current, allyUid];
+    const path = `world_territories/${this.myTerritory.id}`;
+    try {
+      await updateDoc(doc(db, 'world_territories', this.myTerritory.id), {
+        alliedUids: nextAllies,
+        updatedAt: serverTimestamp()
+      });
+      this.myTerritory.alliedUids = nextAllies;
+      this.emitUpdate();
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, path);
+    }
+  }
+
   evaluateTerritoryFairness(target: TerritoryClaim, myPower: number): TerritoryFairnessCheck {
     const now = Date.now();
     const shieldRemainingSec = Math.max(0, Math.ceil((target.effectiveShieldUntilMs - now) / 1000));
     const safeMyPower = Math.max(10, myPower);
     const ratio = safeMyPower / Math.max(10, target.powerScore || 100);
-    const fairBandLabel = ratio > FAIR_MAX_RATIO
-      ? 'Too Strong (Fair Play Protected)'
-      : ratio < FAIR_MIN_RATIO
-        ? 'Too Weak (Dangerously Outmatched)'
-        : ratio < 0.85
-          ? 'Fair Match (Underdog Bonus)'
-          : 'Fair Match';
+    const isAllied = this.isAlliedWith(target);
+    const fairBandLabel = isAllied
+      ? 'Allied Pack'
+      : ratio > FAIR_MAX_RATIO
+        ? 'Too Strong (Fair Play Protected)'
+        : ratio < FAIR_MIN_RATIO
+          ? 'Too Weak (Dangerously Outmatched)'
+          : ratio < 0.85
+            ? 'Fair Match (Underdog Bonus)'
+            : 'Fair Match';
 
     if (!this.user) {
       return {
@@ -1158,9 +1323,13 @@ class AwooOnlineService {
         visitReason: 'Sign in to visit player territories.',
         canAttack: false,
         attackReason: 'Sign in to raid player territories.',
+        canSkirmish: false,
+        skirmishReason: 'Sign in to run border skirmishes.',
         fairBandLabel,
         shieldRemainingSec,
-        winChancePct: 50
+        winChancePct: 50,
+        skirmishWinChancePct: 50,
+        isAllied: false
       };
     }
     if (target.ownerUid === this.user.uid) {
@@ -1169,9 +1338,13 @@ class AwooOnlineService {
         visitReason: 'Your own pack citadel.',
         canAttack: false,
         attackReason: 'Cannot attack your own territory.',
+        canSkirmish: false,
+        skirmishReason: 'Cannot skirmish your own territory.',
         fairBandLabel: 'Home Pack',
         shieldRemainingSec,
-        winChancePct: 0
+        winChancePct: 0,
+        skirmishWinChancePct: 0,
+        isAllied: false
       };
     }
 
@@ -1180,27 +1353,49 @@ class AwooOnlineService {
     const visitReason = canVisit ? 'Send a friendly envoy with gifts.' : `Envoy resting (${visitWait}s cooldown).`;
 
     const raidWait = Math.max(0, Math.ceil((RAID_COOLDOWN_MS - (now - this.lastRaidAtMs)) / 1000));
+    const skirmishWait = Math.max(0, Math.ceil((SKIRMISH_COOLDOWN_MS - (now - this.lastSkirmishAtMs)) / 1000));
     const underdogBonus = ratio < 1 ? Math.min(0.18, (1 - ratio) * 0.36) : 0;
     const attEff = safeMyPower * (1 + underdogBonus);
     const defEff = Math.max(20, target.defenseRating * 1.15 + target.fortify * 18);
     const winChancePct = Math.max(18, Math.min(82, Math.round((attEff / (attEff + defEff)) * 100)));
+    const skirmishWinChancePct = Math.max(25, Math.min(78, Math.round((attEff / (attEff + Math.max(18, target.defenseRating))) * 100)));
 
     let canAttack = true;
     let attackReason = `Balanced border raid (~${winChancePct}% odds).`;
-    if (shieldRemainingSec > 0) {
+    let canSkirmish = true;
+    let skirmishReason = `Light border skirmish (~${skirmishWinChancePct}% odds, no shield loss).`;
+
+    if (isAllied) {
       canAttack = false;
+      canSkirmish = false;
+      attackReason = 'Allied packs cannot raid each other.';
+      skirmishReason = 'Allied packs share safe borders.';
+    } else if (shieldRemainingSec > 0) {
+      canAttack = false;
+      canSkirmish = false;
       const mins = Math.floor(shieldRemainingSec / 60);
       const secs = shieldRemainingSec % 60;
       attackReason = `Peace Shield active (${mins}m ${String(secs).padStart(2, '0')}s remaining).`;
+      skirmishReason = attackReason;
     } else if (ratio > FAIR_MAX_RATIO) {
       canAttack = false;
+      canSkirmish = false;
       attackReason = `Fair Play Guard: your power (${safeMyPower}) exceeds 1.75× target (${target.powerScore}).`;
+      skirmishReason = attackReason;
     } else if (ratio < FAIR_MIN_RATIO) {
       canAttack = false;
+      canSkirmish = false;
       attackReason = `Fair Play Guard: target (${target.powerScore}) is >2.2× stronger than your pack (${safeMyPower}).`;
-    } else if (raidWait > 0) {
-      canAttack = false;
-      attackReason = `War Party recovering (${raidWait}s raid cooldown).`;
+      skirmishReason = attackReason;
+    } else {
+      if (raidWait > 0) {
+        canAttack = false;
+        attackReason = `War Party recovering (${raidWait}s raid cooldown).`;
+      }
+      if (skirmishWait > 0) {
+        canSkirmish = false;
+        skirmishReason = `Scouts recovering (${skirmishWait}s skirmish cooldown).`;
+      }
     }
 
     return {
@@ -1208,9 +1403,13 @@ class AwooOnlineService {
       visitReason,
       canAttack,
       attackReason,
+      canSkirmish,
+      skirmishReason,
       fairBandLabel,
       shieldRemainingSec,
-      winChancePct
+      winChancePct,
+      skirmishWinChancePct,
+      isAllied
     };
   }
 
@@ -1270,6 +1469,290 @@ class AwooOnlineService {
       });
       await this.fetchWorldTerritories();
       return { ok: true };
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, path);
+    }
+  }
+
+  async proposePackAlliance(
+    target: TerritoryClaim,
+    myPackStats: { packName: string; powerScore: number }
+  ): Promise<{ ok: boolean; error?: string }> {
+    if (!this.user || !this.profile) {
+      return { ok: false, error: 'Sign in required to propose a pack alliance.' };
+    }
+    if (!this.myTerritory) {
+      return { ok: false, error: 'Place your pack territory on the map before proposing alliances.' };
+    }
+    if (target.ownerUid === this.user.uid) {
+      return { ok: false, error: 'Cannot ally with your own pack.' };
+    }
+    if (this.isAlliedWith(target)) {
+      return { ok: false, error: `Already allied with ${target.packName}.` };
+    }
+    if ((this.myTerritory.alliedUids || []).length >= MAX_ALLIED_PACKS) {
+      return { ok: false, error: `Alliance limit reached (${MAX_ALLIED_PACKS} allied packs max).` };
+    }
+    if (this.hasPendingAllianceWith(target.ownerUid)) {
+      return { ok: false, error: `An alliance proposal with ${target.packName} is already pending.` };
+    }
+
+    const now = Date.now();
+    const id = `tea_${this.user.uid.slice(0, 6)}_${now.toString(36)}`;
+    const path = `territory_events/${id}`;
+    const actorPackName = sanitizeString(myPackStats.packName || this.localPackName, 36, this.profile.packName);
+    const spoilsNote = sanitizeString(`${actorPackName} proposed a Pack Alliance Pact with ${target.packName}.`, 140);
+
+    try {
+      await setDoc(doc(db, 'territory_events', id), {
+        id,
+        kind: 'alliance_request',
+        sectorId: target.id,
+        actorUid: this.user.uid,
+        actorUsername: this.profile.username,
+        actorPackName,
+        actorPower: Math.max(10, Math.min(5000, Math.round(myPackStats.powerScore || 100))),
+        targetUid: target.ownerUid,
+        targetPackName: sanitizeString(target.packName, 36, 'Wild Pack'),
+        outcome: 'proposed',
+        spoilsNote,
+        deltaIntegrity: 2,
+        createdAtMs: now,
+        createdAt: serverTimestamp()
+      });
+      this.markTerritoryEventSeen(id);
+      this.sendWs({
+        type: 'territory:interact',
+        eventId: id,
+        kind: 'alliance_request',
+        sectorId: target.id,
+        targetUid: target.ownerUid,
+        actorPower: myPackStats.powerScore,
+        outcome: 'proposed',
+        spoilsNote,
+        deltaIntegrity: 2
+      });
+      await this.fetchWorldTerritories();
+      return { ok: true };
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, path);
+    }
+  }
+
+  async acceptPackAlliance(
+    targetUid: string,
+    myPackStats: { packName: string; powerScore: number }
+  ): Promise<{ ok: boolean; error?: string; targetPackName?: string }> {
+    if (!this.user || !this.profile) {
+      return { ok: false, error: 'Sign in required to accept an alliance.' };
+    }
+    if (!this.myTerritory) {
+      return { ok: false, error: 'Place your pack territory on the map to seal alliances.' };
+    }
+    const targetClaim = this.worldTerritories.find((c) => c.ownerUid === targetUid);
+    if (!targetClaim) {
+      return { ok: false, error: 'The requesting pack does not currently hold a map sector.' };
+    }
+    if ((this.myTerritory.alliedUids || []).length >= MAX_ALLIED_PACKS) {
+      return { ok: false, error: `Alliance limit reached (${MAX_ALLIED_PACKS} allied packs max).` };
+    }
+
+    await this.syncAcceptedAllyUid(targetUid);
+    const now = Date.now();
+    const id = `tey_${this.user.uid.slice(0, 6)}_${now.toString(36)}`;
+    const path = `territory_events/${id}`;
+    const actorPackName = sanitizeString(myPackStats.packName || this.localPackName, 36, this.profile.packName);
+    const spoilsNote = sanitizeString(`${actorPackName} sealed an Alliance Pact with ${targetClaim.packName}!`, 140);
+
+    try {
+      await setDoc(doc(db, 'territory_events', id), {
+        id,
+        kind: 'alliance_accept',
+        sectorId: targetClaim.id,
+        actorUid: this.user.uid,
+        actorUsername: this.profile.username,
+        actorPackName,
+        actorPower: Math.max(10, Math.min(5000, Math.round(myPackStats.powerScore || 100))),
+        targetUid: targetClaim.ownerUid,
+        targetPackName: sanitizeString(targetClaim.packName, 36, 'Wild Pack'),
+        outcome: 'allied',
+        spoilsNote,
+        deltaIntegrity: 5,
+        createdAtMs: now,
+        createdAt: serverTimestamp()
+      });
+      this.markTerritoryEventSeen(id);
+      this.sendWs({
+        type: 'territory:interact',
+        eventId: id,
+        kind: 'alliance_accept',
+        sectorId: targetClaim.id,
+        targetUid: targetClaim.ownerUid,
+        actorPower: myPackStats.powerScore,
+        outcome: 'allied',
+        spoilsNote,
+        deltaIntegrity: 5
+      });
+      await this.fetchWorldTerritories();
+      return { ok: true, targetPackName: targetClaim.packName };
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, path);
+    }
+  }
+
+  async breakPackAlliance(targetUid: string): Promise<{ ok: boolean; error?: string }> {
+    if (!this.user || !this.myTerritory) {
+      return { ok: false, error: 'You must hold a territory to manage alliances.' };
+    }
+    const nextAllies = sanitizeUidList(this.myTerritory.alliedUids).filter((id) => id !== targetUid);
+    const path = `world_territories/${this.myTerritory.id}`;
+    try {
+      await updateDoc(doc(db, 'world_territories', this.myTerritory.id), {
+        alliedUids: nextAllies,
+        updatedAt: serverTimestamp()
+      });
+      this.myTerritory.alliedUids = nextAllies;
+      this.sendWs({ type: 'territory:placed', sectorId: this.myTerritory.id });
+      await this.fetchWorldTerritories();
+      return { ok: true };
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, path);
+    }
+  }
+
+  async sendAllianceGift(
+    target: TerritoryClaim,
+    giftRes: string,
+    giftAmount: number,
+    myPackStats: { packName: string; powerScore: number }
+  ): Promise<{ ok: boolean; error?: string }> {
+    if (!this.user || !this.profile) {
+      return { ok: false, error: 'Sign in required to send a care package.' };
+    }
+    if (target.ownerUid === this.user.uid) {
+      return { ok: false, error: 'Cannot send a care package to your own sector.' };
+    }
+    if (!ALLOWED_GIFT_RESOURCES.has(giftRes)) {
+      return { ok: false, error: 'Unsupported care package resource.' };
+    }
+    const cleanAmt = Math.max(1, Math.min(50, Math.round(giftAmount || 0)));
+    const now = Date.now();
+    const wait = Math.max(0, Math.ceil((GIFT_COOLDOWN_MS - (now - this.lastGiftAtMs)) / 1000));
+    if (wait > 0) {
+      return { ok: false, error: `Courier recovering (${wait}s cooldown before next care package).` };
+    }
+
+    const id = `teg_${this.user.uid.slice(0, 6)}_${now.toString(36)}`;
+    const path = `territory_events/${id}`;
+    const actorPackName = sanitizeString(myPackStats.packName || this.localPackName, 36, this.profile.packName);
+    const spoilsNote = sanitizeString(`${actorPackName} sent ${cleanAmt} ${giftRes} care package to ${target.packName}.`, 140);
+
+    try {
+      await setDoc(doc(db, 'territory_events', id), {
+        id,
+        kind: 'alliance_gift',
+        sectorId: target.id,
+        actorUid: this.user.uid,
+        actorUsername: this.profile.username,
+        actorPackName,
+        actorPower: Math.max(10, Math.min(5000, Math.round(myPackStats.powerScore || 100))),
+        targetUid: target.ownerUid,
+        targetPackName: sanitizeString(target.packName, 36, 'Wild Pack'),
+        outcome: 'gift_sent',
+        spoilsNote,
+        deltaIntegrity: 3,
+        giftRes,
+        giftAmount: cleanAmt,
+        createdAtMs: now,
+        createdAt: serverTimestamp()
+      });
+      this.lastGiftAtMs = now;
+      this.markTerritoryEventSeen(id);
+      this.sendWs({
+        type: 'territory:interact',
+        eventId: id,
+        kind: 'alliance_gift',
+        sectorId: target.id,
+        targetUid: target.ownerUid,
+        actorPower: myPackStats.powerScore,
+        outcome: 'gift_sent',
+        spoilsNote,
+        deltaIntegrity: 3,
+        giftRes,
+        giftAmount: cleanAmt
+      });
+      await this.fetchWorldTerritories();
+      return { ok: true };
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, path);
+    }
+  }
+
+  async launchBorderSkirmish(
+    target: TerritoryClaim,
+    myPackStats: { packName: string; powerScore: number },
+    champion: { name: string; coatPrimary: string; coatSecondary: string; eyeColor: string; mutation: string }
+  ): Promise<{ ok: boolean; error?: string; won?: boolean; winChancePct?: number; spoilsNote?: string }> {
+    if (!this.user || !this.profile) {
+      return { ok: false, error: 'Sign in required to launch a border skirmish.' };
+    }
+    const check = this.evaluateTerritoryFairness(target, myPackStats.powerScore);
+    if (!check.canSkirmish) {
+      return { ok: false, error: check.skirmishReason };
+    }
+
+    const now = Date.now();
+    const won = Math.random() * 100 < check.skirmishWinChancePct;
+    const outcome = won ? 'skirmish_win' : 'skirmish_repelled';
+    const deltaIntegrity = won ? -5 : 3;
+    const actorPackName = sanitizeString(myPackStats.packName || this.localPackName, 36, this.profile.packName);
+    const spoilsNote = sanitizeString(
+      won
+        ? `${champion.name} won a light border clash vs ${target.packName} (+2 Knowledge, +1 Bone).`
+        : `${target.packName}'s patrols drove back ${champion.name}'s skirmishers cleanly.`,
+      140
+    );
+
+    const id = `tes_${this.user.uid.slice(0, 6)}_${now.toString(36)}`;
+    const path = `territory_events/${id}`;
+    try {
+      await setDoc(doc(db, 'territory_events', id), {
+        id,
+        kind: 'skirmish',
+        sectorId: target.id,
+        actorUid: this.user.uid,
+        actorUsername: this.profile.username,
+        actorPackName,
+        actorPower: Math.max(10, Math.min(5000, Math.round(myPackStats.powerScore || 100))),
+        targetUid: target.ownerUid,
+        targetPackName: sanitizeString(target.packName, 36, 'Wild Pack'),
+        outcome,
+        spoilsNote,
+        deltaIntegrity,
+        createdAtMs: now,
+        createdAt: serverTimestamp()
+      });
+
+      this.lastSkirmishAtMs = now;
+      this.markTerritoryEventSeen(id);
+      this.sendWs({
+        type: 'territory:interact',
+        eventId: id,
+        kind: 'skirmish',
+        sectorId: target.id,
+        targetUid: target.ownerUid,
+        actorPower: myPackStats.powerScore,
+        outcome,
+        spoilsNote,
+        deltaIntegrity,
+        envoyName: champion.name,
+        coatPrimary: champion.coatPrimary,
+        coatSecondary: champion.coatSecondary,
+        eyeColor: champion.eyeColor,
+        mutation: champion.mutation
+      });
+      await this.fetchWorldTerritories();
+      return { ok: true, won, winChancePct: check.skirmishWinChancePct, spoilsNote };
     } catch (err) {
       handleFirestoreError(err, OperationType.CREATE, path);
     }

@@ -23,3 +23,4 @@
 12. **Blanket User Scraping**: Calling `list` on `/users` or `/pack_saves` -> rejected by `allow list: if false`.
 13. **Territory Claim Hijack**: Creating or updating `/world_territories/S_1_1` with `ownerUid: "victimUid"` or overwriting someone else's existing claim -> rejected by `ownerUid == request.auth.uid`.
 14. **Self-Raid / Phantom Territory Event**: Creating `/territory_events/{id}` targeting a non-existent sector or `targetUid == request.auth.uid` -> rejected by `targetUid != request.auth.uid` and `exists()`/`get()` check on `/world_territories/{sectorId}`.
+15. **Oversized Alliance List / Gift Tampering**: Adding > 8 UIDs to `alliedUids`, setting `territorySlots > 6`, or setting `giftAmount > 50` on `/territory_events/{id}` -> rejected by range/array size rules.

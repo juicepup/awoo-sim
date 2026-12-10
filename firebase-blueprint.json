@@ -111,6 +111,9 @@
         "movedAtMs": { "type": "number" },
         "wins": { "type": "number" },
         "raidsFended": { "type": "number" },
+        "territorySlots": { "type": "number" },
+        "alliedUids": { "type": "array" },
+        "bannerMotif": { "type": "string", "minLength": 0, "maxLength": 32 },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -118,11 +121,11 @@
     },
     "TerritoryEvent": {
       "title": "TerritoryEvent",
-      "description": "Cross-pack envoy visit or fair border raid targeting a player-placed territory.",
+      "description": "Cross-pack envoy visit, alliance request/gift, border skirmish, or fair raid targeting a player-placed territory.",
       "type": "object",
       "properties": {
         "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
-        "kind": { "type": "string", "enum": ["visit", "raid"] },
+        "kind": { "type": "string", "enum": ["visit", "raid", "alliance_request", "alliance_accept", "alliance_gift", "skirmish"] },
         "sectorId": { "type": "string", "minLength": 5, "maxLength": 16, "pattern": "^S_[0-9]+_[0-9]+$" },
         "actorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "actorUsername": { "type": "string", "minLength": 2, "maxLength": 24 },
@@ -130,9 +133,11 @@
         "actorPower": { "type": "number" },
         "targetUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "targetPackName": { "type": "string", "minLength": 1, "maxLength": 36 },
-        "outcome": { "type": "string", "enum": ["friendly", "victory", "repelled"] },
+        "outcome": { "type": "string", "enum": ["friendly", "victory", "repelled", "proposed", "allied", "gift_sent", "skirmish_win", "skirmish_repelled"] },
         "spoilsNote": { "type": "string", "minLength": 1, "maxLength": 140 },
         "deltaIntegrity": { "type": "number" },
+        "giftRes": { "type": "string", "minLength": 0, "maxLength": 24 },
+        "giftAmount": { "type": "number" },
         "createdAtMs": { "type": "number" },
         "createdAt": { "type": "string", "format": "date-time" }
       },

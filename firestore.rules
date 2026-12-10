@@ -74,6 +74,12 @@ service cloud.firestore {
         && (list.size() == 0 || (list[0] is string && list[0].size() >= 1 && list[0].size() <= 48));
     }
 
+    function isValidAlliedUids(list) {
+      return list is list
+        && list.size() <= 8
+        && (list.size() == 0 || isValidId(list[0]));
+    }
+
     function isValidStudListing(data, listingId) {
       return data.keys().hasAll([
           'id', 'ownerUid', 'ownerUsername', 'packName', 'wolfName',
@@ -149,7 +155,8 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'id', 'gx', 'gy', 'zone', 'ownerUid', 'ownerUsername', 'packName',
           'royalTitle', 'powerScore', 'defenseRating', 'fortify', 'shieldUntilMs', 'movedAtMs',
-          'wins', 'raidsFended', 'createdAt', 'updatedAt'
+          'wins', 'raidsFended', 'territorySlots', 'alliedUids', 'bannerMotif',
+          'createdAt', 'updatedAt'
         ])
         && data.id is string && data.id == sectorId && isValidSectorId(data.id)
         && data.gx is number && data.gx >= 0 && data.gx <= 9
@@ -166,6 +173,9 @@ service cloud.firestore {
         && data.movedAtMs is number && data.movedAtMs >= 0 && data.movedAtMs <= 9999999999999
         && data.wins is number && data.wins >= 0 && data.wins <= 100000
         && data.raidsFended is number && data.raidsFended >= 0 && data.raidsFended <= 100000
+        && (!('territorySlots' in data) || (data.territorySlots is number && data.territorySlots >= 1 && data.territorySlots <= 6))
+        && (!('alliedUids' in data) || isValidAlliedUids(data.alliedUids))
+        && (!('bannerMotif' in data) || (data.bannerMotif is string && data.bannerMotif.size() <= 32))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -179,10 +189,10 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'id', 'kind', 'sectorId', 'actorUid', 'actorUsername', 'actorPackName',
           'actorPower', 'targetUid', 'targetPackName', 'outcome', 'spoilsNote',
-          'deltaIntegrity', 'createdAtMs', 'createdAt'
+          'deltaIntegrity', 'giftRes', 'giftAmount', 'createdAtMs', 'createdAt'
         ])
         && data.id is string && data.id == eventId && isValidId(data.id)
-        && data.kind is string && data.kind.size() <= 12 && data.kind in ['visit', 'raid']
+        && data.kind is string && data.kind.size() <= 20 && data.kind in ['visit', 'raid', 'alliance_request', 'alliance_accept', 'alliance_gift', 'skirmish']
         && data.sectorId is string && isValidSectorId(data.sectorId)
         && data.actorUid is string && isValidId(data.actorUid)
         && data.actorUsername is string && data.actorUsername.size() >= 2 && data.actorUsername.size() <= 24
@@ -190,9 +200,11 @@ service cloud.firestore {
         && data.actorPower is number && data.actorPower >= 10 && data.actorPower <= 5000
         && data.targetUid is string && isValidId(data.targetUid)
         && data.targetPackName is string && data.targetPackName.size() >= 1 && data.targetPackName.size() <= 36
-        && data.outcome is string && data.outcome.size() <= 16 && data.outcome in ['friendly', 'victory', 'repelled']
+        && data.outcome is string && data.outcome.size() <= 24 && data.outcome in ['friendly', 'victory', 'repelled', 'proposed', 'allied', 'gift_sent', 'skirmish_win', 'skirmish_repelled']
         && data.spoilsNote is string && data.spoilsNote.size() >= 1 && data.spoilsNote.size() <= 140
         && data.deltaIntegrity is number && data.deltaIntegrity >= -20 && data.deltaIntegrity <= 20
+        && (!('giftRes' in data) || (data.giftRes is string && data.giftRes.size() <= 24))
+        && (!('giftAmount' in data) || (data.giftAmount is number && data.giftAmount >= 0 && data.giftAmount <= 50))
         && data.createdAtMs is number && data.createdAtMs >= 0 && data.createdAtMs <= 9999999999999
         && data.createdAt is timestamp;
     }
@@ -347,12 +359,13 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'ownerUsername', 'packName', 'royalTitle', 'powerScore', 'defenseRating',
-          'fortify', 'shieldUntilMs', 'movedAtMs', 'wins', 'raidsFended', 'updatedAt'
+          'fortify', 'shieldUntilMs', 'movedAtMs', 'wins', 'raidsFended',
+          'territorySlots', 'alliedUids', 'bannerMotif', 'updatedAt'
         ]);
       allow delete: if isSignedIn() && isValidSectorId(sectorId) && existing().ownerUid == request.auth.uid;
     }
 
-    // Cross-Pack Visit & Fair Raid Events
+    // Cross-Pack Visit, Alliance, Gift, Skirmish & Fair Raid Events
     match /territory_events/{eventId} {
       allow get: if isSignedIn() && isValidId(eventId);
       allow list: if isSignedIn() && existing().createdAtMs >= 0;

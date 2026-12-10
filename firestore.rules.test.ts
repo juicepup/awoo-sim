@@ -15,5 +15,6 @@ export const DIRTY_DOZEN_CASES = [
   { name: 'Oversized pack save payload (> 250KB)', path: '/pack_saves/u1', op: 'update', expect: 'PERMISSION_DENIED' },
   { name: 'Blanket list scraping on /users', path: '/users', op: 'list', expect: 'PERMISSION_DENIED' },
   { name: 'Territory claim overwrite / hijack on /world_territories/S_1_1', path: '/world_territories/S_1_1', op: 'update', expect: 'PERMISSION_DENIED' },
-  { name: 'Phantom sector event on /territory_events/e1', path: '/territory_events/e1', op: 'create', expect: 'PERMISSION_DENIED' }
+  { name: 'Phantom sector event on /territory_events/e1', path: '/territory_events/e1', op: 'create', expect: 'PERMISSION_DENIED' },
+  { name: 'Oversized alliedUids / giftAmount tamper', path: '/world_territories/S_1_1', op: 'update', expect: 'PERMISSION_DENIED' }
 ];
