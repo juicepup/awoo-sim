@@ -1774,6 +1774,14 @@
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .setup-wolf-preview-lg {
+      width: 88px;
+      height: 66px;
+      background: radial-gradient(circle at 50% 42%, #232c33 0%, #12171b 100%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
     }
 
     .setup-fields-2 {
@@ -4706,12 +4714,12 @@
                     </div>
                     <div class="zoom-preset-grid">
                       <button type="button" class="zoom-preset-btn active" data-zoom-preset="1">1.0x</button>
-                      <button type="button" class="zoom-preset-btn" data-zoom-preset="1.5">1.5x</button>
                       <button type="button" class="zoom-preset-btn" data-zoom-preset="2">2.0x</button>
-                      <button type="button" class="zoom-preset-btn" data-zoom-preset="2.6">2.6x</button>
+                      <button type="button" class="zoom-preset-btn" data-zoom-preset="3.8">3.8x</button>
+                      <button type="button" class="zoom-preset-btn" data-zoom-preset="6">6.0x</button>
                     </div>
                     <div class="zoom-slider-row">
-                      <input type="range" id="zoomRangeSlider" min="100" max="280" step="5" value="100" aria-label="Camera Zoom Level" />
+                      <input type="range" id="zoomRangeSlider" min="100" max="650" step="10" value="100" aria-label="Camera Zoom Level" />
                     </div>
                     <div class="zoom-menu-hint">
                       <span data-i18n="zoom.dragHint">Drag empty space or pinch to pan &amp; zoom.</span>
@@ -14410,10 +14418,12 @@
             thought: "The snarling raiders bring it all back — falling back to the Den!"
           });
         }
-        const tacticalRetreat = minHp < 28 || (wolf.statuses.bleeding && minHp < 34);
-        const retreatThreshold = hasDisorder(wolf, "glass_cannon") ? 84 : isCautious ? 54 : isReckless ? 26 : 36;
+        const tacticalRetreat = minHp < 26 || (wolf.statuses.bleeding && minHp < 32);
+        const retreatThreshold = hasDisorder(wolf, "glass_cannon") ? 84 : isCautious ? 50 : isReckless ? 22 : 34;
+        const combatBreakHp = hasDisorder(wolf, "glass_cannon") ? 80 : isCautious ? 46 : isReckless ? 22 : 30;
+        const tooHurtToFight = tacticalRetreat || minHp < combatBreakHp || (wolf.statuses.bleeding && minHp < combatBreakHp + 6);
         if ((tacticalRetreat || minHp < retreatThreshold || (isCautious && wolf.statuses.bleeding) || (isWolfInjured(wolf) && (state.inventory.herbalPoultices > 0 || state.inventory.woodenSplints > 0 || hasBuilding("medical_nest")))) && wolf.state !== "FLEEING") {
-          const medScore = (tacticalRetreat ? 192 : minHp < retreatThreshold ? 148 : 78 + (100 - minHp) * 0.7) + focusBonus(["care"]);
+          const medScore = (tacticalRetreat ? 192 : minHp < retreatThreshold ? 148 : 62 + (100 - minHp) * 0.55) + focusBonus(["care"]);
           addCand("GO_MEDICAL", medScore, "GO_MEDICAL", getMedicalTarget(), tacticalRetreat ? "Tactical Retreat to Medical Nest" : (hasBuilding("medical_nest") ? "Resting in Medical Nest+" : "Resting at Medical Nest"));
         }
 
@@ -14460,25 +14470,25 @@
         const pupsPresent = hasLivingPackPups();
         const rallyBoost = state.campRallyActive ? 78 : 0;
         const blockRaidByTrauma = hasTrauma(wolf, "combat_ptsd") && (minHp < 55 || wolf.needs.safety < 55);
-        if (state.raiders.length > 0 && !wolf.isPup && !tacticalRetreat && !blockRaidByTrauma && !isWolfInjured(wolf) && !hasDisorder(wolf, "abject_cowardice") && (!isCautious || wolf.gear.spear || state.campRallyActive)) {
+        if (state.raiders.length > 0 && !wolf.isPup && !tooHurtToFight && !blockRaidByTrauma && !hasDisorder(wolf, "abject_cowardice") && (!isCautious || wolf.gear.spear || state.campRallyActive)) {
           const carryingRaider = state.raiders.find((r) => r.alive && r.carryingPupId);
           const targetRaider = carryingRaider || state.raiders.find((r) => r.alive && !r.retreating);
           if (targetRaider) {
             const roleCombat = (wolf.trait === "Aggressor" || wolf.trait === "Vanguard" ? 38 : wolf.trait === "Warden" ? 36 : 0);
             const pupEmergency = (targetRaider.carryingPupId ? 120 : targetRaider.targetPupId ? 62 : pupsPresent ? 22 : 0);
-            let defScore = 82 + pupEmergency + rallyBoost + (isReckless ? 44 : 0) + roleCombat + (wolf.gear.spear ? 24 : 0) + royal.patrolBonus + (strVal - 10) * 2.5 + (domVal - 9) * 1.5;
+            let defScore = 88 + pupEmergency + rallyBoost + (isReckless ? 44 : 0) + roleCombat + (wolf.gear.spear ? 24 : 0) + royal.patrolBonus + (strVal - 10) * 2.5 + (domVal - 9) * 1.5;
             defScore += (hasDisorder(wolf, "anxious_paranoid") ? 30 : 0) + (hasDisorder(wolf, "feral_frenzy") ? 22 : 0) + getPackAuraBoost(wolf, "patrol") + focusBonus(["defense"]) + borderUrgentBoost;
             defScore *= skillBias("patrol");
             addCand("GO_INTERCEPT", defScore, "GO_INTERCEPT", { raiderId: targetRaider.id, x: targetRaider.x, y: targetRaider.y }, targetRaider.carryingPupId ? `Rescuing pup from ${targetRaider.name}` : `Intercepting ${targetRaider.name}`);
           }
         }
 
-        if ((state.predators || []).length > 0 && !wolf.isPup && !tacticalRetreat && !hasTrauma(wolf, "predator_phobia") && !isWolfInjured(wolf) && !hasDisorder(wolf, "abject_cowardice") && (!isCautious || wolf.gear.spear || state.campRallyActive)) {
+        if ((state.predators || []).length > 0 && !wolf.isPup && !tooHurtToFight && !hasTrauma(wolf, "predator_phobia") && !hasDisorder(wolf, "abject_cowardice") && (!isCautious || wolf.gear.spear || state.campRallyActive)) {
           const targetPred = state.predators.find((pr) => pr.alive && !pr.retreating);
           if (targetPred) {
             const roleCombat = (wolf.trait === "Aggressor" || wolf.trait === "Vanguard" ? 40 : wolf.trait === "Warden" ? 38 : 0);
             const pupThreatBoost = pupsPresent ? 68 : 0;
-            let predScore = 88 + pupThreatBoost + rallyBoost + (isReckless ? 40 : 0) + roleCombat + (wolf.gear.spear ? 24 : 0) + royal.patrolBonus + (strVal - 10) * 2.5 + (domVal - 9) * 1.5;
+            let predScore = 92 + pupThreatBoost + rallyBoost + (isReckless ? 40 : 0) + roleCombat + (wolf.gear.spear ? 24 : 0) + royal.patrolBonus + (strVal - 10) * 2.5 + (domVal - 9) * 1.5;
             predScore += (hasDisorder(wolf, "feral_frenzy") ? 24 : 0) + getPackAuraBoost(wolf, "patrol") + focusBonus(["defense"]) + borderUrgentBoost;
             predScore *= skillBias("patrol");
             addCand("GO_INTERCEPT_PREDATOR", predScore, "GO_INTERCEPT_PREDATOR", { predId: targetPred.id, x: targetPred.x, y: targetPred.y }, `Repelling ${targetPred.name}`);
@@ -14492,7 +14502,7 @@
               const inCamp = isInsideClearing(targetScav.x, targetScav.y);
               const scavScore = (104 + (targetScav.phase === "circling" ? 26 : 0) + (inCamp ? 16 : 0) + rallyBoost * 0.65 + (isWolfInjured(wolf) && minHp >= 32 ? 12 : 0) + focusBonus(["hunt", "defense"])) * skillBias("patrol");
               addCand("GO_SHOO_SCAVENGER", scavScore, "GO_SHOO_SCAVENGER", { scavId: targetScav.id, x: targetScav.x, y: targetScav.y }, `Shooing ${targetScav.name}`);
-            } else if (targetScav.type === "bear" && !isWolfInjured(wolf)) {
+            } else if (targetScav.type === "bear" && !tooHurtToFight) {
               const scavScore = (92 + (targetScav.phase === "circling" ? 22 : 0) + rallyBoost * 0.6 + (isReckless ? 24 : 0) + focusBonus(["hunt", "defense"])) * skillBias("patrol");
               addCand("GO_DEFEND_CARCASS", scavScore, "GO_DEFEND_CARCASS", { scavId: targetScav.id, x: targetScav.x, y: targetScav.y }, `Chasing ${targetScav.name}`);
             }
@@ -14500,12 +14510,12 @@
         }
 
         const hostileVisitor = state.wolves.find((w) => w.alive && w.isVisitor && w.visitorMeta?.hostile);
-        if (hostileVisitor && !wolf.isPup && !tacticalRetreat && !isWolfInjured(wolf) && !hasDisorder(wolf, "abject_cowardice") && (!isCautious || wolf.gear.spear || state.campRallyActive)) {
-          const hScore = 114 + rallyBoost + (isReckless ? 38 : 0) + (wolf.gear.spear ? 20 : 0) + (strVal - 10) * 2.5 + focusBonus(["defense"]);
+        if (hostileVisitor && !wolf.isPup && !tooHurtToFight && !hasDisorder(wolf, "abject_cowardice") && (!isCautious || wolf.gear.spear || state.campRallyActive)) {
+          const hScore = 116 + rallyBoost + (isReckless ? 38 : 0) + (wolf.gear.spear ? 20 : 0) + (strVal - 10) * 2.5 + focusBonus(["defense"]);
           addCand("GO_INTERCEPT_VISITOR", hScore, "GO_INTERCEPT_VISITOR", { visitorId: hostileVisitor.id, x: hostileVisitor.x, y: hostileVisitor.y }, `Repelling hostile ${hostileVisitor.name}`);
         }
 
-        if (state.campRallyActive && !wolf.isPup && !tacticalRetreat && !isWolfInjured(wolf) && wolf.needs.hunger > 22) {
+        if (state.campRallyActive && !wolf.isPup && !tooHurtToFight && wolf.needs.hunger > 22) {
           const angR = Math.random() * Math.PI * 2;
           addCand("RALLY_DEFEND", 136, "RALLY_DEFEND", { x: LANDMARKS.den.x + Math.cos(angR) * 76, y: LANDMARKS.den.y + Math.sin(angR) * 56 }, "Guarding Camp Perimeter");
         }
@@ -16157,19 +16167,17 @@
           return;
         }
 
-        // Calculate wolf strike damage (includes Best Friend aura, Flanking bonus, and Wetness accuracy debuff)
+        // Calculate wolf strike damage (scaled by battle metrics, Best Friend aura, Flanking bonus, and Wetness accuracy debuff)
         const royal = getRoyalAuraMods();
-        let strike = (stats ? stats.biteDamage * 0.94 : 20) + (p.bravery / 100) * 12 + getTraitDef(wolf.trait).combatBonus * 18 + royal.huntBonus * 22 + getBuildingLevel("war_room") * 4;
-        if (wolf.huntRole === "Striker") strike += 11;
+        const preyMetrics = typeof getWolfBattleMetrics === "function" ? getWolfBattleMetrics(wolf, stats) : { offenseMult: 1.0 };
+        let strike = ((stats ? stats.biteDamage * 0.88 : 18) + (p.bravery / 100) * 8 + royal.huntBonus * 18 + getBuildingLevel("war_room") * 4) * preyMetrics.offenseMult;
+        if (wolf.huntRole === "Striker") strike += 10 * Math.max(0.7, preyMetrics.offenseMult);
         if (isFlankedOrBehind) strike *= 1.25;
-        if ((wolf.wetness || 0) >= 50) strike *= 0.88;
         if (wolf.mutations.includes("Venom Fang")) {
           prey.bleedTimer = Math.max(prey.bleedTimer, 9);
         }
-        if (hasDisorder(wolf, "spontaneous_aggression")) strike *= 1.24;
-        if (hasDisorder(wolf, "feral_frenzy")) strike *= 1.18;
-        if (hasDisorder(wolf, "glass_cannon") && !isWolfInjured(wolf)) strike *= 1.22;
         if (state.worldEvent?.id === "crimson_eclipse") strike *= 1.2;
+        strike = Math.max(6, Math.round(strike));
         const strikeAng = Math.atan2(prey.y - wolf.y, prey.x - wolf.x);
         wolf.facing = strikeAng;
         triggerEntityAnim(wolf, "bite", strikeAng, 0.38);
@@ -16262,16 +16270,24 @@
         if (hasDisorder(wolf, "glass_cannon")) counterRisk *= 0.82;
         if (hasDisorder(wolf, "anxious_paranoid")) counterRisk *= 0.82;
         if (Math.random() < counterRisk) {
+          const metrics = typeof getWolfBattleMetrics === "function" ? getWolfBattleMetrics(wolf, stats) : { dodgePct: stats?.dodgeChancePct || 10, incomingDmgMult: 1.0, breakHpThreshold: 28 };
           const partRoll = Math.random();
           const part = partRoll < 0.34 ? "frontLegs" : partRoll < 0.64 ? "backLegs" : partRoll < 0.88 ? "torso" : "head";
           const frontalMult = (def.dangerousFrontal && !isFlankedOrBehind) ? 1.28 : 1.0;
           const statuses = def.tier === "boss" || def.tier === "high" ? ["bleeding", "limping"] : ["bleeding"];
-          triggerEntityAnim(wolf, "knockback", strikeAng + Math.PI, 0.42);
-          spawnCombatDust(wolf.x, wolf.y, "rgba(218, 198, 172, 0.8)", 4);
-          applyTrauma(wolf, part, Math.round(def.counterDmg * frontalMult), statuses, `${def.name} ${(def.dangerousFrontal && !isFlankedOrBehind) ? "Frontal Gore" : "Charge"}`);
-          playSound("growl");
-          if (wolf.alive && (p.bravery < 40 || wolf.parts.torso.hp < 45)) {
-            setWolfTask(wolf, "FLEEING", { x: LANDMARKS.den.x, y: LANDMARKS.den.y }, "Retreating from hunt!");
+          if (Math.random() * 100 < metrics.dodgePct) {
+            triggerEntityAnim(wolf, "dodge", strikeAng + Math.PI * 0.5, 0.34);
+            addThought(wolf, `Sidestepped the ${def.name}'s counter-rush!`, false);
+          } else {
+            triggerEntityAnim(wolf, "knockback", strikeAng + Math.PI, 0.42);
+            spawnCombatDust(wolf.x, wolf.y, "rgba(218, 198, 172, 0.8)", 4);
+            const cDmg = Math.max(3, Math.round(def.counterDmg * frontalMult * metrics.incomingDmgMult));
+            applyTrauma(wolf, part, cDmg, statuses, `${def.name} ${(def.dangerousFrontal && !isFlankedOrBehind) ? "Frontal Gore" : "Charge"}`);
+            playSound("growl");
+            const minHpAfter = Math.min(wolf.parts.head.hp, wolf.parts.torso.hp, wolf.parts.frontLegs.hp, wolf.parts.backLegs.hp);
+            if (wolf.alive && minHpAfter <= metrics.breakHpThreshold) {
+              setWolfTask(wolf, "FLEEING", { x: LANDMARKS.den.x, y: LANDMARKS.den.y }, "Retreating from hunt!");
+            }
           }
         }
       }
@@ -16583,7 +16599,7 @@
       }
 
       function spawnRaider(opts = {}) {
-        const cap = opts.ignoreCap ? 6 : 2;
+        const cap = opts.ignoreCap ? 10 : 5;
         if ((state.raiders || []).length >= cap) return null;
         if (!opts.silent && !opts.force && (state.raidGlobalCooldownSec || 0) > 0) return null;
 
@@ -16605,7 +16621,7 @@
         const rivalSector = (state.worldMap?.sectors || []).find((s) => s.owner === "rival" || s.zone === "rival_borderlands") || null;
         const pups = state.wolves.filter((w) => w.alive && !w.isVisitor && w.isPup && !w.kidnappedHoldBy);
         const targetPup = pups.length > 0 && Math.random() < (opts.isBulk ? 0.65 : 0.72) ? pups[Math.floor(Math.random() * pups.length)] : null;
-        const baseHp = (opts.isLeader ? 116 : targetPup ? 84 : 74);
+        const baseHp = (opts.isLeader ? 118 : targetPup ? 86 : 76);
         const warn = typeof opts.approachDuration === "number"
           ? { durationSec: opts.approachDuration, watchLvls: getBuildingLevel("watchtower"), scoutCount: 0, hasWeatherMask: false }
           : computeThreatWarningInfo("raid", entry);
@@ -16638,9 +16654,30 @@
         state.raiders.push(raider);
 
         if (!opts.silent) {
-          state.raidGlobalCooldownSec = 115;
+          let companionCount = 0;
+          if (!opts.single) {
+            const desiredCompanions = 1 + ((state.day >= 5 || Math.random() < 0.45) ? 1 : 0);
+            for (let c = 0; c < desiredCompanions; c++) {
+              if ((state.raiders || []).length >= cap) break;
+              const cAng = (c / Math.max(1, desiredCompanions)) * Math.PI * 1.4 + 0.6;
+              const comp = spawnRaider({
+                entry,
+                rivalPack: activePack,
+                isLeader: false,
+                ignoreCap: opts.ignoreCap,
+                silent: true,
+                force: true,
+                approachDuration: warn.durationSec,
+                offsetX: Math.round(Math.cos(cAng) * 18),
+                offsetY: Math.round(Math.sin(cAng) * 14)
+              });
+              if (comp) companionCount++;
+            }
+          }
+          const partyTotal = 1 + companionCount;
+          state.raidGlobalCooldownSec = 85;
           if (packEntry) {
-            packEntry.raidCooldownSec = 135;
+            packEntry.raidCooldownSec = 105;
             packEntry.threatBuildup = 0;
           }
           const detectNote = (warn.watchLvls > 0 || warn.scoutCount > 0 || warn.sentinelCount > 0)
@@ -16648,15 +16685,16 @@
             : warn.hasWeatherMask
               ? "Shortened by weather/night cover."
               : "Rally (R) or shelter pups!";
+          const partyLabel = partyTotal > 1 ? `${partyTotal} ${activePack} raiders led by ${raider.name}` : `Rival ${raider.name} (${activePack})`;
           if (targetPup) {
-            addEvent(`INCOMING RAID (${warn.durationSec}s)! Rival ${raider.name} (${activePack}) scouting from ${entry.name} eyeing pup ${targetPup.name}! ${detectNote}`, "trauma");
-            pushMilestoneToast({ title: `Raider Approaching (${warn.durationSec}s)`, detail: `${raider.name} (${activePack}) at ${entry.name}. Shelter ${targetPup.name} or Rally (R)!`, tone: "trauma", wolfId: targetPup.id });
+            addEvent(`INCOMING RAID (${warn.durationSec}s)! ${partyLabel} scouting from ${entry.name} eyeing pup ${targetPup.name}! ${detectNote}`, "trauma");
+            pushMilestoneToast({ title: `${partyTotal > 1 ? `${partyTotal} Raiders` : "Raider"} Approaching (${warn.durationSec}s)`, detail: `${partyLabel} at ${entry.name}. Shelter ${targetPup.name} or Rally (R)!`, tone: "trauma", wolfId: targetPup.id });
           } else {
-            addEvent(`BORDER WARNING (${warn.durationSec}s)! Rival raider ${raider.name} (${activePack}) approaching from ${entry.name}. ${detectNote}`, "trauma");
-            pushMilestoneToast({ title: `Border Raider (${warn.durationSec}s)`, detail: `${raider.name} (${activePack}) scouting near ${entry.name}.`, tone: "trauma", focusPoint: { x: raider.x, y: raider.y } });
+            addEvent(`BORDER WARNING (${warn.durationSec}s)! ${partyLabel} approaching from ${entry.name}. ${detectNote}`, "trauma");
+            pushMilestoneToast({ title: `${partyTotal > 1 ? `${partyTotal} Border Raiders` : "Border Raider"} (${warn.durationSec}s)`, detail: `${partyLabel} scouting near ${entry.name}.`, tone: "trauma", focusPoint: { x: raider.x, y: raider.y } });
           }
           playSound("hurt");
-          maybeTriggerDangerAutoSlow(targetPup ? `Rival targeting pup ${targetPup.name}` : "Raider approaching border");
+          maybeTriggerDangerAutoSlow(targetPup ? `Rival targeting pup ${targetPup.name}` : "Raiders approaching border");
           spawnAlliedReinforcements(activePack);
         }
         return raider;
@@ -16665,12 +16703,12 @@
       function spawnBulkRaid(packName = null, waveSize = null, force = false) {
         if (!force && (state.raidGlobalCooldownSec || 0) > 0) return [];
         const readyHostile = getReadyHostileRivalPacks();
-        const attacker = packName || (readyHostile.length ? readyHostile[Math.floor(Math.random() * readyHostile.length)] : null);
+        const attacker = packName || (readyHostile.length ? readyHostile[Math.floor(Math.random() * readyHostile.length)] : (force ? getRivalPackNames()[0] : null));
         if (!attacker) return [];
         const packEntry = state.rivalPacks?.[attacker];
         if (!force && packEntry && ((packEntry.recoverySec || 0) > 0 || (packEntry.raidCooldownSec || 0) > 0)) return [];
         const entry = OUTER_NODES[Math.floor(Math.random() * OUTER_NODES.length)];
-        const count = waveSize || (2 + (state.day >= 6 ? 1 : 0) + (Math.random() < 0.35 ? 1 : 0));
+        const count = waveSize || (4 + (state.day >= 4 ? 1 : 0) + (state.day >= 8 ? 1 : 0) + (Math.random() < 0.45 ? 1 : 0));
         const warn = computeThreatWarningInfo("raid", entry);
         const spawned = [];
         for (let i = 0; i < count; i++) {
@@ -16684,15 +16722,15 @@
             silent: true,
             force: true,
             approachDuration: warn.durationSec,
-            offsetX: Math.round(Math.cos(ang) * 18),
-            offsetY: Math.round(Math.sin(ang) * 14)
+            offsetX: Math.round(Math.cos(ang) * 20),
+            offsetY: Math.round(Math.sin(ang) * 16)
           });
           if (r) spawned.push(r);
         }
         if (spawned.length) {
-          state.raidGlobalCooldownSec = 155;
+          state.raidGlobalCooldownSec = 120;
           if (packEntry) {
-            packEntry.raidCooldownSec = 185;
+            packEntry.raidCooldownSec = 145;
             packEntry.threatBuildup = 0;
           }
           addEvent(`PACK INVASION INCOMING (${warn.durationSec}s)! ${attacker} gathered a ${spawned.length}-wolf warband at ${entry.name}! Shelter pups & hit Rally Camp (R)!`, "trauma");
@@ -16706,14 +16744,14 @@
 
       function spawnAlliedReinforcements(threatLabel = "enemy raid") {
         state.alliedDefenders = state.alliedDefenders || [];
-        if (state.alliedDefenders.length >= 2 || !state.rivalPacks) return [];
+        if (state.alliedDefenders.length >= 3 || !state.rivalPacks) return [];
         const alliedPacks = Object.entries(state.rivalPacks).filter(([pn, info]) => pn !== threatLabel && (info.standing ?? 0) >= 45);
         if (!alliedPacks.length) return [];
         const [allyPack] = alliedPacks[Math.floor(Math.random() * alliedPacks.length)];
         const packDef = RIVAL_PACKS[allyPack];
         const entry = OUTER_NODES[Math.floor(Math.random() * OUTER_NODES.length)];
         const names = ["Valken", "Sora", "Kael", "Bryn"];
-        const count = (state.raiders || []).length >= 2 ? 2 : 1;
+        const count = (state.raiders || []).length >= 3 ? 2 : 1;
         const spawned = [];
         for (let i = 0; i < count; i++) {
           const ally = {
@@ -16856,6 +16894,32 @@
           }
         }
 
+        if (!raider.retreating && !raider.carryingPupId) {
+          const blockingAdult = state.wolves.find((w) => w.alive && !w.isVisitor && !w.isPup && w.state !== "FLEEING" && Math.hypot(w.x - raider.x, w.y - raider.y) < 26);
+          if (blockingAdult) {
+            if ((raider.attackCooldown || 0) <= 0) {
+              raider.attackCooldown = 2.4;
+              const bm = typeof getWolfBattleMetrics === "function" ? getWolfBattleMetrics(blockingAdult) : { dodgePct: 10, incomingDmgMult: 1.0, staggerResist: 1.0, breakHpThreshold: 28 };
+              const ang = Math.atan2(blockingAdult.y - raider.y, blockingAdult.x - raider.x);
+              raider.facing = ang;
+              triggerEntityAnim(raider, "lunge", ang, 0.36);
+              if (Math.random() * 100 >= bm.dodgePct) {
+                triggerEntityAnim(blockingAdult, "knockback", ang, 0.40);
+                const rHit = Math.max(5, Math.round((raider.isLeader ? 17 : 12) * bm.incomingDmgMult));
+                applyTrauma(blockingAdult, Math.random() < 0.5 ? "frontLegs" : "torso", rHit, ["bleeding"], raider.name);
+                blockingAdult.staggerTimer = Math.max(blockingAdult.staggerTimer || 0, 0.42 * bm.staggerResist);
+                const minHpAfter = Math.min(blockingAdult.parts.head.hp, blockingAdult.parts.torso.hp, blockingAdult.parts.frontLegs.hp, blockingAdult.parts.backLegs.hp);
+                if (blockingAdult.alive && minHpAfter <= bm.breakHpThreshold) {
+                  setWolfTask(blockingAdult, "FLEEING", getMedicalTarget(), "Tactical retreat to Medical Nest");
+                }
+              } else {
+                triggerEntityAnim(blockingAdult, "dodge", ang + Math.PI * 0.5, 0.32);
+              }
+            }
+            return;
+          }
+        }
+
         const tx = raider.retreating ? raider.exitX : (targetPup ? targetPup.x : targetCarcass ? targetCarcass.x : LANDMARKS.berries.x);
         const ty = raider.retreating ? raider.exitY : (targetPup ? targetPup.y : targetCarcass ? targetCarcass.y : LANDMARKS.berries.y);
         const dx = tx - raider.x;
@@ -16959,44 +17023,114 @@
         }
       }
 
+      function getWolfBattleMetrics(wolf, existingStats = null) {
+        const stats = existingStats || computeWolfStats(wolf);
+        const p = wolf?.personality || getDefaultPersonality(wolf?.trait || "Tinkerer");
+        const strVal = stats?.attributes?.strength?.value ?? 10;
+        const agiVal = stats?.attributes?.agility?.value ?? 10;
+        const staVal = stats?.attributes?.stamina?.value ?? 10;
+        const domVal = stats?.attributes?.dominance?.value ?? 9;
+        const sz = clampSizeGene(wolf?.sizeGene ?? 1.0);
+        const hpRatio = Math.max(0.38, (stats?.currentHealth || 80) / Math.max(1, stats?.maxHealth || 100));
+        const wetMult = (wolf?.wetness || 0) >= 48 ? 0.84 : 1.0;
+        const energyVal = wolf?.needs?.energy ?? 60;
+        const energyMult = energyVal < 15 ? 0.76 : energyVal < 30 ? 0.88 : 1.0;
+        const combatExp = wolf?.skillMemory?.patrol || 0;
+        const muts = Array.isArray(wolf?.mutations) ? wolf.mutations : [];
+        const royal = typeof getRoyalAuraMods === "function" ? getRoyalAuraMods() : { combatBonus: 0 };
+        const traitBonus = getTraitDef(wolf?.trait).combatBonus || 0;
+
+        // Offense multiplier: scales damage & intimidation smoothly on top of biteDamage (0.42-0.75 weak, 1.0 avg, 1.25-1.56 elite)
+        const rawOffense = 1.0
+          + (strVal - 10) * 0.025
+          + (domVal - 9) * 0.015
+          + (sz - 1.0) * 0.16
+          + (p.bravery - 50) * 0.002
+          + traitBonus * 0.55
+          + (royal.combatBonus || 0) * 0.85
+          + (wolf?.gear?.spear ? 0.12 : 0)
+          + (stats?.bestFriendNearby ? 0.12 : 0)
+          + (muts.includes("Redfang Berserker Fangs") ? 0.12 : 0)
+          + (muts.includes("Withered Sinew") ? -0.14 : 0)
+          + (hasDisorder(wolf, "spontaneous_aggression") ? 0.15 : 0)
+          + (hasDisorder(wolf, "feral_frenzy") ? 0.12 : 0)
+          + (hasDisorder(wolf, "glass_cannon") && !isWolfInjured(wolf) ? 0.15 : 0)
+          + Math.min(0.18, combatExp * 0.018);
+        const offenseMult = Math.max(0.42, Math.min(1.56, rawOffense * hpRatio * wetMult * energyMult));
+
+        // Incoming damage multiplier: thin-furred/weak wolves take up to 1.42x hits; armored/tough wolves drop to ~0.42x
+        const furArmor = (stats?.furArmorPct || 0) / 100;
+        const gearArmor = wolf?.gear?.armor ? 0.24 : 0;
+        const toughnessMod = (strVal - 10) * 0.024 + (staVal - 10) * 0.022 + (sz - 1.0) * 0.18;
+        const glassPenalty = hasDisorder(wolf, "glass_cannon") ? -0.18 : 0;
+        const incomingDmgMult = Math.max(0.38, Math.min(1.45, 1.0 - furArmor - gearArmor - toughnessMod - glassPenalty));
+
+        const dodgePct = Math.max(2, Math.min(48, Math.round((stats?.dodgeChancePct || 8) * energyMult * wetMult)));
+        const staggerResist = Math.max(0.55, Math.min(1.35, 1.0 - (staVal - 10) * 0.03 - (sz - 1.0) * 0.25));
+        const strikeCooldown = Math.max(0.82, Math.min(1.55, 1.28 - (agiVal - 10) * 0.032 + (energyVal < 25 ? 0.16 : 0)));
+
+        // Morale / break HP threshold: weak/low-bravery wolves break earlier, tough/brave wolves hold longer
+        const baseBreak = 34 - (p.bravery - 50) * 0.16 - (staVal - 10) * 0.7 - (domVal - 9) * 0.45 - (state?.campRallyActive ? 4 : 0);
+        const breakHpThreshold = Math.max(16, Math.min(44, Math.round(baseBreak)));
+
+        const durabilityScore = 1 / Math.max(0.42, incomingDmgMult);
+        const powerScore = Math.max(0.28, offenseMult * 0.62 + durabilityScore * 0.28 + (dodgePct / 100) * 0.45);
+
+        return {
+          stats,
+          strVal,
+          agiVal,
+          staVal,
+          domVal,
+          offenseMult,
+          incomingDmgMult,
+          dodgePct,
+          staggerResist,
+          strikeCooldown,
+          breakHpThreshold,
+          powerScore,
+          wetMult
+        };
+      }
+
       function resolveRaiderClash(wolf, raider) {
         if (!raider.alive || (raider.retreating && !raider.carryingPupId)) return;
-        const p = wolf.personality || getDefaultPersonality(wolf.trait);
         const stats = computeWolfStats(wolf);
-        const royal = getRoyalAuraMods();
-        const towerDefense = getBuildingLevel("watchtower") * 0.15 + getBuildingLevel("guard_tower") * 0.18;
-        const agiVal = stats?.attributes?.agility?.value || 10;
+        const m = getWolfBattleMetrics(wolf, stats);
+        const towerDefense = getBuildingLevel("watchtower") * 0.12 + getBuildingLevel("guard_tower") * 0.15;
         const combatExp = wolf.skillMemory?.patrol || 0;
-        const hpRatio = Math.max(0.45, (stats?.currentHealth || 80) / Math.max(1, stats?.maxHealth || 100));
-        const wetMult = (wolf.wetness || 0) >= 48 ? 0.85 : 1.0;
-        const fatigueMult = (wolf.needs?.energy || 50) < 25 ? 0.85 : 1.0;
-        const physClashBonus = (((stats?.attributes?.strength?.value || 10) - 10) * 0.024) + ((agiVal - 10) * 0.018) + (((stats?.attributes?.dominance?.value || 9) - 9) * 0.02) + ((stats?.furArmorPct || 0) / 100) * 0.35 + Math.min(0.24, combatExp * 0.022);
-        const power = ((wolf.gear.spear ? 0.34 : 0.14) +
-          (wolf.gear.armor ? 0.16 : 0) +
-          getTraitDef(wolf.trait).combatBonus +
-          royal.combatBonus +
-          physClashBonus +
-          (stats?.bestFriendNearby ? 0.15 : 0) +
-          (wolf.mutations.includes("Redfang Berserker Fangs") ? 0.22 : 0) +
-          (hasDisorder(wolf, "spontaneous_aggression") ? 0.24 : 0) +
-          (hasDisorder(wolf, "anxious_paranoid") ? 0.16 : 0) +
-          (p.bravery / 100) * 0.25 +
-          towerDefense) * hpRatio * wetMult * fatigueMult;
 
         recordWolfSkill(wolf, "patrol", 1);
-        const strikeDmg = Math.round((20 + (stats?.biteDamage || 22) * 0.55 + power * 36) * wetMult);
+        const baseBite = 10 + (stats?.biteDamage || 20) * 0.45 + Math.min(14, combatExp * 1.1) + towerDefense * 10;
+        const strikeDmg = Math.max(7, Math.round(baseBite * m.offenseMult));
         const pushAng = Math.atan2(raider.y - wolf.y, raider.x - wolf.x);
         wolf.facing = pushAng;
         raider.facing = pushAng + Math.PI;
+        wolf.combatCooldown = m.strikeCooldown;
         triggerEntityAnim(wolf, "lunge", pushAng, 0.38);
         triggerEntityAnim(raider, "knockback", pushAng, 0.42);
         spawnCombatDust((wolf.x + raider.x) / 2, (wolf.y + raider.y) / 2, "rgba(218, 200, 174, 0.8)", 5);
         raider.hp -= strikeDmg;
-        raider.staggerTimer = Math.max(raider.staggerTimer || 0, 1.35);
-        raider.x = Math.max(24, Math.min(WORLD_WIDTH - 24, raider.x + Math.cos(pushAng) * 16));
-        raider.y = Math.max(24, Math.min(WORLD_HEIGHT - 24, raider.y + Math.sin(pushAng) * 16));
+        raider.staggerTimer = Math.max(raider.staggerTimer || 0, 0.48 + Math.min(0.45, m.powerScore * 0.22));
+        raider.x = Math.max(24, Math.min(WORLD_WIDTH - 24, raider.x + Math.cos(pushAng) * 12));
+        raider.y = Math.max(24, Math.min(WORLD_HEIGHT - 24, raider.y + Math.sin(pushAng) * 12));
 
-        if (raider.hp <= 0 || Math.random() < power) {
+        // Blood particles on clash
+        for (let i = 0; i < 4; i++) {
+          state.particles.push({
+            x: raider.x, y: raider.y - 4,
+            vx: (Math.random() - 0.5) * 48, vy: -10 - Math.random() * 24,
+            life: 0.42, maxLife: 0.42, color: "#d9534f", size: 2.0
+          });
+        }
+
+        // Raiders fight across multiple exchanges and only break when heavily battered or crushed by overwhelming strength
+        const woundedRoutChance = raider.hp <= raider.maxHp * 0.48
+          ? Math.max(0.06, Math.min(0.68, (m.powerScore - 0.62) * 0.55 + towerDefense * 0.45))
+          : 0;
+        const shouldRout = raider.hp <= 0 || raider.hp <= raider.maxHp * 0.24 || Math.random() < woundedRoutChance;
+
+        if (shouldRout) {
           freeHeldPup(raider, wolf.name);
           raider.retreating = true;
           recordRaiderOutcomeOnRivalPack(raider);
@@ -17033,22 +17167,22 @@
             });
           }
         } else {
-          if (raider.carryingPupId && Math.random() < 0.7) {
+          if (raider.carryingPupId && (strikeDmg >= 22 || raider.hp <= raider.maxHp * 0.65 || Math.random() < 0.42 * m.powerScore)) {
             freeHeldPup(raider, wolf.name);
           }
-          const dodgePct = stats?.dodgeChancePct || 10;
           triggerEntityAnim(raider, "lunge", pushAng + Math.PI, 0.36);
-          if (Math.random() * 100 >= dodgePct) {
+          if (Math.random() * 100 >= m.dodgePct) {
             triggerEntityAnim(wolf, "knockback", pushAng + Math.PI, 0.42);
-            applyTrauma(wolf, Math.random() < 0.5 ? "frontLegs" : "torso", 15, ["bleeding"], "Rival Raider");
-            wolf.staggerTimer = 0.7;
+            const raiderBaseDmg = raider.isLeader ? 19 : 14;
+            const counterDmg = Math.max(5, Math.round(raiderBaseDmg * m.incomingDmgMult * Math.max(0.72, 1 - towerDefense * 0.28)));
+            applyTrauma(wolf, Math.random() < 0.5 ? "frontLegs" : "torso", counterDmg, ["bleeding"], "Rival Raider");
+            wolf.staggerTimer = Math.max(wolf.staggerTimer || 0, 0.48 * m.staggerResist);
           } else {
             triggerEntityAnim(wolf, "dodge", pushAng + Math.PI * 0.5, 0.36);
             addThought(wolf, `Weaved past ${raider.name}'s counter-lunge!`, false);
           }
-          raider.retreating = true;
           const minHpAfter = Math.min(wolf.parts.head.hp, wolf.parts.torso.hp, wolf.parts.frontLegs.hp, wolf.parts.backLegs.hp);
-          if (wolf.alive && (minHpAfter < 28 || (wolf.statuses.bleeding && minHpAfter < 34))) {
+          if (wolf.alive && (minHpAfter <= m.breakHpThreshold || (wolf.statuses.bleeding && minHpAfter <= m.breakHpThreshold + 6))) {
             setWolfTask(wolf, "FLEEING", getMedicalTarget(), "Tactical retreat to Medical Nest");
           }
         }
@@ -17188,22 +17322,21 @@
       function resolvePredatorClash(wolf, pred) {
         if (!pred.alive || pred.retreating) return;
         const def = PREDATOR_DEFS[pred.type] || PREDATOR_DEFS.cougar;
-        const p = wolf.personality || getDefaultPersonality(wolf.trait);
         const stats = computeWolfStats(wolf);
-        const royal = getRoyalAuraMods();
-        const towerDefense = getBuildingLevel("watchtower") * 0.14 + getBuildingLevel("guard_tower") * 0.18;
+        const m = getWolfBattleMetrics(wolf, stats);
+        const towerDefense = getBuildingLevel("watchtower") * 0.12 + getBuildingLevel("guard_tower") * 0.15;
         const combatExp = wolf.skillMemory?.patrol || 0;
-        const wetMult = (wolf.wetness || 0) >= 48 ? 0.86 : 1.0;
-        const dmg = Math.round((18 + (stats?.biteDamage || 22) * 0.85 + Math.min(18, combatExp * 1.4) + (wolf.gear.spear ? 14 : 0) + (wolf.trait === "Vanguard" || wolf.trait === "Aggressor" ? 10 : 0) + royal.combatBonus * 45 + towerDefense * 22) * wetMult);
+        const dmg = Math.max(7, Math.round((11 + (stats?.biteDamage || 20) * 0.68 + Math.min(16, combatExp * 1.25) + towerDefense * 14) * m.offenseMult));
 
         const pushAng = Math.atan2(pred.y - wolf.y, pred.x - wolf.x);
         wolf.facing = pushAng;
         pred.facing = pushAng + Math.PI;
+        wolf.combatCooldown = m.strikeCooldown;
         triggerEntityAnim(wolf, "bite", pushAng, 0.38);
         triggerEntityAnim(pred, "knockback", pushAng, 0.42);
         spawnCombatDust((wolf.x + pred.x) / 2, (wolf.y + pred.y) / 2, "rgba(218, 200, 174, 0.8)", 5);
         pred.hp -= dmg;
-        pred.staggerTimer = Math.max(pred.staggerTimer || 0, 1.1);
+        pred.staggerTimer = Math.max(pred.staggerTimer || 0, 0.52 + Math.min(0.45, m.powerScore * 0.20));
         recordWolfSkill(wolf, "patrol", 1.2);
         for (let i = 0; i < 6; i++) {
           state.particles.push({
@@ -17212,6 +17345,10 @@
             life: 0.45, maxLife: 0.45, color: "#d9534f", size: 2.3
           });
         }
+
+        const predWoundedRout = pred.hp <= pred.maxHp * 0.46
+          ? Math.max(0.05, Math.min(0.55, (m.powerScore - 0.72) * 0.45 + towerDefense * 0.35))
+          : 0;
 
         if (pred.hp <= 0) {
           pred.alive = false;
@@ -17229,7 +17366,7 @@
           addThought(wolf, `Brought down the ${def.name} defending our pack!`, true);
           addEvent(`${wolf.name} slew the invading ${def.name} (+${def.loot.meat} Meat, +${def.loot.pelts} Pelt, +${def.loot.bones} Bones, +1 Knowledge)!`, "scavenge");
           playSound("craft");
-        } else if (pred.hp <= pred.maxHp * 0.28 || (Math.random() < (p.bravery / 220 + towerDefense * 0.5))) {
+        } else if (pred.hp <= pred.maxHp * 0.25 || Math.random() < predWoundedRout) {
           pred.retreating = true;
           state.inventory.pelts += 1;
           if (Math.random() < 0.4) state.inventory.knowledge += 1;
@@ -17238,16 +17375,14 @@
           addEvent(`${wolf.name} drove off the ${def.name} (+1 Pelt, +4 Morale)!`, "scavenge");
           playSound("craft");
         } else {
-          const dodgePct = stats?.dodgeChancePct || 10;
           triggerEntityAnim(pred, "lunge", pushAng + Math.PI, 0.38);
-          if (Math.random() * 100 >= dodgePct) {
+          if (Math.random() * 100 >= m.dodgePct) {
             triggerEntityAnim(wolf, "knockback", pushAng + Math.PI, 0.44);
-            const armorReduce = Math.max(0.45, 1 - (stats?.furArmorPct || 0) / 100 - (wolf.gear.armor ? 0.25 : 0));
-            const hitDmg = Math.max(8, Math.round(def.damage * 0.72 * armorReduce));
+            const hitDmg = Math.max(7, Math.round(def.damage * 0.75 * m.incomingDmgMult));
             applyTrauma(wolf, Math.random() < 0.5 ? "frontLegs" : "torso", hitDmg, ["bleeding"], def.name);
-            wolf.staggerTimer = 0.75;
+            wolf.staggerTimer = Math.max(wolf.staggerTimer || 0, 0.52 * m.staggerResist);
             const minHpAfter = Math.min(wolf.parts.head.hp, wolf.parts.torso.hp, wolf.parts.frontLegs.hp, wolf.parts.backLegs.hp);
-            if (wolf.alive && (minHpAfter < 28 || (wolf.statuses.bleeding && minHpAfter < 34))) {
+            if (wolf.alive && (minHpAfter <= m.breakHpThreshold || (wolf.statuses.bleeding && minHpAfter <= m.breakHpThreshold + 6))) {
               setWolfTask(wolf, "FLEEING", getMedicalTarget(), "Tactical retreat to Medical Nest");
             }
           } else {
@@ -17262,17 +17397,17 @@
         const meta = visitor.visitorMeta;
         const cat = getVisitorCategory(visitor);
         const stats = computeWolfStats(wolf);
-        const p = wolf.personality || getDefaultPersonality(wolf.trait);
-        const wetMult = (wolf.wetness || 0) >= 48 ? 0.86 : 1.0;
-        const strikeDmg = Math.round((16 + (stats?.biteDamage || 22) * 0.65 + (wolf.gear.spear ? 13 : 0) + (wolf.trait === "Vanguard" || wolf.trait === "Aggressor" ? 9 : 0) + (p.bravery / 100) * 12) * wetMult);
+        const m = getWolfBattleMetrics(wolf, stats);
+        const strikeDmg = Math.max(6, Math.round((11 + (stats?.biteDamage || 20) * 0.60) * m.offenseMult));
         const pushAng = Math.atan2(visitor.y - wolf.y, visitor.x - wolf.x);
         wolf.facing = pushAng;
         visitor.facing = pushAng + Math.PI;
+        wolf.combatCooldown = m.strikeCooldown;
         triggerEntityAnim(wolf, "lunge", pushAng, 0.38);
         triggerEntityAnim(visitor, "knockback", pushAng, 0.42);
         spawnCombatDust((wolf.x + visitor.x) / 2, (wolf.y + visitor.y) / 2, "rgba(218, 198, 174, 0.82)", 5);
         meta.hostileHp = Math.max(0, (meta.hostileHp || 100) - strikeDmg);
-        visitor.staggerTimer = Math.max(visitor.staggerTimer || 0, cat === "wizard" ? 0.45 : 0.9);
+        visitor.staggerTimer = Math.max(visitor.staggerTimer || 0, cat === "wizard" ? 0.42 : 0.75);
         recordWolfSkill(wolf, "patrol", 1.2);
 
         const fleeThreshold = cat === "wizard" ? meta.hostileMaxHp * 0.25 : meta.hostileMaxHp * 0.22;
@@ -17294,6 +17429,21 @@
             addEvent(`${wolf.name} repelled hostile visitor ${visitor.name} (+1 Bone)!`, "scavenge");
           }
           playSound("craft");
+        } else {
+          // Hostile visitor strikes back if not broken
+          triggerEntityAnim(visitor, "lunge", pushAng + Math.PI, 0.34);
+          if (Math.random() * 100 >= m.dodgePct) {
+            triggerEntityAnim(wolf, "knockback", pushAng + Math.PI, 0.38);
+            const visDmg = Math.max(5, Math.round((cat === "wizard" ? 13 : 11) * m.incomingDmgMult));
+            applyTrauma(wolf, "torso", visDmg, [], `${visitor.name}`);
+            wolf.staggerTimer = Math.max(wolf.staggerTimer || 0, 0.42 * m.staggerResist);
+            const minHpAfter = Math.min(wolf.parts.head.hp, wolf.parts.torso.hp, wolf.parts.frontLegs.hp, wolf.parts.backLegs.hp);
+            if (wolf.alive && minHpAfter <= m.breakHpThreshold) {
+              setWolfTask(wolf, "FLEEING", getMedicalTarget(), "Tactical retreat to Medical Nest");
+            }
+          } else {
+            triggerEntityAnim(wolf, "dodge", pushAng + Math.PI * 0.5, 0.34);
+          }
         }
       }
 
@@ -18211,6 +18361,7 @@
           return;
         }
         if ((wolf.staggerTimer || 0) > 0) wolf.staggerTimer = Math.max(0, wolf.staggerTimer - dt);
+        if ((wolf.combatCooldown || 0) > 0) wolf.combatCooldown = Math.max(0, wolf.combatCooldown - dt);
         if ((wolf.scentMaskTimer || 0) > 0) wolf.scentMaskTimer = Math.max(0, wolf.scentMaskTimer - dt);
         if ((wolf.shakeTimer || 0) > 0) wolf.shakeTimer = Math.max(0, wolf.shakeTimer - dt);
         if (wolf.combatAnim) {
@@ -18777,42 +18928,51 @@
           case "GO_INTERCEPT": {
             const raider = state.raiders.find((r) => r.id === wolf.target.raiderId && r.alive && (!r.retreating || r.carryingPupId));
             if (!raider) {
-              finishWolfTask(wolf, "GO_INTERCEPT", 4);
+              finishWolfTask(wolf, "GO_INTERCEPT", 2);
               break;
             }
             const ringPt = getCombatApproachPoint(wolf, raider, 24);
             const distCenter = Math.hypot(raider.x - wolf.x, raider.y - wolf.y);
-            if (moveToward(wolf, ringPt.x, ringPt.y, dt) || distCenter < 28) {
+            if ((moveToward(wolf, ringPt.x, ringPt.y, dt) || distCenter < 30) && (wolf.combatCooldown || 0) <= 0) {
               resolveRaiderClash(wolf, raider);
-              finishWolfTask(wolf, "GO_INTERCEPT", 6);
+              if (!wolf.alive || wolf.state !== "GO_INTERCEPT") break;
+              if (!raider.alive || (raider.retreating && !raider.carryingPupId)) {
+                finishWolfTask(wolf, "GO_INTERCEPT", 3);
+              }
             }
             break;
           }
           case "GO_INTERCEPT_PREDATOR": {
             const pred = (state.predators || []).find((pr) => pr.id === wolf.target.predId && pr.alive && !pr.retreating);
             if (!pred) {
-              finishWolfTask(wolf, "GO_INTERCEPT_PREDATOR", 4);
+              finishWolfTask(wolf, "GO_INTERCEPT_PREDATOR", 2);
               break;
             }
             const ringPt = getCombatApproachPoint(wolf, pred, 28);
             const distCenter = Math.hypot(pred.x - wolf.x, pred.y - wolf.y);
-            if (moveToward(wolf, ringPt.x, ringPt.y, dt) || distCenter < 32) {
+            if ((moveToward(wolf, ringPt.x, ringPt.y, dt) || distCenter < 34) && (wolf.combatCooldown || 0) <= 0) {
               resolvePredatorClash(wolf, pred);
-              finishWolfTask(wolf, "GO_INTERCEPT_PREDATOR", 5);
+              if (!wolf.alive || wolf.state !== "GO_INTERCEPT_PREDATOR") break;
+              if (!pred.alive || pred.retreating) {
+                finishWolfTask(wolf, "GO_INTERCEPT_PREDATOR", 3);
+              }
             }
             break;
           }
           case "GO_INTERCEPT_VISITOR": {
             const hVis = state.wolves.find((w) => w.id === wolf.target.visitorId && w.alive && w.isVisitor && w.visitorMeta?.hostile);
             if (!hVis) {
-              finishWolfTask(wolf, "GO_INTERCEPT_VISITOR", 4);
+              finishWolfTask(wolf, "GO_INTERCEPT_VISITOR", 2);
               break;
             }
             const ringPt = getCombatApproachPoint(wolf, hVis, 24);
             const distCenter = Math.hypot(hVis.x - wolf.x, hVis.y - wolf.y);
-            if (moveToward(wolf, ringPt.x, ringPt.y, dt) || distCenter < 30) {
+            if ((moveToward(wolf, ringPt.x, ringPt.y, dt) || distCenter < 32) && (wolf.combatCooldown || 0) <= 0) {
               resolveVisitorClash(wolf, hVis);
-              finishWolfTask(wolf, "GO_INTERCEPT_VISITOR", 4);
+              if (!wolf.alive || wolf.state !== "GO_INTERCEPT_VISITOR") break;
+              if (!hVis.alive || !hVis.visitorMeta?.hostile) {
+                finishWolfTask(wolf, "GO_INTERCEPT_VISITOR", 3);
+              }
             }
             break;
           }
@@ -20655,7 +20815,7 @@
       const ctx = canvas.getContext("2d");
 
       const CAMERA_MIN_ZOOM = 1;
-      const CAMERA_MAX_ZOOM = 2.8;
+      const CAMERA_MAX_ZOOM = 6.5;
 
       const camera = {
         x: CLEARING_CENTER.x,
@@ -20699,11 +20859,11 @@
 
         if (el?.zoomReadout) el.zoomReadout.textContent = `${pct}%`;
         if (el?.zoomMenuPct) el.zoomMenuPct.textContent = `${pct}%`;
-        if (el?.zoomRangeSlider) el.zoomRangeSlider.value = String(Math.max(100, Math.min(280, pct)));
+        if (el?.zoomRangeSlider) el.zoomRangeSlider.value = String(Math.max(100, Math.min(Math.round(CAMERA_MAX_ZOOM * 100), pct)));
 
         document.querySelectorAll("[data-zoom-preset]").forEach((btn) => {
           const p = Number(btn.dataset.zoomPreset || 1);
-          btn.classList.toggle("active", Math.abs(camera.targetZoom - p) < 0.08);
+          btn.classList.toggle("active", Math.abs(camera.targetZoom - p) < 0.18);
         });
 
         if (el?.btnJumpCamp) el.btnJumpCamp.classList.toggle("active", !inHuntZone);
@@ -27437,13 +27597,13 @@
 
       el.btnZoomIn.addEventListener("click", (e) => {
         e.stopPropagation();
-        setCameraZoom(camera.targetZoom + 0.25);
+        setCameraZoom(Math.max(camera.targetZoom + 0.3, camera.targetZoom * 1.25));
         playSound("click");
       });
 
       el.btnZoomOut.addEventListener("click", (e) => {
         e.stopPropagation();
-        setCameraZoom(camera.targetZoom - 0.25);
+        setCameraZoom(Math.min(camera.targetZoom - 0.3, camera.targetZoom / 1.25));
         playSound("click");
       });
 
@@ -30997,44 +31157,148 @@
 
       function buildMiniWolfSvg(w) {
         const phys = inferPhysicalTraits(w);
-        const szScale = Math.max(0.76, Math.min(1.24, 0.72 + (phys.sizeGene - 0.70) * 0.65));
+        const szScale = Math.max(0.76, Math.min(1.22, 0.74 + (phys.sizeGene - 0.70) * 0.62));
         const fur = phys.furLength || "medium";
         const build = BUILD_TYPES[phys.buildType] || BUILD_TYPES.athletic;
-        const rx = Number((11 * build.bodyLenScale).toFixed(1));
-        const ry = Number((7 * build.chestDepthScale).toFixed(1));
+        const rx = Number((10.5 * build.bodyLenScale).toFixed(1));
+        const ry = Number((6.6 * build.chestDepthScale).toFixed(1));
         const mut = w.mutation || "";
-        const earScale = fur === "hairless" ? 1.28 : 1.0;
-        let tailSvg = `<path d="M9 19 Q3 15 5 22 Q8 24 10 21 Z" fill="${w.coatPrimary}" />`;
+        const muts = Array.isArray(w.mutations) ? w.mutations : (mut ? [mut] : []);
+        const ink = "#13171b";
+        const earScale = fur === "hairless" ? 1.24 : 1.0;
+        const primary = w.coatPrimary || "#787266";
+        const secondary = w.coatSecondary || "#cbc2ae";
+        const muzzleColor = w.marking === "Paws & Muzzle" ? "#ece6d8" : secondary;
+        const eyeCol = w.eyeColor || "#d9a54c";
+        const bodyTop = Number((22 - ry).toFixed(1));
+
+        let tailSvg = `<path d="M12 22 C6 19 4 14 7 11 C10 13 13 18 14 23 Z" fill="${primary}" stroke="${ink}" stroke-width="1.8" stroke-linejoin="round" />`;
         if (fur === "hairless") {
-          tailSvg = `<path d="M9 19 Q4 17 3 23" stroke="${w.coatPrimary}" stroke-width="1.6" stroke-linecap="round" fill="none" />`;
+          tailSvg = `<path d="M12 22 Q5 20 4 25" stroke="${ink}" stroke-width="3.2" stroke-linecap="round" fill="none" /><path d="M12 22 Q5 20 4 25" stroke="${primary}" stroke-width="1.5" stroke-linecap="round" fill="none" />`;
         } else if (fur === "short") {
-          tailSvg = `<path d="M9 19 L3 17 L6 22 Z" fill="${w.coatPrimary}" />`;
+          tailSvg = `<path d="M12 22 L4 17 L7 24 Z" fill="${primary}" stroke="${ink}" stroke-width="1.8" stroke-linejoin="round" />`;
         } else if (fur === "long" || fur === "dire") {
-          tailSvg = `<path d="M10 18 Q1 12 2 22 Q6 27 11 21 Z" fill="${w.coatPrimary}" />`;
+          tailSvg = `<path d="M13 21 C5 15 3 8 8 6 C12 9 15 16 14 24 Z" fill="${primary}" stroke="${ink}" stroke-width="1.8" stroke-linejoin="round" />
+            <path d="M7 10 C6 8 9 7 10 10" fill="${secondary}" />`;
         }
-        const maneSvg = fur === "dire"
-          ? `<polygon points="21,12 26,9 28,15 30,22 23,23 19,17" fill="${w.coatSecondary}" opacity="0.92" /><polygon points="12,13 15,10 18,13" fill="${w.coatPrimary}" />`
-          : fur === "long"
-            ? `<polygon points="22,13 26,11 28,17 24,20" fill="${w.coatSecondary}" opacity="0.72" /><polygon points="14,13 17,11 19,14" fill="${w.coatPrimary}" />`
-            : "";
-        return `<svg viewBox="0 0 46 34" width="42" height="32" aria-hidden="true">
-          <g transform="translate(23,22) scale(${szScale.toFixed(2)}) translate(-23,-22)">
+        if (muts.includes("Twin Tails")) {
+          tailSvg += `<path d="M12 23 C5 23 3 19 5 15 C8 17 11 20 13 24 Z" fill="${primary}" stroke="${ink}" stroke-width="1.6" stroke-linejoin="round" />`;
+        }
+
+        const tuftsSvg = fur === "hairless"
+          ? ""
+          : fur === "dire" || fur === "long"
+            ? `<path d="M13 ${bodyTop + 1} L16 ${bodyTop - 3} L19 ${bodyTop + 1} L22 ${bodyTop - 3.5} L25 ${bodyTop + 1}" fill="${primary}" stroke="${ink}" stroke-width="1.5" stroke-linejoin="round" />
+               <path d="M27 21 L32 25 L26 28 L29 30 L23 28 Z" fill="${secondary}" stroke="${ink}" stroke-width="1.5" stroke-linejoin="round" />`
+            : `<path d="M15 ${bodyTop + 1} L18 ${bodyTop - 2} L21 ${bodyTop + 1}" fill="${primary}" stroke="${ink}" stroke-width="1.4" stroke-linejoin="round" />
+               <path d="M27 22 L31 25 L25 28 Z" fill="${secondary}" stroke="${ink}" stroke-width="1.4" stroke-linejoin="round" />`;
+
+        const legsBackSvg = `<path d="M14 25 L13 33 L16 33 L17 25 Z" fill="${primary}" stroke="${ink}" stroke-width="1.6" stroke-linejoin="round" />
+          <path d="M27 25 L26 33 L29 33 L30 25 Z" fill="${primary}" stroke="${ink}" stroke-width="1.6" stroke-linejoin="round" />`;
+        const legsFrontSvg = `<path d="M16 25 L15 34 L18.5 34 L19.5 25 Z" fill="${w.marking === "Paws & Muzzle" ? "#ece6d8" : primary}" stroke="${ink}" stroke-width="1.7" stroke-linejoin="round" />
+          <path d="M24.5 25 L24 34 L27.5 34 L28 25 Z" fill="${w.marking === "Paws & Muzzle" ? "#ece6d8" : primary}" stroke="${ink}" stroke-width="1.7" stroke-linejoin="round" />`;
+
+        const sporeBlobSvg = muts.includes("Mossglow Bioluminescent Spores")
+          ? `<circle cx="18" cy="${bodyTop + 1}" r="3.4" fill="#8cf542" stroke="${ink}" stroke-width="1.3" /><circle cx="17" cy="${bodyTop}" r="1.2" fill="#e6ffbe" />`
+          : "";
+
+        return `<svg viewBox="0 0 54 40" width="44" height="34" aria-hidden="true">
+          <g transform="translate(27,23) scale(${szScale.toFixed(2)}) translate(-27,-23)">
             ${tailSvg}
-            <ellipse cx="20" cy="20" rx="${rx}" ry="${ry}" fill="${w.coatPrimary}" />
-            <ellipse cx="23" cy="22" rx="${(6 * build.bodyLenScale).toFixed(1)}" ry="${(4 * build.chestDepthScale).toFixed(1)}" fill="${w.coatSecondary}" />
-            ${maneSvg}
-            ${w.marking === "Dorsal Stripe" ? `<ellipse cx="19" cy="${(20 - ry + 1.5).toFixed(1)}" rx="8" ry="2" fill="rgba(18,22,28,0.6)" />` : ""}
-            ${w.marking === "Dappled" ? `<circle cx="15" cy="18" r="1.5" fill="${w.coatSecondary}" /><circle cx="20" cy="20" r="1.3" fill="${w.coatSecondary}" />` : ""}
-            <polygon points="27,11 ${30},${(12 - 8 * earScale).toFixed(1)} 33,12" fill="${w.coatPrimary}" />
-            <polygon points="32,11 ${35},${(12 - 8 * earScale).toFixed(1)} 37,12" fill="${w.coatPrimary}" />
-            <circle cx="32" cy="14" r="6" fill="${w.coatPrimary}" />
-            ${w.marking === "Mask" ? `<ellipse cx="34.5" cy="13" rx="3.2" ry="2" fill="rgba(18,22,28,0.6)" />` : ""}
-            <ellipse cx="37" cy="15" rx="4" ry="2.6" fill="${w.marking === "Paws & Muzzle" ? "#e2e8f0" : w.coatSecondary}" />
-            <circle cx="35" cy="13" r="1.5" fill="${w.eyeColor}" />
-            ${mut === "Bioluminescent Tail" ? '<circle cx="4" cy="20" r="2.2" fill="#66f2f5" />' : ""}
-            ${mut === "Third Eye" ? '<circle cx="31" cy="10.5" r="1.5" fill="#b388ff" />' : ""}
+            ${legsBackSvg}
+            <ellipse cx="21" cy="22" rx="${rx}" ry="${ry}" fill="${primary}" stroke="${ink}" stroke-width="1.9" />
+            <ellipse cx="23" cy="24.2" rx="${(6.6 * build.bodyLenScale).toFixed(1)}" ry="${(3.8 * build.chestDepthScale).toFixed(1)}" fill="${secondary}" />
+            ${tuftsSvg}
+            ${w.marking === "Dorsal Stripe" ? `<ellipse cx="20" cy="${(22 - ry + 2).toFixed(1)}" rx="7.8" ry="1.8" fill="rgba(18,22,28,0.68)" />` : ""}
+            ${w.marking === "Dappled" ? `<circle cx="16" cy="20" r="1.6" fill="${secondary}" /><circle cx="21" cy="22" r="1.4" fill="${secondary}" />` : ""}
+            ${legsFrontSvg}
+            <polygon points="28,13 30,${(12.5 - 7.8 * earScale).toFixed(1)} 34,13.5" fill="${primary}" stroke="${ink}" stroke-width="1.7" stroke-linejoin="round" />
+            <polygon points="34,13 37.5,${(12.5 - 7.8 * earScale).toFixed(1)} 40,14.5" fill="${primary}" stroke="${ink}" stroke-width="1.7" stroke-linejoin="round" />
+            <circle cx="34.5" cy="16" r="6.8" fill="${primary}" stroke="${ink}" stroke-width="1.9" />
+            ${w.marking === "Mask" ? `<ellipse cx="36.8" cy="15.2" rx="3.8" ry="2.4" fill="rgba(18,22,28,0.68)" />` : ""}
+            <ellipse cx="40.5" cy="17.8" rx="4.6" ry="3.1" fill="${muzzleColor}" stroke="${ink}" stroke-width="1.7" />
+            <path d="M36.8 19.3 Q40.5 21.4 43.8 18.8" fill="none" stroke="${ink}" stroke-width="1.3" stroke-linecap="round" />
+            <polygon points="39.2,19.9 40.3,21.6 41.3,19.8" fill="#f7f3d7" stroke="${ink}" stroke-width="0.7" stroke-linejoin="round" />
+            <ellipse cx="44.2" cy="16.8" rx="1.6" ry="1.2" fill="${ink}" />
+            <circle cx="34.2" cy="14.6" r="2.7" fill="#f7f3d7" stroke="${ink}" stroke-width="1.3" />
+            <circle cx="34.6" cy="14.6" r="1.3" fill="${eyeCol}" />
+            <circle cx="34.8" cy="14.6" r="0.6" fill="${ink}" />
+            <circle cx="39.2" cy="14.6" r="2.3" fill="#f7f3d7" stroke="${ink}" stroke-width="1.3" />
+            <circle cx="39.5" cy="14.6" r="1.15" fill="${eyeCol}" />
+            <circle cx="39.7" cy="14.6" r="0.55" fill="${ink}" />
+            ${muts.includes("Bioluminescent Tail") ? `<circle cx="7" cy="11" r="2.5" fill="#66f2f5" stroke="${ink}" stroke-width="1" />` : ""}
+            ${muts.includes("Third Eye") ? `<circle cx="34.5" cy="11.2" r="1.7" fill="#d9c6ff" stroke="${ink}" stroke-width="1.1" /><circle cx="34.5" cy="11.2" r="0.7" fill="#5e2ea8" />` : ""}
+            ${sporeBlobSvg}
           </g>
         </svg>`;
+      }
+
+      function drawSetupWolfPreviewCanvas(idx, w) {
+        const cvs = document.getElementById(`setupPreviewCanvas_${idx}`);
+        if (!cvs || !w) return;
+        const pctx = cvs.getContext("2d");
+        if (!pctx) return;
+        const cw = cvs.width;
+        const ch = cvs.height;
+        pctx.clearRect(0, 0, cw, ch);
+
+        const phys = inferPhysicalTraits(w);
+        const draftWolf = {
+          id: idx + 1000,
+          name: w.name || "Founder",
+          sex: w.sex || "Male",
+          trait: w.trait || "Tinkerer",
+          coatPrimary: w.coatPrimary || "#787266",
+          coatSecondary: w.coatSecondary || "#cbc2ae",
+          eyeColor: w.eyeColor || "#d9a54c",
+          marking: w.marking || "None",
+          sizeGene: clampSizeGene(w.sizeGene ?? phys.sizeGene),
+          furLength: w.furLength || phys.furLength || "medium",
+          buildType: w.buildType || phys.buildType || "athletic",
+          mutations: Array.isArray(w.mutations) ? w.mutations : (w.mutation ? [w.mutation] : []),
+          scars: [],
+          permanentInjuries: [],
+          statuses: {},
+          gear: {},
+          parts: {
+            head: { hp: 100 },
+            torso: { hp: 100 },
+            frontLegs: { hp: 100 },
+            backLegs: { hp: 100 }
+          },
+          alive: true,
+          isPup: false,
+          facing: 0,
+          vx: 0,
+          vy: 0,
+          walkPhase: 0,
+          wetness: 0,
+          mudLevel: 0,
+          mood: "Calm",
+          state: "ROAM"
+        };
+
+        const { totalScale } = getWolfVisualMetrics(draftWolf);
+        const baseScale = 1.55;
+        const groundY = ch * 0.78;
+        const footOffset = 14.5 * baseScale * totalScale;
+
+        pctx.save();
+        pctx.fillStyle = "rgba(0, 0, 0, 0.36)";
+        pctx.beginPath();
+        pctx.ellipse(cw * 0.50, groundY + 2, 22 * baseScale * totalScale, 5.5 * totalScale, 0, 0, Math.PI * 2);
+        pctx.fill();
+
+        pctx.translate(cw * 0.50, groundY - footOffset);
+        renderWolfModel(pctx, draftWolf, {
+          nowSec: 0,
+          baseScale,
+          animateIdle: true,
+          showTrauma: false,
+          forceFacingRight: true,
+          inkWidth: 1.45
+        });
+        pctx.restore();
       }
 
       function renderAxisSlidersHtml(personality, idx, editable) {
@@ -31130,7 +31394,7 @@
 
         el.setupWolfEditor.innerHTML = `<div class="setup-wolf-card" data-card-idx="${idx}">
           <div class="setup-card-top">
-            <div class="setup-wolf-preview" id="setupPreview_${idx}">${buildMiniWolfSvg(w)}</div>
+            <div class="setup-wolf-preview setup-wolf-preview-lg" id="setupPreview_${idx}"><canvas id="setupPreviewCanvas_${idx}" width="176" height="132" style="width:88px;height:66px;display:block;"></canvas></div>
             <div style="flex:1;min-width:0;">
               <label class="field-label" style="margin-bottom:3px;">${t("setup.wolfName")}</label>
               <input type="text" class="field-input" data-idx="${idx}" data-field="name" maxlength="18" value="${escapeHtml(w.name)}" aria-label="${t("setup.wolfName")}" />
@@ -31206,6 +31470,7 @@
             ${renderAxisSlidersHtml(w.personality, idx, true)}
           </div>
         </div>`;
+        drawSetupWolfPreviewCanvas(idx, w);
       }
 
       el.setupWolfTabs.addEventListener("click", (e) => {
@@ -31242,13 +31507,11 @@
           const sz = packDraft[idx].sizeGene;
           const szValEl = document.getElementById(`setupSizeVal_${idx}`);
           if (szValEl) szValEl.textContent = `${sz.toFixed(2)}x · ${getSizeTierLabel(sz)}`;
-          const prev = document.getElementById(`setupPreview_${idx}`);
-          if (prev) prev.innerHTML = buildMiniWolfSvg(packDraft[idx]);
+          drawSetupWolfPreviewCanvas(idx, packDraft[idx]);
           const tabPrev = el.setupWolfTabs.querySelector(`[data-setup-idx="${idx}"] .setup-wolf-preview`);
           if (tabPrev) tabPrev.innerHTML = buildMiniWolfSvg(packDraft[idx]);
         } else if (field === "coatPrimary" || field === "coatSecondary") {
-          const prev = document.getElementById(`setupPreview_${idx}`);
-          if (prev) prev.innerHTML = buildMiniWolfSvg(packDraft[idx]);
+          drawSetupWolfPreviewCanvas(idx, packDraft[idx]);
           const tabPrev = el.setupWolfTabs.querySelector(`[data-setup-idx="${idx}"] .setup-wolf-preview`);
           if (tabPrev) tabPrev.innerHTML = buildMiniWolfSvg(packDraft[idx]);
         }
