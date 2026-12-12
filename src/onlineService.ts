@@ -22,16 +22,67 @@ import {
   orderBy,
   limit,
   serverTimestamp,
-  writeBatch
+  writeBatch,
+  runTransaction
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from './firebase';
 
 export type SeasonName = 'Spring' | 'Summer' | 'Autumn' | 'Winter';
 export type RarityTier = 'Common' | 'Uncommon' | 'Rare' | 'Mythic';
+export type AvatarId =
+  | 'wolf_silver'
+  | 'wolf_ember'
+  | 'wolf_frost'
+  | 'wolf_moss'
+  | 'wolf_eclipse'
+  | 'wolf_royal'
+  | 'wolf_mystic'
+  | 'wolf_warden';
+
+export interface AvatarPreset {
+  id: AvatarId;
+  label: string;
+  primary: string;
+  secondary: string;
+  eye: string;
+  accent: string;
+  aura: string;
+}
+
+export const AVATAR_PRESETS: AvatarPreset[] = [
+  { id: 'wolf_silver', label: 'Silver Pelt', primary: '#6c7785', secondary: '#b9c4cf', eye: '#f2c14e', accent: '#9bb0c1', aura: '#7aa6d8' },
+  { id: 'wolf_ember', label: 'Ember Fang', primary: '#8c3b2b', secondary: '#d88c51', eye: '#ffd166', accent: '#f07147', aura: '#e29b3b' },
+  { id: 'wolf_frost', label: 'Frostmane', primary: '#5b7a91', secondary: '#d9ecf5', eye: '#70e4ef', accent: '#8ad8f0', aura: '#57c4c9' },
+  { id: 'wolf_moss', label: 'Mosswarden', primary: '#496654', secondary: '#96b38f', eye: '#b8f288', accent: '#62b386', aura: '#48a978' },
+  { id: 'wolf_eclipse', label: 'Eclipse Shadow', primary: '#2b2e3a', secondary: '#676d80', eye: '#ff6b6b', accent: '#9b72cf', aura: '#a855f7' },
+  { id: 'wolf_royal', label: 'Solar Sovereign', primary: '#7c5d36', secondary: '#e4be70', eye: '#fff0a5', accent: '#f2c14e', aura: '#f5b041' },
+  { id: 'wolf_mystic', label: 'Hollow Mystic', primary: '#3d3963', secondary: '#897ec2', eye: '#70f5d8', accent: '#c084fc', aura: '#d47aff' },
+  { id: 'wolf_warden', label: 'Crimson Sentinel', primary: '#5e2c34', secondary: '#b46f76', eye: '#ffd089', accent: '#d9534f', aura: '#ef6a66' }
+];
+
+export const RESERVED_HANDLES = new Set([
+  'admin',
+  'administrator',
+  'system',
+  'moderator',
+  'mod',
+  'staff',
+  'support',
+  'official',
+  'arena',
+  'owner',
+  'root',
+  'null',
+  'undefined',
+  'awoo',
+  'wizard',
+  'trader'
+]);
 
 export interface UserProfile {
   uid: string;
   username: string;
+  avatarId: AvatarId;
   packName: string;
   hoardTitle?: string;
   wins: number;
@@ -67,6 +118,7 @@ export interface StudListing {
 export interface LadderEntry {
   uid: string;
   username: string;
+  avatarId?: AvatarId;
   packName: string;
   season: SeasonName;
   daysSurvived: number;
@@ -83,6 +135,7 @@ export interface ChatMessage {
   uid: string;
   username: string;
   packName: string;
+  avatarId?: AvatarId;
   text: string;
   timestamp: number;
   trade?: {
@@ -106,6 +159,7 @@ export interface OnlinePresence {
   uid: string;
   username: string;
   packName: string;
+  avatarId?: AvatarId;
   inPvp: boolean;
 }
 
@@ -207,6 +261,7 @@ export interface TerritoryClaim {
   zone: string;
   ownerUid: string;
   ownerUsername: string;
+  avatarId?: AvatarId;
   packName: string;
   royalTitle: string;
   powerScore: number;
@@ -335,6 +390,39 @@ function sanitizeString(val: unknown, maxLen: number, fallback = ''): string {
   return val.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, maxLen) || fallback;
 }
 
+export function normalizeAvatarId(val: unknown): AvatarId {
+  const s = typeof val === 'string' ? val.trim() : '';
+  return AVATAR_PRESETS.some((a) => a.id === s) ? (s as AvatarId) : 'wolf_silver';
+}
+
+export function isReservedUsername(raw: string): boolean {
+  const lower = raw.trim().toLowerCase();
+  return RESERVED_HANDLES.has(lower) || /^(guest_|admin_|system_|mod_|staff_)/.test(lower);
+}
+
+export function validateUsernameFormat(raw: string): { valid: boolean; clean: string; error?: string } {
+  const clean = sanitizeString(raw, 20);
+  if (clean.length < 2 || clean.length > 20) {
+    return { valid: false, clean, error: 'Username must be 2–20 characters.' };
+  }
+  if (!/^[a-zA-Z0-9_]+$/.test(clean)) {
+    return { valid: false, clean, error: 'Use only letters, numbers, and underscores (_).' };
+  }
+  if (isReservedUsername(clean)) {
+    return { valid: false, clean, error: 'That username prefix or handle is reserved.' };
+  }
+  return { valid: true, clean };
+}
+
+function buildFallbackUsername(raw: string, fallbackUid: string): string {
+  const alnum = sanitizeString(raw, 24).replace(/[^a-zA-Z0-9_]+/g, '_').replace(/^_+|_+$/g, '');
+  let candidate = alnum.slice(0, 14);
+  if (candidate.length < 2 || isReservedUsername(candidate)) {
+    candidate = `Wolf_${fallbackUid.slice(0, 5)}`;
+  }
+  return candidate.slice(0, 20);
+}
+
 function sanitizeUsername(raw: string, fallbackUid: string): string {
   const cleaned = sanitizeString(raw, 24);
   if (cleaned.length >= 2) return cleaned;
@@ -397,6 +485,7 @@ class AwooOnlineService {
   private ws: WebSocket | null = null;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private pendingUsername: string | null = null;
+  private registrationInProgress = false;
   private localPackName = 'Hollow Creek Pack';
   private guestId: string;
   private lastRecordedRoomEndId: string | null = null;
@@ -460,9 +549,12 @@ class AwooOnlineService {
     onAuthStateChanged(auth, async (u) => {
       this.user = u;
       this.authReady = true;
+      if (this.registrationInProgress) {
+        return;
+      }
       if (u) {
         try {
-          await this.ensureUserProfile(u, this.pendingUsername || undefined);
+          await this.ensureUserProfile(u, this.pendingUsername || undefined, !!this.pendingUsername);
           this.pendingUsername = null;
           await Promise.allSettled([
             this.fetchStudMarket(),
@@ -478,12 +570,12 @@ class AwooOnlineService {
         this.territoryEvents = [];
         this.myTerritory = null;
       }
-      this.identifyWs();
+      await this.identifyWs();
       this.emitUpdate();
     });
   }
 
-  private async ensureUserProfile(u: User, chosenUsername?: string): Promise<UserProfile> {
+  private async ensureUserProfile(u: User, chosenUsername?: string, strictHandle = false): Promise<UserProfile> {
     const userPath = `users/${u.uid}`;
     const userRef = doc(db, 'users', u.uid);
     const privPath = `users/${u.uid}/private/info`;
@@ -495,25 +587,58 @@ class AwooOnlineService {
       const today = todayKey();
 
       if (!snap.exists()) {
-        const defaultName = chosenUsername || u.displayName || email.split('@')[0] || `Wolf_${u.uid.slice(0, 5)}`;
-        const username = sanitizeUsername(defaultName, u.uid);
+        const rawSeed = chosenUsername || u.displayName || email.split('@')[0] || `Wolf_${u.uid.slice(0, 5)}`;
         const packName = sanitizeString(this.localPackName, 36, 'Hollow Creek Pack');
+        let baseHandle = strictHandle
+          ? sanitizeString(rawSeed, 20)
+          : buildFallbackUsername(rawSeed, u.uid);
 
-        const newProfileDoc = {
-          uid: u.uid,
-          username,
-          packName,
-          hoardTitle: 'Wandering Pack',
-          wins: 0,
-          bestSeason: 'Spring' as SeasonName,
-          bestKnowledge: 0,
-          mutationCount: 0,
-          gatherTurnsLeft: 5,
-          lastGatherDate: today,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp()
-        };
-        await setDoc(userRef, newProfileDoc);
+        const createdUsername = await runTransaction(db, async (tx) => {
+          const existingProfile = await tx.get(userRef);
+          if (existingProfile.exists()) {
+            return String(existingProfile.data()?.username || baseHandle);
+          }
+
+          let finalHandle = baseHandle;
+          let claimRef = doc(db, 'usernames', finalHandle.toLowerCase());
+          let claimSnap = await tx.get(claimRef);
+
+          if (claimSnap.exists() && String(claimSnap.data()?.uid || '') !== u.uid) {
+            if (strictHandle) {
+              throw new Error('USERNAME_TAKEN');
+            }
+            const suffix = u.uid.replace(/[^a-zA-Z0-9]/g, '').slice(0, 4) || '01';
+            finalHandle = `${baseHandle.slice(0, 15)}_${suffix}`;
+            claimRef = doc(db, 'usernames', finalHandle.toLowerCase());
+            claimSnap = await tx.get(claimRef);
+            if (claimSnap.exists() && String(claimSnap.data()?.uid || '') !== u.uid) {
+              finalHandle = `Wolf_${u.uid.replace(/[^a-zA-Z0-9]/g, '').slice(0, 10)}`;
+              claimRef = doc(db, 'usernames', finalHandle.toLowerCase());
+            }
+          }
+
+          tx.set(userRef, {
+            uid: u.uid,
+            username: finalHandle,
+            avatarId: 'wolf_silver' as AvatarId,
+            packName,
+            hoardTitle: 'Wandering Pack',
+            wins: 0,
+            bestSeason: 'Spring' as SeasonName,
+            bestKnowledge: 0,
+            mutationCount: 0,
+            gatherTurnsLeft: 5,
+            lastGatherDate: today,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp()
+          });
+          tx.set(claimRef, {
+            uid: u.uid,
+            username: finalHandle,
+            updatedAt: serverTimestamp()
+          });
+          return finalHandle;
+        });
 
         try {
           const privSnap = await getDoc(privRef);
@@ -531,7 +656,8 @@ class AwooOnlineService {
 
         this.profile = {
           uid: u.uid,
-          username,
+          username: createdUsername,
+          avatarId: 'wolf_silver',
           packName,
           hoardTitle: 'Wandering Pack',
           wins: 0,
@@ -549,6 +675,7 @@ class AwooOnlineService {
       const profile: UserProfile = {
         uid: u.uid,
         username: sanitizeUsername(String(data.username || ''), u.uid),
+        avatarId: normalizeAvatarId(data.avatarId),
         packName: sanitizeString(data.packName, 36, this.localPackName),
         hoardTitle: sanitizeString(data.hoardTitle, 48, 'Wandering Pack'),
         wins: Number(data.wins || 0),
@@ -570,6 +697,9 @@ class AwooOnlineService {
       this.profile = profile;
       return profile;
     } catch (err) {
+      if (err instanceof Error && err.message === 'USERNAME_TAKEN') {
+        throw err;
+      }
       handleFirestoreError(err, OperationType.GET, userPath);
     }
   }
@@ -578,7 +708,7 @@ class AwooOnlineService {
     const cleaned = sanitizeString(packName, 36, 'Hollow Creek Pack');
     if (cleaned !== this.localPackName) {
       this.localPackName = cleaned;
-      this.identifyWs();
+      void this.identifyWs();
     }
   }
 
@@ -592,16 +722,146 @@ class AwooOnlineService {
     return `Guest_${this.guestId.slice(-4)}`;
   }
 
+  getActiveAvatarId(): AvatarId {
+    return normalizeAvatarId(this.profile?.avatarId);
+  }
+
   getActivePackName(): string {
     return this.localPackName || this.profile?.packName || 'Hollow Creek Pack';
   }
 
-  async registerWithEmail(username: string, email: string, password: string, packName?: string): Promise<{ ok: boolean; error?: string }> {
-    const cleanName = sanitizeString(username, 24);
-    const cleanEmail = sanitizeString(email, 120);
-    if (cleanName.length < 2) {
-      return { ok: false, error: 'Username must be at least 2 characters.' };
+  async checkUsernameAvailability(rawUsername: string): Promise<{ available: boolean; reason?: string; clean: string }> {
+    const check = validateUsernameFormat(rawUsername);
+    if (!check.valid) {
+      return { available: false, reason: check.error, clean: check.clean };
     }
+    const lower = check.clean.toLowerCase();
+    if (this.profile && this.profile.username.toLowerCase() === lower) {
+      return { available: true, reason: 'Your current Alpha handle.', clean: check.clean };
+    }
+    if (!this.user) {
+      return { available: true, reason: 'Format looks good (verified on sign-in).', clean: check.clean };
+    }
+    try {
+      const snap = await getDoc(doc(db, 'usernames', lower));
+      if (!snap.exists()) {
+        return { available: true, reason: 'Username is available!', clean: check.clean };
+      }
+      const ownerUid = String(snap.data()?.uid || '');
+      if (ownerUid === this.user.uid) {
+        return { available: true, reason: 'Your handle.', clean: check.clean };
+      }
+      return { available: false, reason: 'Already claimed by another pack.', clean: check.clean };
+    } catch {
+      return { available: false, reason: 'Could not verify username availability right now.', clean: check.clean };
+    }
+  }
+
+  async updateAccountProfile(input: { username?: string; avatarId?: AvatarId }): Promise<{ ok: boolean; error?: string }> {
+    if (!this.user || !this.profile) {
+      return { ok: false, error: 'Sign in first to customize your profile picture and username.' };
+    }
+    const uid = this.user.uid;
+    const nextAvatar = input.avatarId ? normalizeAvatarId(input.avatarId) : this.profile.avatarId;
+    const rawUsername = typeof input.username === 'string' ? input.username : this.profile.username;
+    const oldUsername = this.profile.username;
+    const wantsUsernameChange = rawUsername.trim() !== oldUsername;
+
+    let cleanName = oldUsername;
+    if (wantsUsernameChange) {
+      const check = validateUsernameFormat(rawUsername);
+      if (!check.valid) {
+        return { ok: false, error: check.error || 'Invalid username.' };
+      }
+      cleanName = check.clean;
+    }
+
+    const userRef = doc(db, 'users', uid);
+    const oldLower = oldUsername.toLowerCase();
+    const newLower = cleanName.toLowerCase();
+    const newClaimRef = doc(db, 'usernames', newLower);
+    const oldClaimRef = doc(db, 'usernames', oldLower);
+
+    try {
+      await runTransaction(db, async (tx) => {
+        const uSnap = await tx.get(userRef);
+        if (!uSnap.exists()) throw new Error('PROFILE_MISSING');
+
+        if (wantsUsernameChange) {
+          const newClaimSnap = await tx.get(newClaimRef);
+          if (newClaimSnap.exists() && String(newClaimSnap.data()?.uid || '') !== uid) {
+            throw new Error('USERNAME_TAKEN');
+          }
+          if (oldLower !== newLower) {
+            const oldClaimSnap = await tx.get(oldClaimRef);
+            if (oldClaimSnap.exists() && String(oldClaimSnap.data()?.uid || '') === uid) {
+              tx.delete(oldClaimRef);
+            }
+          }
+          tx.set(newClaimRef, {
+            uid,
+            username: cleanName,
+            updatedAt: serverTimestamp()
+          });
+        }
+
+        const updatePayload: Record<string, unknown> = {
+          avatarId: nextAvatar,
+          updatedAt: serverTimestamp()
+        };
+        if (wantsUsernameChange) {
+          updatePayload.username = cleanName;
+        }
+        tx.update(userRef, updatePayload);
+      });
+
+      this.profile.username = cleanName;
+      this.profile.avatarId = nextAvatar;
+
+      if (wantsUsernameChange) {
+        await updateProfile(this.user, { displayName: cleanName }).catch(() => undefined);
+      }
+
+      // Propagate new username & avatarId to active territory claim & survival ladder entry
+      if (this.myTerritory) {
+        await updateDoc(doc(db, 'world_territories', this.myTerritory.id), {
+          ownerUsername: cleanName,
+          avatarId: nextAvatar,
+          updatedAt: serverTimestamp()
+        }).catch(() => undefined);
+      }
+      const ladderRef = doc(db, 'ladder_entries', uid);
+      const ladderSnap = await getDoc(ladderRef).catch(() => null);
+      if (ladderSnap?.exists()) {
+        await updateDoc(ladderRef, {
+          username: cleanName,
+          avatarId: nextAvatar,
+          updatedAt: serverTimestamp()
+        }).catch(() => undefined);
+      }
+
+      await this.identifyWs();
+      this.emitUpdate();
+      return { ok: true };
+    } catch (err) {
+      if (err instanceof Error && err.message === 'USERNAME_TAKEN') {
+        return { ok: false, error: `"${cleanName}" is already taken by another pack.` };
+      }
+      const code = (err as { code?: string })?.code || '';
+      if (code === 'permission-denied') {
+        return { ok: false, error: 'That username is reserved, taken, or invalid.' };
+      }
+      handleFirestoreError(err, OperationType.UPDATE, `users/${uid}`);
+    }
+  }
+
+  async registerWithEmail(username: string, email: string, password: string, packName?: string): Promise<{ ok: boolean; error?: string }> {
+    const check = validateUsernameFormat(username);
+    const cleanEmail = sanitizeString(email, 120);
+    if (!check.valid) {
+      return { ok: false, error: check.error || 'Username must be 2–20 letters, numbers, or underscores.' };
+    }
+    const cleanName = check.clean;
     if (!cleanEmail.includes('@')) {
       return { ok: false, error: 'Please provide a valid email address.' };
     }
@@ -610,15 +870,34 @@ class AwooOnlineService {
     }
     if (packName) this.localPackName = sanitizeString(packName, 36, this.localPackName);
     this.pendingUsername = cleanName;
+    this.registrationInProgress = true;
     try {
       const cred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
-      await updateProfile(cred.user, { displayName: cleanName }).catch(() => undefined);
-      await this.ensureUserProfile(cred.user, cleanName);
-      this.identifyWs();
+      try {
+        await updateProfile(cred.user, { displayName: cleanName }).catch(() => undefined);
+        await this.ensureUserProfile(cred.user, cleanName, true);
+        await Promise.allSettled([
+          this.fetchStudMarket(),
+          this.fetchLadder(),
+          this.fetchWorldTerritories()
+        ]);
+      } catch (profileErr) {
+        await cred.user.delete().catch(() => undefined);
+        this.pendingUsername = null;
+        this.registrationInProgress = false;
+        if (profileErr instanceof Error && profileErr.message === 'USERNAME_TAKEN') {
+          return { ok: false, error: `Username "${cleanName}" is already taken. Choose another handle.` };
+        }
+        return { ok: false, error: 'Username is unavailable or invalid. Please pick another.' };
+      }
+      this.pendingUsername = null;
+      this.registrationInProgress = false;
+      await this.identifyWs();
       this.emitUpdate();
       return { ok: true };
     } catch (err) {
       this.pendingUsername = null;
+      this.registrationInProgress = false;
       return { ok: false, error: mapAuthError(err) };
     }
   }
@@ -917,6 +1196,7 @@ class AwooOnlineService {
         list.push({
           uid: String(d.uid || docSnap.id),
           username: String(d.username || 'Alpha'),
+          avatarId: normalizeAvatarId(d.avatarId),
           packName: String(d.packName || 'Wild Pack'),
           season: normalizeSeason(d.season),
           daysSurvived: Number(d.daysSurvived || 0),
@@ -961,11 +1241,13 @@ class AwooOnlineService {
 
     const ref = doc(db, 'ladder_entries', uid);
     const cleanPack = sanitizeString(stats.packName, 36, this.profile.packName);
+    const avatarId = this.getActiveAvatarId();
     try {
       const existing = await getDoc(ref);
       if (existing.exists()) {
         await updateDoc(ref, {
           username: this.profile.username,
+          avatarId,
           packName: cleanPack,
           season,
           daysSurvived,
@@ -980,6 +1262,7 @@ class AwooOnlineService {
         await setDoc(ref, {
           uid,
           username: this.profile.username,
+          avatarId,
           packName: cleanPack,
           season,
           daysSurvived,
@@ -1084,6 +1367,7 @@ class AwooOnlineService {
         zone: String(d.zone || 'deep_woods'),
         ownerUid,
         ownerUsername: String(d.ownerUsername || 'Alpha'),
+        avatarId: normalizeAvatarId(d.avatarId),
         packName: String(d.packName || 'Wild Pack'),
         royalTitle: String(d.royalTitle || ''),
         powerScore: Number(d.powerScore || 100),
@@ -1167,9 +1451,11 @@ class AwooOnlineService {
         return { ok: false, error: 'That sector is already claimed by another player pack.' };
       }
 
+      const avatarId = this.getActiveAvatarId();
       if (snap.exists() && isSameSector) {
         await updateDoc(targetRef, {
           ownerUsername: this.profile.username,
+          avatarId,
           packName,
           royalTitle,
           powerScore,
@@ -1199,6 +1485,7 @@ class AwooOnlineService {
           zone: sanitizeString(input.zone, 24, 'deep_woods'),
           ownerUid: uid,
           ownerUsername: this.profile.username,
+          avatarId,
           packName,
           royalTitle,
           powerScore,
@@ -1946,12 +2233,22 @@ class AwooOnlineService {
     return true;
   }
 
-  identifyWs(): void {
+  async identifyWs(): Promise<void> {
+    let idToken = '';
+    if (this.user) {
+      try {
+        idToken = await this.user.getIdToken();
+      } catch {
+        idToken = '';
+      }
+    }
     this.sendWs({
       type: 'auth:identify',
       uid: this.getActiveUid(),
+      idToken,
       username: this.getActiveUsername(),
-      packName: this.getActivePackName()
+      packName: this.getActivePackName(),
+      avatarId: this.getActiveAvatarId()
     });
   }
 

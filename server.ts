@@ -1,6 +1,7 @@
 import express from 'express';
 import http from 'http';
 import path from 'path';
+import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 import { WebSocketServer, WebSocket } from 'ws';
 import { createServer as createViteServer } from 'vite';
@@ -12,12 +13,27 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT || 3000);
 const isProd = process.env.NODE_ENV === 'production';
+const FIREBASE_PROJECT_ID = 'galvanized-glow-8g33w';
+const FIREBASE_CERT_URL = 'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
+
+const VALID_AVATAR_IDS = new Set([
+  'wolf_silver',
+  'wolf_ember',
+  'wolf_frost',
+  'wolf_moss',
+  'wolf_eclipse',
+  'wolf_royal',
+  'wolf_mystic',
+  'wolf_warden'
+]);
 
 type ClientPresence = {
   clientId: string;
   uid: string;
+  verifiedUid: string | null;
   username: string;
   packName: string;
+  avatarId: string;
   roomId: string | null;
 };
 
@@ -27,6 +43,7 @@ type ChatMessage = {
   uid: string;
   username: string;
   packName: string;
+  avatarId: string;
   text: string;
   timestamp: number;
   trade?: {
@@ -139,7 +156,77 @@ const clients = new Map<WebSocket, ClientPresence>();
 const chatHistory: ChatMessage[] = [];
 const pvpRooms = new Map<string, PvpRoom>();
 const lastChatAt = new Map<string, number>();
+const lastAuthAt = new Map<string, number>();
 const lastTerritoryActAt = new Map<string, number>();
+
+let cachedFirebaseCerts: Record<string, string> = {};
+let certsExpiresAtMs = 0;
+
+async function getFirebasePublicCerts(): Promise<Record<string, string>> {
+  const now = Date.now();
+  if (now < certsExpiresAtMs && Object.keys(cachedFirebaseCerts).length > 0) {
+    return cachedFirebaseCerts;
+  }
+  try {
+    const resp = await fetch(FIREBASE_CERT_URL);
+    if (!resp.ok) return cachedFirebaseCerts;
+    const cc = resp.headers.get('cache-control') || '';
+    const match = cc.match(/max-age=(\d+)/i);
+    const maxAgeSec = match ? Math.max(60, Number(match[1])) : 3600;
+    const json = (await resp.json()) as Record<string, string>;
+    if (json && typeof json === 'object') {
+      cachedFirebaseCerts = json;
+      certsExpiresAtMs = now + maxAgeSec * 1000;
+    }
+  } catch {
+    // Keep last cached certs if network fetch fails temporarily
+  }
+  return cachedFirebaseCerts;
+}
+
+function decodeBase64Url(input: string): Buffer {
+  const padLen = (4 - (input.length % 4)) % 4;
+  const b64 = input.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat(padLen);
+  return Buffer.from(b64, 'base64');
+}
+
+async function verifyFirebaseIdToken(token: string): Promise<{ uid: string } | null> {
+  if (!token || typeof token !== 'string' || token.length > 8192) return null;
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+  try {
+    const header = JSON.parse(decodeBase64Url(parts[0]).toString('utf8')) as { alg?: string; kid?: string };
+    if (header.alg !== 'RS256' || !header.kid) return null;
+    const certs = await getFirebasePublicCerts();
+    const pem = certs[header.kid];
+    if (!pem) return null;
+
+    const verifier = crypto.createVerify('RSA-SHA256');
+    verifier.update(`${parts[0]}.${parts[1]}`);
+    verifier.end();
+    const signature = decodeBase64Url(parts[2]);
+    if (!verifier.verify(pem, signature)) return null;
+
+    const payload = JSON.parse(decodeBase64Url(parts[1]).toString('utf8')) as {
+      aud?: string;
+      iss?: string;
+      sub?: string;
+      exp?: number;
+      iat?: number;
+      auth_time?: number;
+    };
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (payload.aud !== FIREBASE_PROJECT_ID) return null;
+    if (payload.iss !== `https://securetoken.google.com/${FIREBASE_PROJECT_ID}`) return null;
+    if (typeof payload.sub !== 'string' || payload.sub.length < 1 || payload.sub.length > 128) return null;
+    if (typeof payload.exp !== 'number' || payload.exp <= nowSec) return null;
+    if (typeof payload.iat !== 'number' || payload.iat > nowSec + 300) return null;
+    if (typeof payload.auth_time === 'number' && payload.auth_time > nowSec + 300) return null;
+    return { uid: payload.sub };
+  } catch {
+    return null;
+  }
+}
 
 let seqCounter = 1;
 function makeId(prefix: string): string {
@@ -149,6 +236,17 @@ function makeId(prefix: string): string {
 function cleanStr(val: unknown, maxLen: number, fallback = ''): string {
   if (typeof val !== 'string') return fallback;
   return val.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, maxLen) || fallback;
+}
+
+function sanitizeAvatarId(val: unknown): string {
+  const s = typeof val === 'string' ? val.trim() : '';
+  return VALID_AVATAR_IDS.has(s) ? s : 'wolf_silver';
+}
+
+function sanitizeHandle(val: unknown, fallback: string): string {
+  const raw = cleanStr(val, 20, '');
+  if (/^[a-zA-Z0-9_]{2,20}$/.test(raw)) return raw;
+  return fallback;
 }
 
 function clampNum(val: unknown, min: number, max: number, fallback: number): number {
@@ -181,13 +279,14 @@ function broadcastAll(payload: unknown): void {
 }
 
 function broadcastPresenceAndRooms(): void {
-  const online: Array<{ clientId: string; uid: string; username: string; packName: string; inPvp: boolean }> = [];
+  const online: Array<{ clientId: string; uid: string; username: string; packName: string; avatarId: string; inPvp: boolean }> = [];
   for (const [, p] of clients) {
     online.push({
       clientId: p.clientId,
       uid: p.uid,
       username: p.username,
       packName: p.packName,
+      avatarId: p.avatarId,
       inPvp: !!p.roomId
     });
   }
@@ -323,6 +422,7 @@ function finishPvpRoom(room: PvpRoom, winnerSide: 'host' | 'guest' | 'draw', rea
     uid: 'system',
     username: 'Arena',
     packName: 'AWOO Arena',
+    avatarId: 'wolf_royal',
     text: winnerSide === 'draw'
       ? `Match ended in a draw (${room.hostPackName} vs ${room.guestPackName}): ${reason}`
       : `${winnerName} won the ${room.mode === 'forest_race' ? 'Outer Forest Race' : 'Totem Siege'}! (${reason})`,
@@ -670,8 +770,10 @@ async function startServer(): Promise<void> {
     const presence: ClientPresence = {
       clientId,
       uid: clientId,
-      username: `Pack_${clientId.slice(-4)}`,
+      verifiedUid: null,
+      username: `Guest_${clientId.slice(-4)}`,
       packName: 'AWOO Pack',
+      avatarId: 'wolf_silver',
       roomId: null
     };
     clients.set(ws, presence);
@@ -679,7 +781,7 @@ async function startServer(): Promise<void> {
     sendJson(ws, { type: 'chat:history', messages: chatHistory });
     broadcastPresenceAndRooms();
 
-    ws.on('message', (rawBuf) => {
+    ws.on('message', async (rawBuf) => {
       let msg: Record<string, unknown>;
       try {
         msg = JSON.parse(rawBuf.toString('utf8')) as Record<string, unknown>;
@@ -691,9 +793,32 @@ async function startServer(): Promise<void> {
       if (!p) return;
 
       if (type === 'auth:identify') {
-        p.uid = cleanStr(msg.uid, 128, p.clientId);
-        p.username = cleanStr(msg.username, 24, p.username);
+        const now = Date.now();
+        const prevAuth = lastAuthAt.get(p.clientId) || 0;
+        if (prevAuth > 0 && now - prevAuth < 450) return;
+        lastAuthAt.set(p.clientId, now);
+
+        p.avatarId = sanitizeAvatarId(msg.avatarId);
         p.packName = cleanStr(msg.packName, 36, p.packName);
+
+        const rawToken = typeof msg.idToken === 'string' ? msg.idToken.trim() : '';
+        if (rawToken) {
+          const verified = await verifyFirebaseIdToken(rawToken);
+          if (!clients.has(ws)) return;
+          if (verified) {
+            p.verifiedUid = verified.uid;
+            p.uid = verified.uid;
+            p.username = sanitizeHandle(msg.username, `Wolf_${verified.uid.slice(0, 5)}`);
+            broadcastPresenceAndRooms();
+            return;
+          }
+        }
+
+        // Unauthenticated / guest connections cannot claim registered UIDs or non-guest handles
+        p.verifiedUid = null;
+        const guestHint = cleanStr(msg.uid, 40, '');
+        p.uid = /^guest_[a-zA-Z0-9_-]{4,32}$/.test(guestHint) ? guestHint : p.clientId;
+        p.username = `Guest_${p.uid.slice(-4)}`;
         broadcastPresenceAndRooms();
         return;
       }
@@ -710,6 +835,7 @@ async function startServer(): Promise<void> {
           uid: p.uid,
           username: p.username,
           packName: p.packName,
+          avatarId: p.avatarId,
           text,
           timestamp: now
         });
@@ -729,6 +855,7 @@ async function startServer(): Promise<void> {
           uid: p.uid,
           username: p.username,
           packName: p.packName,
+          avatarId: p.avatarId,
           text: `Trade Offer: ${giveAmt} ${giveRes} for ${wantAmt} ${wantRes}`,
           timestamp: Date.now(),
           trade: {
@@ -828,6 +955,7 @@ async function startServer(): Promise<void> {
           uid: p.uid,
           username: p.username,
           packName: p.packName,
+          avatarId: p.avatarId,
           text: `Challenging all packs to ${title}!`,
           timestamp: Date.now(),
           roomInvite: { roomId: room.id, mode: room.mode, title }
@@ -986,6 +1114,7 @@ async function startServer(): Promise<void> {
       }
       clients.delete(ws);
       lastChatAt.delete(clientId);
+      lastAuthAt.delete(clientId);
       lastTerritoryActAt.delete(clientId);
       broadcastPresenceAndRooms();
     });

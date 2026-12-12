@@ -16,5 +16,8 @@ export const DIRTY_DOZEN_CASES = [
   { name: 'Blanket list scraping on /users', path: '/users', op: 'list', expect: 'PERMISSION_DENIED' },
   { name: 'Territory claim overwrite / hijack on /world_territories/S_1_1', path: '/world_territories/S_1_1', op: 'update', expect: 'PERMISSION_DENIED' },
   { name: 'Phantom sector event on /territory_events/e1', path: '/territory_events/e1', op: 'create', expect: 'PERMISSION_DENIED' },
-  { name: 'Oversized alliedUids / giftAmount tamper', path: '/world_territories/S_1_1', op: 'update', expect: 'PERMISSION_DENIED' }
+  { name: 'Oversized alliedUids / giftAmount tamper', path: '/world_territories/S_1_1', op: 'update', expect: 'PERMISSION_DENIED' },
+  { name: 'Taken username hijack on /usernames/moonrunner', path: '/usernames/moonrunner', op: 'create', expect: 'PERMISSION_DENIED' },
+  { name: 'Reserved system handle claim /usernames/admin', path: '/usernames/admin', op: 'create', expect: 'PERMISSION_DENIED' },
+  { name: 'Arbitrary external URL avatar injection on /users', path: '/users/u1', op: 'update', expect: 'PERMISSION_DENIED' }
 ];

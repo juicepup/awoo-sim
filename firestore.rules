@@ -38,15 +38,39 @@ service cloud.firestore {
       return z in ['clearing', 'deep_woods', 'riverbank', 'rocky_ridge', 'rival_borderlands'];
     }
 
+    function isValidAvatarId(a) {
+      return a is string && a.size() <= 24 && a in [
+        'wolf_silver', 'wolf_ember', 'wolf_frost', 'wolf_moss',
+        'wolf_eclipse', 'wolf_royal', 'wolf_mystic', 'wolf_warden'
+      ];
+    }
+
+    function isValidUsernameKey(k) {
+      return k is string && k.size() >= 2 && k.size() <= 20 && k.matches('^[a-z0-9_]+$');
+    }
+
+    function isValidUsernameDisplay(u) {
+      return u is string && u.size() >= 2 && u.size() <= 20 && u.matches('^[a-zA-Z0-9_]+$');
+    }
+
+    function isReservedHandle(k) {
+      return k in [
+        'admin', 'administrator', 'system', 'moderator', 'mod', 'staff',
+        'support', 'official', 'arena', 'owner', 'root', 'null', 'undefined',
+        'awoo', 'wizard', 'trader'
+      ] || k.matches('^(guest_|admin_|system_|mod_|staff_).*');
+    }
+
     function isValidUserProfile(data, userId) {
       return data.keys().hasAll(['uid', 'username', 'packName', 'wins', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly([
-          'uid', 'username', 'packName', 'hoardTitle', 'wins',
+          'uid', 'username', 'avatarId', 'packName', 'hoardTitle', 'wins',
           'bestSeason', 'bestKnowledge', 'mutationCount',
           'gatherTurnsLeft', 'lastGatherDate', 'createdAt', 'updatedAt'
         ])
         && data.uid is string && data.uid == userId && isValidId(data.uid)
         && data.username is string && data.username.size() >= 2 && data.username.size() <= 24
+        && (!('avatarId' in data) || isValidAvatarId(data.avatarId))
         && data.packName is string && data.packName.size() >= 1 && data.packName.size() <= 36
         && data.wins is number && data.wins >= 0 && data.wins <= 100000
         && (!('hoardTitle' in data) || (data.hoardTitle is string && data.hoardTitle.size() >= 1 && data.hoardTitle.size() <= 48))
@@ -56,6 +80,15 @@ service cloud.firestore {
         && (!('gatherTurnsLeft' in data) || (data.gatherTurnsLeft is number && data.gatherTurnsLeft >= 0 && data.gatherTurnsLeft <= 30))
         && (!('lastGatherDate' in data) || (data.lastGatherDate is string && data.lastGatherDate.size() >= 8 && data.lastGatherDate.size() <= 16))
         && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUsernameClaim(data, handle) {
+      return data.keys().hasAll(['uid', 'username', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'username', 'updatedAt'])
+        && data.uid is string && isValidId(data.uid)
+        && isValidUsernameDisplay(data.username)
+        && data.username.lower() == handle
         && data.updatedAt is timestamp;
     }
 
@@ -121,11 +154,12 @@ service cloud.firestore {
           'blizzardsSurvived', 'knowledge', 'mutationCount', 'pvpWins', 'score', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'uid', 'username', 'packName', 'season', 'daysSurvived',
+          'uid', 'username', 'avatarId', 'packName', 'season', 'daysSurvived',
           'blizzardsSurvived', 'knowledge', 'mutationCount', 'pvpWins', 'score', 'updatedAt'
         ])
         && data.uid is string && data.uid == userId && isValidId(data.uid)
         && data.username is string && data.username.size() >= 2 && data.username.size() <= 24
+        && (!('avatarId' in data) || isValidAvatarId(data.avatarId))
         && data.packName is string && data.packName.size() >= 1 && data.packName.size() <= 36
         && data.season is string && data.season.size() <= 16 && isValidSeason(data.season)
         && data.daysSurvived is number && data.daysSurvived >= 0 && data.daysSurvived <= 100000
@@ -153,7 +187,7 @@ service cloud.firestore {
           'wins', 'raidsFended', 'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'id', 'gx', 'gy', 'zone', 'ownerUid', 'ownerUsername', 'packName',
+          'id', 'gx', 'gy', 'zone', 'ownerUid', 'ownerUsername', 'avatarId', 'packName',
           'royalTitle', 'powerScore', 'defenseRating', 'fortify', 'shieldUntilMs', 'movedAtMs',
           'wins', 'raidsFended', 'territorySlots', 'alliedUids', 'bannerMotif',
           'createdAt', 'updatedAt'
@@ -164,6 +198,7 @@ service cloud.firestore {
         && data.zone is string && data.zone.size() <= 24 && isValidZone(data.zone)
         && data.ownerUid is string && isValidId(data.ownerUid)
         && data.ownerUsername is string && data.ownerUsername.size() >= 2 && data.ownerUsername.size() <= 24
+        && (!('avatarId' in data) || isValidAvatarId(data.avatarId))
         && data.packName is string && data.packName.size() >= 1 && data.packName.size() <= 36
         && (!('royalTitle' in data) || (data.royalTitle is string && data.royalTitle.size() <= 48))
         && data.powerScore is number && data.powerScore >= 10 && data.powerScore <= 5000
@@ -214,6 +249,32 @@ service cloud.firestore {
       allow get: if true;
     }
 
+    // Atomic Unique Username Registry
+    match /usernames/{handle} {
+      allow get: if isSignedIn() && isValidUsernameKey(handle);
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isValidUsernameKey(handle)
+        && !isReservedHandle(handle)
+        && isValidUsernameClaim(incoming(), handle)
+        && incoming().uid == request.auth.uid
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid))
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.username.lower() == handle;
+      allow update: if isSignedIn()
+        && isValidUsernameKey(handle)
+        && !isReservedHandle(handle)
+        && isValidUsernameClaim(incoming(), handle)
+        && existing().uid == request.auth.uid
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time;
+      allow delete: if isSignedIn()
+        && isValidUsernameKey(handle)
+        && existing().uid == request.auth.uid
+        && (!existsAfter(/databases/$(database)/documents/users/$(request.auth.uid))
+            || getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.username.lower() != handle);
+    }
+
     // Public Player Profiles (no PII)
     match /users/{userId} {
       allow get: if isSignedIn() && isValidId(userId);
@@ -221,6 +282,10 @@ service cloud.firestore {
       allow create: if isOwner(userId)
         && isValidId(userId)
         && isValidUserProfile(incoming(), userId)
+        && isValidUsernameDisplay(incoming().username)
+        && !isReservedHandle(incoming().username.lower())
+        && existsAfter(/databases/$(database)/documents/usernames/$(incoming().username.lower()))
+        && getAfter(/databases/$(database)/documents/usernames/$(incoming().username.lower())).data.uid == userId
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isOwner(userId)
@@ -229,8 +294,17 @@ service cloud.firestore {
         && incoming().uid == existing().uid
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
+        && (
+          incoming().username == existing().username
+          || (
+            isValidUsernameDisplay(incoming().username)
+            && !isReservedHandle(incoming().username.lower())
+            && existsAfter(/databases/$(database)/documents/usernames/$(incoming().username.lower()))
+            && getAfter(/databases/$(database)/documents/usernames/$(incoming().username.lower())).data.uid == userId
+          )
+        )
         && incoming().diff(existing()).affectedKeys().hasOnly([
-          'username', 'packName', 'hoardTitle', 'wins',
+          'username', 'avatarId', 'packName', 'hoardTitle', 'wins',
           'bestSeason', 'bestKnowledge', 'mutationCount',
           'gatherTurnsLeft', 'lastGatherDate', 'updatedAt'
         ]);
@@ -311,7 +385,7 @@ service cloud.firestore {
         && incoming().uid == existing().uid
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly([
-          'username', 'packName', 'season', 'daysSurvived',
+          'username', 'avatarId', 'packName', 'season', 'daysSurvived',
           'blizzardsSurvived', 'knowledge', 'mutationCount', 'pvpWins', 'score', 'updatedAt'
         ]);
       allow delete: if false;
@@ -358,7 +432,7 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly([
-          'ownerUsername', 'packName', 'royalTitle', 'powerScore', 'defenseRating',
+          'ownerUsername', 'avatarId', 'packName', 'royalTitle', 'powerScore', 'defenseRating',
           'fortify', 'shieldUntilMs', 'movedAtMs', 'wins', 'raidsFended',
           'territorySlots', 'alliedUids', 'bannerMotif', 'updatedAt'
         ]);

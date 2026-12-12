@@ -6,7 +6,8 @@
       "type": "object",
       "properties": {
         "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
-        "username": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "username": { "type": "string", "minLength": 2, "maxLength": 20, "pattern": "^[a-zA-Z0-9_]+$" },
+        "avatarId": { "type": "string", "enum": ["wolf_silver", "wolf_ember", "wolf_frost", "wolf_moss", "wolf_eclipse", "wolf_royal", "wolf_mystic", "wolf_warden"] },
         "packName": { "type": "string", "minLength": 1, "maxLength": 36 },
         "hoardTitle": { "type": "string", "minLength": 1, "maxLength": 48 },
         "wins": { "type": "number" },
@@ -19,6 +20,17 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["uid", "username", "packName", "wins", "createdAt", "updatedAt"]
+    },
+    "UsernameClaim": {
+      "title": "UsernameClaim",
+      "description": "Normalized lowercase unique handle index locking each registered username to a single UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "minLength": 2, "maxLength": 20, "pattern": "^[a-zA-Z0-9_]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "username", "updatedAt"]
     },
     "UserPrivateInfo": {
       "title": "UserPrivateInfo",
@@ -67,6 +79,7 @@
       "properties": {
         "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "username": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "avatarId": { "type": "string", "enum": ["wolf_silver", "wolf_ember", "wolf_frost", "wolf_moss", "wolf_eclipse", "wolf_royal", "wolf_mystic", "wolf_warden"] },
         "packName": { "type": "string", "minLength": 1, "maxLength": 36 },
         "season": { "type": "string", "enum": ["Spring", "Summer", "Autumn", "Winter"] },
         "daysSurvived": { "type": "number" },
@@ -102,6 +115,7 @@
         "zone": { "type": "string", "enum": ["clearing", "deep_woods", "riverbank", "rocky_ridge", "rival_borderlands"] },
         "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "ownerUsername": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "avatarId": { "type": "string", "enum": ["wolf_silver", "wolf_ember", "wolf_frost", "wolf_moss", "wolf_eclipse", "wolf_royal", "wolf_mystic", "wolf_warden"] },
         "packName": { "type": "string", "minLength": 1, "maxLength": 36 },
         "royalTitle": { "type": "string", "minLength": 0, "maxLength": 48 },
         "powerScore": { "type": "number" },
@@ -148,6 +162,10 @@
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserPublicProfile" },
       "description": "Public player profile indexed by auth UID."
+    },
+    "/usernames/{handle}": {
+      "schema": { "$ref": "#/entities/UsernameClaim" },
+      "description": "Atomic lowercase username uniqueness registry."
     },
     "/users/{userId}/private/info": {
       "schema": { "$ref": "#/entities/UserPrivateInfo" },
