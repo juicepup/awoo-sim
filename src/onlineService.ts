@@ -2,6 +2,8 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   GoogleAuthProvider,
   signOut,
   onAuthStateChanged,
@@ -415,18 +417,20 @@ export function validateUsernameFormat(raw: string): { valid: boolean; clean: st
 }
 
 function buildFallbackUsername(raw: string, fallbackUid: string): string {
+  const cleanUid = fallbackUid.replace(/[^a-zA-Z0-9]/g, '') || '00001';
   const alnum = sanitizeString(raw, 24).replace(/[^a-zA-Z0-9_]+/g, '_').replace(/^_+|_+$/g, '');
   let candidate = alnum.slice(0, 14);
-  if (candidate.length < 2 || isReservedUsername(candidate)) {
-    candidate = `Wolf_${fallbackUid.slice(0, 5)}`;
+  if (candidate.length < 2 || isReservedUsername(candidate) || !/^[a-zA-Z0-9_]+$/.test(candidate)) {
+    candidate = `Wolf_${cleanUid.slice(0, 6)}`;
   }
   return candidate.slice(0, 20);
 }
 
 function sanitizeUsername(raw: string, fallbackUid: string): string {
-  const cleaned = sanitizeString(raw, 24);
-  if (cleaned.length >= 2) return cleaned;
-  return `Wolf_${fallbackUid.slice(0, 5)}`;
+  const cleanUid = fallbackUid.replace(/[^a-zA-Z0-9]/g, '') || '00001';
+  const cleaned = sanitizeString(raw, 20).replace(/[^a-zA-Z0-9_]/g, '_');
+  if (cleaned.length >= 2 && !isReservedUsername(cleaned)) return cleaned;
+  return `Wolf_${cleanUid.slice(0, 6)}`;
 }
 
 function todayKey(): string {
@@ -442,7 +446,7 @@ function mapAuthError(err: unknown): string {
   const code = (err as { code?: string })?.code || '';
   const message = (err as { message?: string })?.message || String(err);
   if (code === 'auth/operation-not-allowed') {
-    return 'Email/Password sign-in is disabled in Firebase Console. Enable Email/Password under Authentication -> Sign-in method, or use Continue with Google below.';
+    return 'Email/Password sign-in is disabled on this project. Use "Continue with Google" below (or enable Email/Password in Firebase Console -> Authentication -> Sign-in method).';
   }
   if (code === 'auth/email-already-in-use') {
     return 'An account with this email already exists. Switch to Sign In instead.';
@@ -456,8 +460,26 @@ function mapAuthError(err: unknown): string {
   if (code === 'auth/invalid-email') {
     return 'Please enter a valid email address.';
   }
-  if (code === 'auth/popup-closed-by-user') {
-    return 'Google Sign-In window was closed before completing.';
+  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+    return 'Google Sign-In window was closed before completing. Please try again.';
+  }
+  if (code === 'auth/popup-blocked') {
+    return 'Sign-In popup was blocked by your browser. Allow popups for this site or try again.';
+  }
+  if (code === 'auth/operation-not-supported-in-this-environment') {
+    return 'Embedded browser blocked popup sign-in. Switching to redirect sign-in or open in a full tab.';
+  }
+  if (code === 'auth/too-many-requests') {
+    return 'Too many failed attempts. Wait a moment before trying again.';
+  }
+  if (code === 'auth/network-request-failed') {
+    return 'Network error while reaching Firebase Auth. Check your connection and retry.';
+  }
+  if (code === 'auth/user-disabled') {
+    return 'This account has been disabled.';
+  }
+  if (code === 'auth/account-exists-with-different-credential') {
+    return 'An account already exists with this email using another sign-in method.';
   }
   if (code === 'auth/unauthorized-domain') {
     return 'This domain is not yet authorized in Firebase Console Auth settings.';
@@ -469,6 +491,7 @@ class AwooOnlineService {
   user: User | null = null;
   profile: UserProfile | null = null;
   authReady = false;
+  authError: string | null = null;
 
   wsConnected = false;
   onlineUsers: OnlinePresence[] = [];
@@ -486,6 +509,8 @@ class AwooOnlineService {
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private pendingUsername: string | null = null;
   private registrationInProgress = false;
+  private profileSyncPromise: Promise<UserProfile> | null = null;
+  private profileSyncUid: string | null = null;
   private localPackName = 'Hollow Creek Pack';
   private guestId: string;
   private lastRecordedRoomEndId: string | null = null;
@@ -545,7 +570,28 @@ class AwooOnlineService {
     window.dispatchEvent(new CustomEvent('awoo-online-update'));
   }
 
+  private async syncProfileAndOnlineState(u: User, chosenUsername?: string, strictHandle = false): Promise<UserProfile> {
+    const profile = await this.ensureUserProfile(u, chosenUsername, strictHandle);
+    this.authError = null;
+    await Promise.allSettled([
+      this.fetchStudMarket(),
+      this.fetchLadder(),
+      this.fetchWorldTerritories()
+    ]);
+    await this.identifyWs();
+    this.emitUpdate();
+    return profile;
+  }
+
   private initAuth(): void {
+    void getRedirectResult(auth).catch((err) => {
+      const msg = mapAuthError(err);
+      if (msg) {
+        this.authError = msg;
+        this.emitUpdate();
+      }
+    });
+
     onAuthStateChanged(auth, async (u) => {
       this.user = u;
       this.authReady = true;
@@ -554,18 +600,19 @@ class AwooOnlineService {
       }
       if (u) {
         try {
-          await this.ensureUserProfile(u, this.pendingUsername || undefined, !!this.pendingUsername);
+          await this.syncProfileAndOnlineState(u, this.pendingUsername || undefined, !!this.pendingUsername);
           this.pendingUsername = null;
-          await Promise.allSettled([
-            this.fetchStudMarket(),
-            this.fetchLadder(),
-            this.fetchWorldTerritories()
-          ]);
+          return;
         } catch (err) {
+          this.pendingUsername = null;
+          this.authError = err instanceof Error ? err.message : 'Profile sync failed.';
           console.warn('Profile sync warning:', err);
         }
       } else {
         this.profile = null;
+        this.authError = null;
+        this.profileSyncPromise = null;
+        this.profileSyncUid = null;
         this.worldTerritories = [];
         this.territoryEvents = [];
         this.myTerritory = null;
@@ -575,10 +622,46 @@ class AwooOnlineService {
     });
   }
 
-  private async ensureUserProfile(u: User, chosenUsername?: string, strictHandle = false): Promise<UserProfile> {
+  async retryProfileSync(): Promise<{ ok: boolean; error?: string }> {
+    const u = this.user || auth.currentUser;
+    if (!u) return { ok: false, error: 'Not signed in.' };
+    this.user = u;
+    this.profileSyncPromise = null;
+    this.profileSyncUid = null;
+    try {
+      await this.syncProfileAndOnlineState(u);
+      return { ok: true };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Could not sync pack profile.';
+      this.authError = msg;
+      this.emitUpdate();
+      return { ok: false, error: msg };
+    }
+  }
+
+  private ensureUserProfile(u: User, chosenUsername?: string, strictHandle = false): Promise<UserProfile> {
+    if (!chosenUsername && !strictHandle && this.profile && this.profile.uid === u.uid) {
+      return Promise.resolve(this.profile);
+    }
+    if (!chosenUsername && !strictHandle && this.profileSyncPromise && this.profileSyncUid === u.uid) {
+      return this.profileSyncPromise;
+    }
+    const run = this._runEnsureUserProfile(u, chosenUsername, strictHandle).finally(() => {
+      if (this.profileSyncPromise === run) {
+        this.profileSyncPromise = null;
+        this.profileSyncUid = null;
+      }
+    });
+    if (!chosenUsername && !strictHandle) {
+      this.profileSyncUid = u.uid;
+      this.profileSyncPromise = run;
+    }
+    return run;
+  }
+
+  private async _runEnsureUserProfile(u: User, chosenUsername?: string, strictHandle = false): Promise<UserProfile> {
     const userPath = `users/${u.uid}`;
     const userRef = doc(db, 'users', u.uid);
-    const privPath = `users/${u.uid}/private/info`;
     const privRef = doc(db, 'users', u.uid, 'private', 'info');
 
     try {
@@ -589,9 +672,13 @@ class AwooOnlineService {
       if (!snap.exists()) {
         const rawSeed = chosenUsername || u.displayName || email.split('@')[0] || `Wolf_${u.uid.slice(0, 5)}`;
         const packName = sanitizeString(this.localPackName, 36, 'Hollow Creek Pack');
+        const cleanUid = u.uid.replace(/[^a-zA-Z0-9]/g, '') || '00001';
         let baseHandle = strictHandle
           ? sanitizeString(rawSeed, 20)
           : buildFallbackUsername(rawSeed, u.uid);
+        if (!validateUsernameFormat(baseHandle).valid && !strictHandle) {
+          baseHandle = `Wolf_${cleanUid.slice(0, 6)}`;
+        }
 
         const createdUsername = await runTransaction(db, async (tx) => {
           const existingProfile = await tx.get(userRef);
@@ -607,12 +694,12 @@ class AwooOnlineService {
             if (strictHandle) {
               throw new Error('USERNAME_TAKEN');
             }
-            const suffix = u.uid.replace(/[^a-zA-Z0-9]/g, '').slice(0, 4) || '01';
+            const suffix = cleanUid.slice(0, 4) || '01';
             finalHandle = `${baseHandle.slice(0, 15)}_${suffix}`;
             claimRef = doc(db, 'usernames', finalHandle.toLowerCase());
             claimSnap = await tx.get(claimRef);
             if (claimSnap.exists() && String(claimSnap.data()?.uid || '') !== u.uid) {
-              finalHandle = `Wolf_${u.uid.replace(/[^a-zA-Z0-9]/g, '').slice(0, 10)}`;
+              finalHandle = `Wolf_${cleanUid.slice(0, 10)}`;
               claimRef = doc(db, 'usernames', finalHandle.toLowerCase());
             }
           }
@@ -640,6 +727,7 @@ class AwooOnlineService {
           return finalHandle;
         });
 
+        // Best-effort private PII sync; never block account login if private doc write warns
         try {
           const privSnap = await getDoc(privRef);
           if (!privSnap.exists()) {
@@ -651,7 +739,7 @@ class AwooOnlineService {
             });
           }
         } catch (privErr) {
-          handleFirestoreError(privErr, OperationType.WRITE, privPath);
+          console.warn('Private info sync warning:', privErr);
         }
 
         this.profile = {
@@ -667,6 +755,7 @@ class AwooOnlineService {
           gatherTurnsLeft: 5,
           lastGatherDate: today
         };
+        this.authError = null;
         return this.profile;
       }
 
@@ -687,14 +776,19 @@ class AwooOnlineService {
       };
 
       if (turnsReset) {
-        await updateDoc(userRef, {
-          gatherTurnsLeft: 5,
-          lastGatherDate: today,
-          updatedAt: serverTimestamp()
-        });
+        try {
+          await updateDoc(userRef, {
+            gatherTurnsLeft: 5,
+            lastGatherDate: today,
+            updatedAt: serverTimestamp()
+          });
+        } catch (resetErr) {
+          console.warn('Daily turn reset skipped:', resetErr);
+        }
       }
 
       this.profile = profile;
+      this.authError = null;
       return profile;
     } catch (err) {
       if (err instanceof Error && err.message === 'USERNAME_TAKEN') {
@@ -875,12 +969,7 @@ class AwooOnlineService {
       const cred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
       try {
         await updateProfile(cred.user, { displayName: cleanName }).catch(() => undefined);
-        await this.ensureUserProfile(cred.user, cleanName, true);
-        await Promise.allSettled([
-          this.fetchStudMarket(),
-          this.fetchLadder(),
-          this.fetchWorldTerritories()
-        ]);
+        await this.syncProfileAndOnlineState(cred.user, cleanName, true);
       } catch (profileErr) {
         await cred.user.delete().catch(() => undefined);
         this.pendingUsername = null;
@@ -888,12 +977,17 @@ class AwooOnlineService {
         if (profileErr instanceof Error && profileErr.message === 'USERNAME_TAKEN') {
           return { ok: false, error: `Username "${cleanName}" is already taken. Choose another handle.` };
         }
-        return { ok: false, error: 'Username is unavailable or invalid. Please pick another.' };
+        const detail = profileErr instanceof Error ? profileErr.message : '';
+        return {
+          ok: false,
+          error: detail && !detail.startsWith('{')
+            ? detail
+            : 'Could not create Alpha profile. Check your username and try again.'
+        };
       }
       this.pendingUsername = null;
       this.registrationInProgress = false;
-      await this.identifyWs();
-      this.emitUpdate();
+      this.user = cred.user;
       return { ok: true };
     } catch (err) {
       this.pendingUsername = null;
@@ -907,20 +1001,55 @@ class AwooOnlineService {
     if (!cleanEmail || !password) {
       return { ok: false, error: 'Enter both email and password.' };
     }
+    if (!cleanEmail.includes('@')) {
+      return { ok: false, error: 'Sign in using your account Email Address (not your @username).' };
+    }
     try {
-      await signInWithEmailAndPassword(auth, cleanEmail, password);
+      const cred = await signInWithEmailAndPassword(auth, cleanEmail, password);
+      this.user = cred.user;
+      try {
+        await this.syncProfileAndOnlineState(cred.user);
+      } catch (profileErr) {
+        return {
+          ok: false,
+          error: profileErr instanceof Error && !profileErr.message.startsWith('{')
+            ? profileErr.message
+            : 'Signed into Auth, but pack profile failed to load. Click Retry Sync.'
+        };
+      }
       return { ok: true };
     } catch (err) {
       return { ok: false, error: mapAuthError(err) };
     }
   }
 
-  async loginWithGoogle(): Promise<{ ok: boolean; error?: string }> {
+  async loginWithGoogle(): Promise<{ ok: boolean; error?: string; redirected?: boolean }> {
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
     try {
-      const provider = new GoogleAuthProvider();
-      await signInWithPopup(auth, provider);
+      const cred = await signInWithPopup(auth, provider);
+      this.user = cred.user;
+      try {
+        await this.syncProfileAndOnlineState(cred.user);
+      } catch (profileErr) {
+        return {
+          ok: false,
+          error: profileErr instanceof Error && !profileErr.message.startsWith('{')
+            ? profileErr.message
+            : 'Signed in with Google, but pack profile failed to load. Click Retry Sync.'
+        };
+      }
       return { ok: true };
     } catch (err) {
+      const code = (err as { code?: string })?.code || '';
+      if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+        try {
+          await signInWithRedirect(auth, provider);
+          return { ok: true, redirected: true };
+        } catch (redirErr) {
+          return { ok: false, error: mapAuthError(redirErr) };
+        }
+      }
       return { ok: false, error: mapAuthError(err) };
     }
   }

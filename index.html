@@ -754,6 +754,23 @@
       box-shadow: 0 0 0 1px rgba(226, 155, 59, 0.35), 0 4px 12px rgba(0, 0, 0, 0.38);
     }
 
+    @keyframes rosterDistressPulse {
+      0%, 100% {
+        border-color: rgba(255, 107, 102, 0.95);
+        box-shadow: 0 0 0 1px rgba(255, 107, 102, 0.55), 0 0 14px rgba(217, 83, 79, 0.55);
+      }
+      50% {
+        border-color: rgba(255, 209, 102, 0.95);
+        box-shadow: 0 0 0 2px rgba(255, 165, 82, 0.55), 0 0 18px rgba(255, 107, 102, 0.72);
+      }
+    }
+
+    .roster-btn.distress {
+      border-color: #ff6b66;
+      background: linear-gradient(180deg, rgba(58, 22, 26, 0.95) 0%, rgba(30, 14, 18, 0.95) 100%);
+      animation: rosterDistressPulse 0.95s ease-in-out infinite;
+    }
+
     .roster-portrait-box {
       position: relative;
       width: 34px;
@@ -789,6 +806,8 @@
     .roster-status-dot.injured { background-color: #d9534f; }
     .roster-status-dot.visitor { background-color: #7aa6d8; }
     .roster-status-dot.cold { background-color: #8fd4ff; }
+    .roster-status-dot.rally { background-color: #ffd166; box-shadow: 0 0 5px #ffd166; }
+    .roster-status-dot.distress { background-color: #ff5c57; box-shadow: 0 0 6px #ff5c57; }
 
     .roster-badge-meta {
       display: flex;
@@ -2754,6 +2773,137 @@
     .world-event-close:hover:not(:disabled) {
       background: rgba(255, 255, 255, 0.06);
       color: var(--text-primary);
+    }
+
+    .boss-incursion-banner {
+      position: absolute;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      width: min(520px, calc(100% - 32px));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      background: linear-gradient(135deg, rgba(28, 16, 20, 0.96), rgba(14, 15, 22, 0.95));
+      border: 1px solid rgba(217, 83, 79, 0.58);
+      border-left: 4px solid var(--accent-crimson);
+      border-radius: var(--radius-md);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.62);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 24;
+      transition: opacity 220ms ease, transform 220ms ease;
+    }
+
+    .boss-incursion-banner.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+      pointer-events: auto;
+    }
+
+    .boss-incursion-banner.phase-omen {
+      border-color: rgba(226, 155, 59, 0.65);
+      border-left-color: var(--accent-amber);
+    }
+
+    .boss-incursion-banner.phase-departing {
+      border-color: rgba(87, 196, 201, 0.55);
+      border-left-color: var(--accent-teal);
+    }
+
+    .boss-incursion-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .boss-incursion-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .boss-incursion-phase {
+      color: #ff8c87;
+    }
+
+    .boss-incursion-banner.phase-omen .boss-incursion-phase {
+      color: #ffd176;
+    }
+
+    .boss-incursion-banner.phase-departing .boss-incursion-phase {
+      color: #8ce7ec;
+    }
+
+    .boss-incursion-timer {
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .boss-incursion-title {
+      font-family: var(--font-display);
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .boss-incursion-desc {
+      font-size: 11px;
+      color: var(--text-secondary);
+      line-height: 1.3;
+    }
+
+    .boss-incursion-hp-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-top: 2px;
+    }
+
+    .boss-incursion-hp-track {
+      flex: 1;
+      height: 5px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+
+    .boss-incursion-hp-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #d9534f, #f2b857);
+      transition: width 160ms linear;
+    }
+
+    .boss-incursion-hp-text {
+      font-size: 10px;
+      font-family: var(--font-mono);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .boss-incursion-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .boss-incursion-actions button {
+      padding: 4px 9px;
+      font-size: 11px;
+      white-space: nowrap;
     }
 
     /* Milestone Toast Notifications — positioned cleanly above bottom-left camera pill */
@@ -5395,6 +5545,24 @@
             </div>
             <button type="button" class="world-event-close" id="btnCloseWorldEventBanner" aria-label="Dismiss event banner">×</button>
           </div>
+          <div class="boss-incursion-banner" id="bossIncursionBanner" role="status" aria-live="polite">
+            <div class="boss-incursion-main">
+              <div class="boss-incursion-top">
+                <span class="boss-incursion-phase" id="bossIncursionPhase">INCURSION OMEN</span>
+                <span class="boss-incursion-timer tabular" id="bossIncursionTimer">14s</span>
+              </div>
+              <div class="boss-incursion-title" id="bossIncursionTitle">Bristleback Boar Matriarch</div>
+              <div class="boss-incursion-desc" id="bossIncursionDesc">Approaching from East Rim to raid camp food stores.</div>
+              <div class="boss-incursion-hp-row" id="bossIncursionHpWrap" style="display:none;">
+                <div class="boss-incursion-hp-track"><div class="boss-incursion-hp-fill" id="bossIncursionHpFill"></div></div>
+                <span class="boss-incursion-hp-text tabular" id="bossIncursionHpText">195 / 195 HP</span>
+              </div>
+            </div>
+            <div class="boss-incursion-actions">
+              <button type="button" id="btnFocusBossVisit" title="Focus camera on incoming or visiting Boss">Locate</button>
+              <button type="button" class="btn-amber" id="btnAppeaseBossVisit" title="Sacrifice meat or tribute to peacefully lure this boss away without Trophy or Kill credit">Bait w/ Meat</button>
+            </div>
+          </div>
           <div class="toast-stack" id="toastStack" aria-live="polite"></div>
           <div class="canvas-tooltip" id="canvasTooltip" role="status" aria-live="polite">
             <div class="tooltip-head">
@@ -6002,12 +6170,23 @@
       <div class="modal-body">
         <div class="auth-banner" id="authStatusBanner"></div>
 
+        <div id="authProfileRecoveryView" style="display:none;flex-direction:column;gap:10px;padding:12px;border:1px solid var(--border-subtle);border-radius:10px;background:rgba(217,83,79,0.08);margin-bottom:10px;">
+          <div style="font-weight:700;font-size:13px;color:var(--accent-amber);">Account Signed In — Syncing Pack Profile</div>
+          <div class="panel-sub" id="authRecoveryDetail">Firebase Auth succeeded, but your pack profile has not loaded yet.</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn-primary" id="btnRetryProfileSync" style="flex:1;">Retry Profile Sync</button>
+            <button type="button" class="btn-danger" id="btnRecoverySignOut">Sign Out</button>
+          </div>
+        </div>
+
         <div id="authSignedOutView">
+          <button type="button" class="btn-moss" id="btnAuthGoogle" style="width:100%;margin-bottom:10px;padding:9px 12px;font-weight:700;" data-i18n="auth.googleBtn">Continue with Google</button>
+          <div style="text-align:center;font-size:11px;color:var(--text-muted);margin-bottom:8px;">— or use Email &amp; Password —</div>
           <div class="hub-tabs" style="padding:0 0 10px 0;background:transparent;">
             <button type="button" class="hub-tab-btn active" id="btnAuthModeLogin" data-i18n="auth.signInTab">Sign In</button>
             <button type="button" class="hub-tab-btn" id="btnAuthModeRegister" data-i18n="auth.registerTab">Create Account</button>
           </div>
-          <div class="panel-sub" id="authModeHint" style="margin-bottom:8px;">Sign in or create an Alpha Account with username, email &amp; password for cloud saves, multiplayer territories, and stud listings.</div>
+          <div class="panel-sub" id="authModeHint" style="margin-bottom:8px;">Sign in with Google above or your Alpha Account email &amp; password for cloud saves, multiplayer territories, and stud listings.</div>
           <div style="display:flex;flex-direction:column;gap:9px;">
             <div id="authUsernameRow" style="display:none;">
               <label class="field-label" for="authUsernameInput" data-i18n="auth.username">Alpha Username</label>
@@ -6025,8 +6204,6 @@
               <button type="button" class="btn-primary" id="btnAuthSubmit" style="flex:1;" data-i18n="auth.signInBtn">Sign In</button>
               <button type="button" id="btnAuthResetPw" data-i18n="auth.resetPw">Reset Password</button>
             </div>
-            <div style="text-align:center;font-size:11px;color:var(--text-muted);margin:2px 0;">— or —</div>
-            <button type="button" class="btn-moss" id="btnAuthGoogle" data-i18n="auth.googleBtn">Continue with Google</button>
           </div>
         </div>
 
@@ -10962,7 +11139,7 @@
           cost: { bones: 2, sticks: 2, herbs: 1 },
           cooldownSec: 165,
           warnSec: 12,
-          desc: "Summons a scaled Bristleback Boar Matriarch to Brush & Mud Hollow after a 12s omen howl."
+          desc: "Summons a scaled Bristleback Boar Matriarch incursion after a 12s omen howl."
         },
         mutated_elk: {
           bossKey: "mutated_elk",
@@ -10972,7 +11149,7 @@
           cost: { bones: 2, rareHerbs: 1, sticks: 2 },
           cooldownSec: 180,
           warnSec: 12,
-          desc: "Draws a Crowned Rift-Stag to Deep Rift Edge after a 12s omen howl."
+          desc: "Draws a Crowned Rift-Stag incursion after a 12s omen howl."
         },
         frost_wolverine: {
           bossKey: "frost_wolverine",
@@ -10982,7 +11159,7 @@
           cost: { pelts: 1, meat: 2, sharpFlint: 1 },
           cooldownSec: 165,
           warnSec: 12,
-          desc: "Lures a Frost-Scarred Wolverine into Deep Rift Edge after a 12s omen howl."
+          desc: "Lures a Frost-Scarred Wolverine incursion after a 12s omen howl."
         },
         river_beaver_king: {
           bossKey: "river_beaver_king",
@@ -10992,7 +11169,7 @@
           cost: { sticks: 4, stones: 2 },
           cooldownSec: 160,
           warnSec: 12,
-          desc: "Provokes the River-King Beaver along Silver Creek Rim after a 12s omen howl."
+          desc: "Provokes a River-King Beaver incursion from Silver Creek after a 12s omen howl."
         },
         dire_bear: {
           bossKey: "dire_bear",
@@ -11002,7 +11179,7 @@
           cost: { meat: 2, herbs: 2, rareHerbs: 1 },
           cooldownSec: 185,
           warnSec: 12,
-          desc: "Attracts a Spore-Bloated Bear to Brush & Mud Hollow after a 12s omen howl."
+          desc: "Attracts a Spore-Bloated Bear incursion after a 12s omen howl."
         },
         crow_matriarch: {
           bossKey: "crow_matriarch",
@@ -11012,7 +11189,7 @@
           cost: { bones: 2, berries: 2, sticks: 2 },
           cooldownSec: 155,
           warnSec: 12,
-          desc: "Calls the Carrion Omen Crow Matriarch to Timber Grazing Meadow after a 12s omen howl."
+          desc: "Calls a Carrion Omen Crow Matriarch incursion after a 12s omen howl."
         },
         hex_alpha: {
           bossKey: "hex_alpha",
@@ -11022,8 +11199,18 @@
           cost: { bones: 2, rareHerbs: 1, sharpFlint: 1 },
           cooldownSec: 195,
           warnSec: 12,
-          desc: "Challenges the Hex-Bound Alpha at Deep Rift Edge after a 12s omen howl."
+          desc: "Challenges the Hex-Bound Alpha incursion after a 12s omen howl."
         }
+      };
+
+      const BOSS_VISIT_META = {
+        boar_matriarch: { goalKey: "raid_food", goalLabel: "Raiding camp food stores", canBait: true, meatCost: 5, rareHerbCost: 0, escortType: "boar", escortMax: 1 },
+        dire_bear: { goalKey: "raid_food", goalLabel: "Raiding meat & spreading toxic spores", canBait: true, meatCost: 6, rareHerbCost: 0, escortType: null, escortMax: 0 },
+        frost_wolverine: { goalKey: "raid_food", goalLabel: "Prowling camp stores & borders", canBait: true, meatCost: 5, rareHerbCost: 0, escortType: null, escortMax: 0 },
+        river_beaver_king: { goalKey: "breach_border", goalLabel: "Surging up Silver Creek to breach borders", canBait: true, meatCost: 4, rareHerbCost: 0, escortType: "beaver", escortMax: 1 },
+        crow_matriarch: { goalKey: "raid_food", goalLabel: "Scouting camp stores & rallying carrion flocks", canBait: true, meatCost: 4, rareHerbCost: 0, escortType: "jay_flock", escortMax: 1 },
+        mutated_elk: { goalKey: "rift_challenge", goalLabel: "Pressuring camp borders with rift energy", canBait: true, meatCost: 5, rareHerbCost: 1, escortType: null, escortMax: 0 },
+        hex_alpha: { goalKey: "rift_challenge", goalLabel: "Challenging the pack & spreading hex pressure", canBait: true, meatCost: 6, rareHerbCost: 1, escortType: null, escortMax: 0 }
       };
 
       function createDefaultPackProgression() {
@@ -11108,11 +11295,12 @@
         }
         p.xp += amount;
         let leveled = false;
-        while (p.xp >= p.xpToNext) {
-          p.xp -= p.xpToNext;
+        let lvlGuard = 0;
+        while (p.xp >= Math.max(25, p.xpToNext || 110) && lvlGuard++ < 25) {
+          p.xp -= Math.max(25, p.xpToNext || 110);
           p.level += 1;
           p.doctrinePoints = (p.doctrinePoints || 0) + 1;
-          p.xpToNext = Math.round(110 + (p.level - 1) * 55 + Math.pow(p.level - 1, 1.35) * 18);
+          p.xpToNext = Math.max(25, Math.round(110 + (p.level - 1) * 55 + Math.pow(p.level - 1, 1.35) * 18));
           leveled = true;
           state.packMorale = Math.min(100, (state.packMorale ?? 76) + 8);
           state.borderIntegrity = Math.min(100, (state.borderIntegrity ?? 78) + 6);
@@ -11283,42 +11471,390 @@
         return true;
       }
 
+      function getBossVisitMeta(bossKey) {
+        return BOSS_VISIT_META[bossKey] || { goalKey: "breach_border", goalLabel: "Testing pack territory borders", canBait: true, meatCost: 5, rareHerbCost: 0, escortType: null, escortMax: 0 };
+      }
+
+      function getBossAppeaseCost(bossKey, scaleMult = 1.0) {
+        const meta = getBossVisitMeta(bossKey);
+        const meatNeed = Math.max(3, Math.round((meta.meatCost || 5) * (scaleMult >= 1.45 ? 1.2 : 1.0)));
+        return {
+          meat: meatNeed,
+          rareHerbs: meta.rareHerbCost || 0,
+          isTribute: (meta.rareHerbCost || 0) > 0
+        };
+      }
+
+      function getAvailableBossMeatTotal() {
+        return (state?.inventory?.meat || 0) + (state?.inventory?.jerky || 0);
+      }
+
+      function canAffordBossAppease(cost) {
+        if (!cost || !state?.inventory) return false;
+        return getAvailableBossMeatTotal() >= (cost.meat || 0) && (state.inventory.rareHerbs || 0) >= (cost.rareHerbs || 0);
+      }
+
+      function deductBossAppeaseCost(cost) {
+        if (!canAffordBossAppease(cost)) return false;
+        let remMeat = cost.meat || 0;
+        const takeRaw = Math.min(state.inventory.meat || 0, remMeat);
+        state.inventory.meat = (state.inventory.meat || 0) - takeRaw;
+        remMeat -= takeRaw;
+        if (remMeat > 0) {
+          const takeJerky = Math.min(state.inventory.jerky || 0, remMeat);
+          state.inventory.jerky = (state.inventory.jerky || 0) - takeJerky;
+          remMeat -= takeJerky;
+        }
+        if ((cost.rareHerbs || 0) > 0) {
+          state.inventory.rareHerbs = Math.max(0, (state.inventory.rareHerbs || 0) - cost.rareHerbs);
+        }
+        return true;
+      }
+
+      function formatBossAppeaseCost(cost) {
+        const parts = [`${cost.meat} Meat`];
+        if ((cost.rareHerbs || 0) > 0) parts.push(`${cost.rareHerbs} Rare Herb`);
+        return parts.join(" + ");
+      }
+
+      function pickBossVisitEntry(bossKey, preferredZoneKey = null) {
+        const riverBridgeX = typeof getRiverCenterX === "function" ? getRiverCenterX(RIVER_CROSSINGS.log_bridge.y) + 65 : 1165;
+        const riverFordX = typeof getRiverCenterX === "function" ? getRiverCenterX(RIVER_CROSSINGS.stone_ford.y) + 65 : 1165;
+        if (bossKey === "river_beaver_king") {
+          const useBridge = Math.random() < 0.5;
+          const y = useBridge ? RIVER_CROSSINGS.log_bridge.y : RIVER_CROSSINGS.stone_ford.y;
+          const x = useBridge ? riverBridgeX : riverFordX;
+          return { name: useBridge ? "Log Bridge East Bank" : "Stone Ford East Bank", x, y, exitX: x + 180, exitY: y };
+        }
+        const candidates = [
+          { name: OUTER_NODES[0].name, x: OUTER_NODES[0].x, y: OUTER_NODES[0].y, exitX: OUTER_NODES[0].x, exitY: 28 },
+          { name: OUTER_NODES[2].name, x: OUTER_NODES[2].x, y: OUTER_NODES[2].y, exitX: OUTER_NODES[2].x, exitY: WORLD_HEIGHT - 28 },
+          { name: OUTER_NODES[3].name, x: OUTER_NODES[3].x, y: OUTER_NODES[3].y, exitX: 28, exitY: OUTER_NODES[3].y },
+          { name: "Silver Creek Crossing", x: Math.random() < 0.5 ? riverBridgeX : riverFordX, y: Math.random() < 0.5 ? RIVER_CROSSINGS.log_bridge.y : RIVER_CROSSINGS.stone_ford.y, exitX: OUTER_NODES[1].x, exitY: 450 }
+        ];
+        if (preferredZoneKey === "rift_edge" || preferredZoneKey === "central_meadow") {
+          return { name: OUTER_NODES[1].name, x: OUTER_NODES[1].x - 45, y: OUTER_NODES[1].y, exitX: WORLD_WIDTH - 28, exitY: 450 };
+        }
+        return candidates[Math.floor(Math.random() * candidates.length)];
+      }
+
+      function startBossVisitOmen(bossKey = null, opts = {}) {
+        if (!state || state.bossVisit) return null;
+        const pProg = ensurePackProgressionState();
+        const avail = BOSS_ARCHETYPE_KEYS.filter((bk) => (pProg.bossCooldowns?.[bk] || 0) <= 0);
+        const pickedKey = bossKey && PREY_DEFS[bossKey]?.tier === "boss"
+          ? bossKey
+          : (avail.length ? avail[Math.floor(Math.random() * avail.length)] : BOSS_ARCHETYPE_KEYS[Math.floor(Math.random() * BOSS_ARCHETYPE_KEYS.length)]);
+        const def = PREY_DEFS[pickedKey];
+        if (!def) return null;
+        const meta = getBossVisitMeta(pickedKey);
+        const entry = pickBossVisitEntry(pickedKey, opts.zoneKey || def.homeZone);
+        const cellar = typeof getBestBuilding === "function" ? getBestBuilding("root_cellar") : null;
+        const destTarget = meta.goalKey === "raid_food"
+          ? (cellar || LANDMARKS.berries)
+          : { x: LANDMARKS.den.x + (Math.random() < 0.5 ? 78 : -78), y: LANDMARKS.den.y + (Math.random() - 0.5) * 65 };
+        const warnSec = Math.max(8, Number(opts.warnSec) || 14);
+        const pp = computePackPower();
+        const visit = {
+          id: (state.nextClueId = (state.nextClueId || 1) + 1),
+          bossKey: pickedKey,
+          bossName: def.name,
+          goalKey: meta.goalKey,
+          goalLabel: meta.goalLabel,
+          entryName: entry.name,
+          entryX: entry.x,
+          entryY: entry.y,
+          targetX: destTarget.x,
+          targetY: destTarget.y,
+          exitX: entry.exitX ?? entry.x,
+          exitY: entry.exitY ?? entry.y,
+          phase: "omen",
+          omenTimer: warnSec,
+          omenMaxSec: warnSec,
+          visitTimer: 66,
+          visitMaxSec: 66,
+          preyId: null,
+          lured: !!opts.lured,
+          scaleMult: Number(pp.mult.toFixed(2)),
+          pressureTick: 0
+        };
+        state.bossVisit = visit;
+        const actionHint = "Recall scouts, Rally (R) defenders, or prepare Meat to bait it away!";
+        addEvent(`BOSS INCURSION OMEN (${warnSec}s)! ${def.name} spotted beyond ${entry.name} — ${meta.goalLabel}. ${actionHint}`, "trauma");
+        if (typeof pushMilestoneToast === "function") {
+          pushMilestoneToast({
+            title: `Incursion Omen: ${def.name} (${warnSec}s)`,
+            detail: `Approaching from ${entry.name} — rally defenders or prepare Bait!`,
+            tone: "trauma",
+            focusPoint: { x: entry.x, y: entry.y }
+          });
+        }
+        if (typeof maybeTriggerDangerAutoSlow === "function") {
+          maybeTriggerDangerAutoSlow(`${def.name} incursion omen`);
+        }
+        if (typeof playWolfHowl === "function") playWolfHowl({ pitchScale: 0.82, isPackCall: true, echo: true });
+        else playSound("howl");
+        if (typeof renderHUD === "function") renderHUD();
+        return visit;
+      }
+
+      function spawnBossVisitorFromOmen(visit) {
+        if (!visit || !state) return null;
+        const def = PREY_DEFS[visit.bossKey];
+        if (!def) {
+          state.bossVisit = null;
+          return null;
+        }
+        const boss = spawnPrey("big", { x: visit.entryX, y: visit.entryY }, {
+          forcedType: visit.bossKey,
+          zoneKey: def.homeZone || "brush_hollow",
+          lureSpawn: !!visit.lured,
+          incursionSpawn: true
+        });
+        if (!boss) {
+          state.bossVisit = null;
+          return null;
+        }
+        boss.isBossVisitor = true;
+        boss.bossVisitId = visit.id;
+        boss.bossTargetX = visit.targetX;
+        boss.bossTargetY = visit.targetY;
+        boss.bossExitX = visit.exitX;
+        boss.bossExitY = visit.exitY;
+        boss.bossDeparting = false;
+        boss.alertTimer = 10;
+        boss.barAlpha = 1;
+        boss.targetX = visit.targetX;
+        boss.targetY = visit.targetY;
+        visit.phase = "active";
+        visit.preyId = boss.id;
+        visit.visitTimer = visit.visitMaxSec || 66;
+        visit.scaleMult = boss.bossScaleMult || visit.scaleMult || 1.0;
+
+        // Spawn 1 minor scaled escort if pack power is seasoned/veteran
+        const meta = getBossVisitMeta(visit.bossKey);
+        if (meta.escortType && (boss.bossScaleMult || 1) >= 1.32 && (state.prey || []).length < 18) {
+          const esc = spawnPrey(null, { x: visit.entryX + (Math.random() - 0.5) * 32, y: visit.entryY + (Math.random() - 0.5) * 32 }, {
+            forcedType: meta.escortType,
+            zoneKey: def.homeZone || "brush_hollow",
+            lureSpawn: true,
+            incursionSpawn: true
+          });
+          if (esc) {
+            esc.alertTimer = 8;
+            esc.retaliateTimer = 10;
+            esc.targetX = visit.targetX;
+            esc.targetY = visit.targetY;
+          }
+        }
+
+        const affixTag = boss.bossAffix ? ` [${boss.bossAffix}]` : "";
+        addEvent(`BOSS INCURSION! ${def.name}${affixTag} crossed ${visit.entryName} (${Math.ceil(visit.visitTimer)}s before raid & departure)!`, "trauma");
+        if (typeof pushMilestoneToast === "function") {
+          pushMilestoneToast({
+            title: `${def.name}${affixTag} Entered Territory!`,
+            detail: `${visit.goalLabel}. Defeat it for Trophy & Lure unlock, or Bait/Appease!`,
+            tone: "trauma",
+            focusPoint: { x: boss.x, y: boss.y }
+          });
+        }
+        playSound("growl");
+        if (typeof renderHUD === "function") renderHUD();
+        return boss;
+      }
+
+      function expireBossVisitUnchecked(visit) {
+        if (!visit || !state) return;
+        const def = PREY_DEFS[visit.bossKey];
+        const bossName = def?.name || visit.bossName || "Visiting Boss";
+        let stolen = 0;
+        const maxSteal = 4;
+        for (const key of ["meat", "jerky", "berries"]) {
+          if (stolen >= maxSteal) break;
+          const avail = state.inventory?.[key] || 0;
+          if (avail > 0) {
+            const take = Math.min(avail, maxSteal - stolen);
+            state.inventory[key] -= take;
+            stolen += take;
+          }
+        }
+        state.borderIntegrity = Math.max(0, (state.borderIntegrity ?? 78) - 12);
+        state.packMorale = Math.max(0, (state.packMorale ?? 76) - 6);
+        visit.phase = "departing";
+        visit.omenTimer = 0;
+        visit.visitTimer = 0;
+        const boss = (state.prey || []).find((pr) => pr.id === visit.preyId && pr.alive);
+        if (boss) {
+          boss.bossDeparting = true;
+          boss.retaliateTimer = 0;
+          boss.telegraphTimer = 0;
+          boss.alertTimer = 0;
+          boss.targetX = boss.bossExitX ?? visit.exitX;
+          boss.targetY = boss.bossExitY ?? visit.exitY;
+        } else {
+          state.bossVisit = null;
+        }
+        for (const w of state.wolves || []) {
+          if (w.alive && w.target?.preyId === visit.preyId && (w.state === "GO_HUNT_PREY" || w.state === "HUNTING")) {
+            finishWolfTask(w, w.state, 2);
+          }
+        }
+        const pProg = ensurePackProgressionState();
+        pProg.bossCooldowns[visit.bossKey] = Math.max(pProg.bossCooldowns[visit.bossKey] || 0, 110);
+        state.nextBossVisitIn = 155 + Math.random() * 55;
+        addEvent(
+          `BOSS DEPARTED UNCHECKED! ${bossName} ${stolen > 0 ? `plundered ${stolen} camp food, ` : ""}battered Borders (-12%), and withdrew (-6 Morale).`,
+          "trauma"
+        );
+        if (typeof pushMilestoneToast === "function") {
+          pushMilestoneToast({
+            title: `${bossName} Plundered Border & Left`,
+            detail: `${stolen > 0 ? `Lost ${stolen} Food · ` : ""}-12% Borders · -6% Morale`,
+            tone: "trauma"
+          });
+        }
+        if (typeof renderHUD === "function") renderHUD();
+      }
+
+      function appeaseBossVisitor() {
+        const visit = state?.bossVisit;
+        if (!visit || visit.phase === "departing") return false;
+        const boss = visit.preyId ? (state.prey || []).find((pr) => pr.id === visit.preyId && pr.alive) : null;
+        const cost = getBossAppeaseCost(visit.bossKey, boss?.bossScaleMult || visit.scaleMult || 1.0);
+        if (!canAffordBossAppease(cost)) {
+          addEvent(`Need ${formatBossAppeaseCost(cost)} to bait/appease ${visit.bossName}.`, "pack");
+          return false;
+        }
+        deductBossAppeaseCost(cost);
+        visit.phase = "departing";
+        visit.visitTimer = 0;
+        if (boss) {
+          boss.bossDeparting = true;
+          boss.retaliateTimer = 0;
+          boss.telegraphTimer = 0;
+          boss.alertTimer = 0;
+          boss.targetX = boss.bossExitX ?? visit.exitX;
+          boss.targetY = boss.bossExitY ?? visit.exitY;
+        } else {
+          state.bossVisit = null;
+        }
+        for (const w of state.wolves || []) {
+          if (w.alive && w.target?.preyId === visit.preyId && (w.state === "GO_HUNT_PREY" || w.state === "HUNTING")) {
+            finishWolfTask(w, w.state, 2);
+          }
+        }
+        const pProg = ensurePackProgressionState();
+        pProg.bossCooldowns[visit.bossKey] = Math.max(pProg.bossCooldowns[visit.bossKey] || 0, 120);
+        state.nextBossVisitIn = 155 + Math.random() * 55;
+        addEvent(
+          `BOSS APPEASED! Left ${formatBossAppeaseCost(cost)} — ${visit.bossName} took the bait and withdrew peacefully (no Trophy or Lure unlock).`,
+          "pack"
+        );
+        if (typeof pushMilestoneToast === "function") {
+          pushMilestoneToast({
+            title: `${visit.bossName} Lured Away`,
+            detail: `Spent ${formatBossAppeaseCost(cost)} — camp spared without Trophy credit.`,
+            tone: "pack"
+          });
+        }
+        playSound("craft");
+        if (typeof renderHUD === "function") renderHUD();
+        return true;
+      }
+
+      function focusCameraOnBossVisit() {
+        const visit = state?.bossVisit;
+        if (!visit || typeof camera === "undefined") return false;
+        const boss = visit.preyId ? (state.prey || []).find((pr) => pr.id === visit.preyId && pr.alive) : null;
+        camera.focusWolfId = null;
+        camera.panVelX = 0;
+        camera.panVelY = 0;
+        camera.targetX = boss ? boss.x : visit.entryX;
+        camera.targetY = boss ? boss.y : visit.entryY;
+        camera.targetZoom = Math.max(camera.targetZoom || 1, 1.55);
+        camera.pulseTimer = 2.2;
+        if (el?.btnResetCamera) el.btnResetCamera.classList.add("visible");
+        syncCameraZoomUI();
+        return true;
+      }
+
+      function updateBossVisit(dt) {
+        if (!state) return;
+        // Migrate any legacy queued activeBossLures seamlessly
+        if (Array.isArray(state.activeBossLures) && state.activeBossLures.length > 0 && !state.bossVisit) {
+          const legacyLure = state.activeBossLures.shift();
+          if (legacyLure?.bossKey) {
+            startBossVisitOmen(legacyLure.bossKey, { lured: true, warnSec: Math.max(6, Math.ceil(legacyLure.remainingSec || 10)), zoneKey: legacyLure.zoneKey });
+          }
+        }
+        const visit = state.bossVisit;
+        if (!visit) {
+          if (isBossThresholdMet()) {
+            state.nextBossVisitIn = (state.nextBossVisitIn ?? 145) - dt;
+            if (state.nextBossVisitIn <= 0) {
+              state.nextBossVisitIn = 175 + Math.random() * 70;
+              startBossVisitOmen();
+            }
+          }
+          return;
+        }
+        if (visit.phase === "omen") {
+          visit.omenTimer = Math.max(0, (visit.omenTimer || 0) - dt);
+          if (visit.omenTimer <= 0) {
+            spawnBossVisitorFromOmen(visit);
+          }
+          return;
+        }
+        const boss = visit.preyId ? (state.prey || []).find((pr) => pr.id === visit.preyId && pr.alive) : null;
+        if (!boss) {
+          state.bossVisit = null;
+          return;
+        }
+        if (visit.phase === "active") {
+          visit.visitTimer = Math.max(0, (visit.visitTimer || 0) - dt);
+          // Border & anomaly pressure while boss is threatening camp perimeter
+          const distCamp = Math.hypot(boss.x - LANDMARKS.den.x, boss.y - LANDMARKS.den.y);
+          if (distCamp <= 460) {
+            state.borderIntegrity = Math.max(0, (state.borderIntegrity ?? 78) - dt * 0.28);
+            visit.pressureTick = (visit.pressureTick || 0) + dt;
+            if (visit.pressureTick >= 16 && (visit.bossKey === "hex_alpha" || visit.bossKey === "mutated_elk")) {
+              visit.pressureTick = 0;
+              state.packMorale = Math.max(0, (state.packMorale ?? 76) - 2);
+            }
+          }
+          if (visit.visitTimer <= 0) {
+            expireBossVisitUnchecked(visit);
+          }
+        }
+      }
+
       function deployBossLure(bossKey) {
         const p = ensurePackProgressionState();
         const lureDef = BOSS_LURE_DEFS[bossKey];
         const bossDef = PREY_DEFS[bossKey];
         if (!lureDef || !bossDef) return false;
+        if ((p.bossKills?.[bossKey] || 0) <= 0) {
+          addEvent(`Defeat ${bossDef.name} during a wild incursion once to unlock ${lureDef.name}.`, "pack");
+          return false;
+        }
         if ((p.bossLuresOwned?.[bossKey] || 0) <= 0) return false;
+        if (state.bossVisit) {
+          addEvent(`A Boss Incursion (${state.bossVisit.bossName}) is already underway!`, "pack");
+          return false;
+        }
         const cd = p.bossCooldowns?.[bossKey] || 0;
         if (cd > 0) {
           addEvent(`${lureDef.name} is still cooling down (${Math.ceil(cd)}s remaining).`, "pack");
           return false;
         }
-        if ((state.activeBossLures || []).some((l) => l.bossKey === bossKey)) return false;
         p.bossLuresOwned[bossKey] -= 1;
         p.bossCooldowns[bossKey] = lureDef.cooldownSec;
-        state.activeBossLures = state.activeBossLures || [];
-        const zDef = ECOSYSTEM_ZONES[lureDef.zoneKey] || ECOSYSTEM_ZONES.rift_edge;
-        const lx = Math.round((zDef.bounds.minX + zDef.bounds.maxX) * 0.5);
-        const ly = Math.round((zDef.bounds.minY + zDef.bounds.maxY) * 0.5);
-        state.activeBossLures.push({
-          bossKey,
-          zoneKey: lureDef.zoneKey,
-          x: lx,
-          y: ly,
-          remainingSec: lureDef.warnSec
-        });
-        addEvent(`BOSS LURE LIT! ${lureDef.name} echoes through ${zDef.name} — ${bossDef.name} arrives in ${lureDef.warnSec}s!`, "trauma");
-        if (typeof pushMilestoneToast === "function") {
-          pushMilestoneToast({
-            title: `${bossDef.name} Approaching (${lureDef.warnSec}s)`,
-            detail: `Lured to ${zDef.name} — rally your strongest hunters & Flankers!`,
-            tone: "trauma",
-            focusPoint: { x: lx, y: ly }
-          });
+        const ok = startBossVisitOmen(bossKey, { lured: true, warnSec: lureDef.warnSec, zoneKey: lureDef.zoneKey });
+        if (!ok) {
+          p.bossLuresOwned[bossKey] += 1;
+          return false;
         }
-        if (typeof playWolfHowl === "function") playWolfHowl({ pitchScale: 0.85, isPackCall: true, echo: true });
-        else playSound("howl");
+        addEvent(`BOSS LURE LIT! ${lureDef.name} summoned ${bossDef.name} — arriving in ${lureDef.warnSec}s!`, "trauma");
         if (typeof renderHUD === "function") renderHUD();
         return true;
       }
@@ -14691,7 +15227,270 @@
         return Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
       }
 
-      function applyTrauma(wolf, partKey, rawDamage, statusesToAdd, sourceLabel) {
+      let lastDistressHowlAtMs = 0;
+
+      function getDistressHearingRadius(cryingWolf, listener = null) {
+        let base = 640;
+        if (cryingWolf?.mutations?.includes("Echo-Ear")) base += 120;
+        if (listener?.mutations?.includes("Echo-Ear")) base += 150;
+        if (listener && (listener.trait === "Scout" || listener.trait === "Warden")) base += 95;
+        if (typeof hasPackDoctrine === "function" && hasPackDoctrine("iron_scent")) base += 65;
+
+        const w = state?.weather || "";
+        const myth = state?.mythicalWeather?.key || "";
+        let weatherMult = 1.0;
+        if (w === "Blizzard" || w === "Thunderstorm" || myth === "Rift Storm") weatherMult = 0.68;
+        else if (w === "Summer Downpour" || w === "Freezing Rain" || w === "Dry Lightning" || myth === "Ashfall") weatherMult = 0.78;
+        else if (w === "Spring Rain" || w === "Morning Mist" || w === "Early Frost" || myth === "Spore Mist") weatherMult = 0.88;
+        else if (w === "Aurora Frost" || w === "Sunbreak" || w === "Clear Sky") weatherMult = 1.12;
+
+        return Math.round(base * weatherMult);
+      }
+
+      function resolveDistressAttacker(wolf, attackerMeta = null) {
+        if (attackerMeta?.attackerKind && attackerMeta?.attackerId) {
+          if (attackerMeta.attackerKind === "raider") {
+            const r = (state.raiders || []).find((it) => it.id === attackerMeta.attackerId && it.alive && (!it.retreating || it.carryingPupId));
+            if (r) return { kind: "raider", entity: r, label: r.name };
+          } else if (attackerMeta.attackerKind === "predator") {
+            const p = (state.predators || []).find((it) => it.id === attackerMeta.attackerId && it.alive && !it.retreating);
+            if (p) return { kind: "predator", entity: p, label: p.name };
+          } else if (attackerMeta.attackerKind === "visitor") {
+            const v = (state.wolves || []).find((it) => it.id === attackerMeta.attackerId && it.alive && it.isVisitor && it.visitorMeta?.hostile);
+            if (v) return { kind: "visitor", entity: v, label: v.name };
+          } else if (attackerMeta.attackerKind === "prey") {
+            const pr = (state.prey || []).find((it) => it.id === attackerMeta.attackerId && it.alive && !it.bolted);
+            if (pr) return { kind: "prey", entity: pr, label: pr.name };
+          }
+        }
+        // Spatial fallback around endangered wolf
+        const wx = wolf.x;
+        const wy = wolf.y;
+        const nearVis = (state.wolves || []).find((v) => v.alive && v.isVisitor && v.visitorMeta?.hostile && Math.hypot(v.x - wx, v.y - wy) < 165);
+        if (nearVis) return { kind: "visitor", entity: nearVis, label: nearVis.name };
+        const nearRaider = (state.raiders || []).find((r) => r.alive && (!r.retreating || r.carryingPupId) && Math.hypot(r.x - wx, r.y - wy) < 155);
+        if (nearRaider) return { kind: "raider", entity: nearRaider, label: nearRaider.name };
+        const nearPred = (state.predators || []).find((p) => p.alive && !p.retreating && Math.hypot(p.x - wx, p.y - wy) < 155);
+        if (nearPred) return { kind: "predator", entity: nearPred, label: nearPred.name };
+        const nearPrey = (state.prey || []).find((pr) => pr.alive && !pr.bolted && (pr.retaliateTimer > 0 || pr.tier === "boss") && Math.hypot(pr.x - wx, pr.y - wy) < 160);
+        if (nearPrey) return { kind: "prey", entity: nearPrey, label: nearPrey.name };
+        return null;
+      }
+
+      function emitWolfDistressCry(wolf, opts = {}) {
+        if (!wolf || !wolf.alive || wolf.isVisitor) return 0;
+        if (!opts.force && (wolf.distressCooldown || 0) > 0) return 0;
+
+        const isPup = !!wolf.isPup;
+        wolf.distressCooldown = opts.cooldownSec ?? (isPup ? 12 : 16);
+        wolf.distressCryTimer = 3.4;
+        wolf.distressReason = opts.sourceLabel || "Danger";
+
+        if (typeof state.particles !== "undefined" && Array.isArray(state.particles)) {
+          state.particles.push(
+            { x: wolf.x, y: wolf.y, vx: 0, vy: 0, life: 0.95, maxLife: 0.95, color: "#ff6b66", size: 12, maxRadius: 110, shape: "ring" },
+            { x: wolf.x, y: wolf.y, vx: 0, vy: 0, life: 1.3, maxLife: 1.3, color: "#ffd166", size: 8, maxRadius: 145, shape: "ring" }
+          );
+        }
+
+        const nowMs = performance.now();
+        if (nowMs - lastDistressHowlAtMs > 2200) {
+          lastDistressHowlAtMs = nowMs;
+          if (typeof playWolfHowl === "function") {
+            playWolfHowl({ pitch: isPup ? 318 : 238 });
+          } else {
+            playSound("howl");
+          }
+        }
+
+        const threat = resolveDistressAttacker(wolf, opts.attackerMeta);
+        const interruptibleStates = new Set([
+          "ROAM", "IDLE_MANUAL", "PONDER",
+          "LEISURE_SUNBATHE", "LEISURE_STARGAZE", "LEISURE_HOWL", "GO_LEISURE_SOCIAL", "LEISURE_SOCIALIZING",
+          "GO_GATHER", "GATHERING", "GO_CRAFT", "CRAFTING", "GO_BUILD", "GO_FIREPIT_HUB", "FIREPIT_REST",
+          "GO_SOCIAL", "SOCIALIZING", "GO_GUARD", "GUARDING", "GO_SCAVENGE_OUTER", "SCAVENGING",
+          "GO_WAR_DRILL", "WAR_DRILL", "GO_ROYAL_COUNCIL", "ROYAL_COUNCIL", "GO_SHADOW_MENTOR", "SHADOWING_MENTOR",
+          "GO_TEND_NURSERY", "TEND_NURSERY", "GO_SHOO_SCAVENGER"
+        ]);
+        const activeCombatStates = new Set(["GO_INTERCEPT", "GO_INTERCEPT_PREDATOR", "GO_INTERCEPT_VISITOR", "GO_DEFEND_ALLY", "RALLY_DEFEND", "HUNTING"]);
+
+        const defenders = [];
+        const retreatedNames = [];
+
+        for (const other of state.wolves || []) {
+          if (!other.alive || other.isVisitor || other.id === wolf.id || other.kidnappedHoldBy) continue;
+          const dist = Math.hypot(other.x - wolf.x, other.y - wolf.y);
+          const hearRadius = getDistressHearingRadius(wolf, other);
+          if (dist > hearRadius) continue;
+
+          const otherHp = getWolfOverallHealth(other);
+          const stage = typeof getWolfLifeStage === "function" ? getWolfLifeStage(other) : (other.isPup ? "Pup" : "Adult");
+          const isFrailElder = stage === "Elder" && (isWolfInjured(other) || otherHp < 64 || (other.permanentInjuries?.length || 0) > 0);
+          const shouldRetreat = other.isPup || otherHp < 42 || isFrailElder;
+
+          if (shouldRetreat) {
+            const safeStates = new Set(["FLEEING", "SLEEPING", "GO_SLEEP", "MEDICAL_REST", "GO_MEDICAL", "PRE_BIRTH_REST", "GO_PRE_BIRTH_REST", "NURSING_PUPS", "GO_NURSE", "PUP_NAP", "GO_PUP_NAP"]);
+            if (!safeStates.has(other.state) && (!isInsideClearing(other.x, other.y) || dist < 320)) {
+              const safeTarget = typeof getNurseryOrDenTarget === "function" ? getNurseryOrDenTarget() : { x: LANDMARKS.den.x, y: LANDMARKS.den.y };
+              setWolfTask(other, "FLEEING", { x: safeTarget.x + (Math.random() - 0.5) * 26, y: safeTarget.y + 10 }, `Sheltering from ${wolf.name}'s cry`);
+              addThought(other, `Heard ${wolf.name}'s distress cry — scrambling back to the Safe Den!`, false);
+              retreatedNames.push(other.name);
+            }
+            continue;
+          }
+
+          if (otherHp < 48 || (other.pregnancy && other.pregnancy.progress >= 65) || (other.nursingTimer || 0) > 0) continue;
+          if (!interruptibleStates.has(other.state) && !state.campRallyActive) continue;
+          if (activeCombatStates.has(other.state)) continue;
+          if (other.autonomyEnabled === false && other.state !== "IDLE_MANUAL") continue;
+
+          const op = other.personality || getDefaultPersonality(other.trait);
+          const isGuardian = other.trait === "Warden" || other.trait === "Vanguard" || other.trait === "Aggressor" || other.state === "GUARDING";
+          const isBonded = wolf.mateId === other.id || other.mateId === wolf.id || wolf.mentorId === other.id || other.mentorId === wolf.id;
+          const rel = other.relationships?.[wolf.id] || 0;
+          let score = (op.bravery || 50) * 0.48 + (op.empathy || 50) * 0.36 - dist * 0.045;
+          if (isGuardian) score += 42;
+          if (isBonded) score += 52;
+          else if (rel >= 20) score += 24;
+          if (other.state === "GUARDING") score += 25;
+          if (other.trait === "Scout") score += 16;
+
+          defenders.push({ other, score, isBonded, rel });
+        }
+
+        defenders.sort((a, b) => b.score - a.score);
+        const maxResponders = Math.min(3, Math.max(2, Math.floor((state.wolves || []).filter((w) => w.alive && !w.isVisitor && !w.isPup).length * 0.6)));
+        const chosen = defenders.slice(0, maxResponders);
+        const defenderNames = [];
+
+        for (const pick of chosen) {
+          const d = pick.other;
+          const loreMod = (threat?.kind === "prey" && typeof getWolfPreyLoreBonus === "function")
+            ? Math.min(8, Math.round((getWolfPreyLoreBonus(d, threat.entity.type)?.dmgMitigationPct || 0) * 0.5))
+            : 0;
+          d.defenseRallyBuffTimer = 11.5;
+          d.defenseRallyBonusPct = Math.min(26, 12 + (pick.isBonded ? 8 : pick.rel >= 20 ? 4 : 0) + loreMod);
+
+          if (threat?.kind === "raider") {
+            setWolfTask(d, "GO_INTERCEPT", { raiderId: threat.entity.id, x: threat.entity.x, y: threat.entity.y }, `Defending ${wolf.name} vs ${threat.label}`, false, "GO_INTERCEPT", 4.0);
+          } else if (threat?.kind === "predator") {
+            setWolfTask(d, "GO_INTERCEPT_PREDATOR", { predId: threat.entity.id, x: threat.entity.x, y: threat.entity.y }, `Defending ${wolf.name} vs ${threat.label}`, false, "GO_INTERCEPT_PREDATOR", 4.0);
+          } else if (threat?.kind === "visitor") {
+            setWolfTask(d, "GO_INTERCEPT_VISITOR", { visitorId: threat.entity.id, x: threat.entity.x, y: threat.entity.y }, `Defending ${wolf.name} vs ${threat.label}`, false, "GO_INTERCEPT_VISITOR", 4.0);
+          } else if (threat?.kind === "prey") {
+            d.huntRole = pick.isBonded || d.trait === "Aggressor" || d.trait === "Vanguard" ? "Striker" : "Flanker";
+            setWolfTask(d, "GO_HUNT_PREY", { preyId: threat.entity.id, x: threat.entity.x, y: threat.entity.y }, `Aiding ${wolf.name} vs ${threat.label}`, false, "GO_HUNT_PREY", 4.0);
+          } else {
+            setWolfTask(d, "GO_DEFEND_ALLY", { allyId: wolf.id, x: wolf.x, y: wolf.y }, `Rushing to ${wolf.name}'s distress cry`, false, "GO_DEFEND_ALLY", 3.5);
+          }
+          addThought(d, `Heard ${wolf.name}'s distress cry! Charging to defend them!`, true);
+          defenderNames.push(d.name);
+        }
+
+        const whoDetail = defenderNames.length
+          ? `${defenderNames.join(", ")} rallied to defend!`
+          : retreatedNames.length
+            ? `${retreatedNames.join(", ")} retreated to shelter.`
+            : "No combat-capable allies within earshot.";
+        addThought(wolf, `Cried out for pack aid against ${wolf.distressReason}!`, true);
+        addEvent(`DISTRESS CRY! ${wolf.name} called for help (${wolf.distressReason}) — ${whoDetail}`, "trauma");
+        return defenderNames.length;
+      }
+
+      function maybeEmitWolfDistressCry(wolf, dmg, sourceLabel, attackerMeta = null) {
+        if (!wolf || !wolf.alive || wolf.isVisitor || (wolf.distressCooldown || 0) > 0) return false;
+        if (/Starvation|Hypothermia|Toxic Spore/i.test(sourceLabel || "")) return false;
+        const minHp = Math.min(
+          wolf.parts?.head?.hp ?? 100,
+          wolf.parts?.torso?.hp ?? 100,
+          wolf.parts?.frontLegs?.hp ?? 100,
+          wolf.parts?.backLegs?.hp ?? 100
+        );
+        const overallHp = getWolfOverallHealth(wolf);
+        const activeDefenseStates = new Set(["GO_INTERCEPT", "GO_INTERCEPT_PREDATOR", "GO_INTERCEPT_VISITOR", "GO_HUNT_PREY", "HUNTING", "RALLY_DEFEND", "GO_DEFEND_ALLY"]);
+        const isAmbushed = !activeDefenseStates.has(wolf.state);
+        const heavyHit = dmg >= (wolf.isPup ? 7 : 15);
+        const lowCombatHp = overallHp < 52 || minHp < 44;
+        if (isAmbushed || heavyHit || lowCombatHp) {
+          emitWolfDistressCry(wolf, { sourceLabel: sourceLabel || "Ambush", isAmbush: isAmbushed, attackerMeta });
+          return true;
+        }
+        return false;
+      }
+
+      function respondToAttackedWolf(wolf, attackerMeta, sourceLabel = "", dmg = 0) {
+        if (!wolf || !wolf.alive || wolf.isVisitor || wolf.kidnappedHoldBy) return false;
+        if (/Starvation|Hypothermia|Frostbite|Toxic Spore|Overexertion/i.test(sourceLabel || "") && !attackerMeta) return false;
+        // Respect explicit player retreat command
+        if (wolf.forced && wolf.state === "FLEEING") return false;
+
+        const threat = resolveDistressAttacker(wolf, attackerMeta);
+        if (!threat || !threat.entity) return false;
+
+        const minHp = Math.min(
+          wolf.parts?.head?.hp ?? 100,
+          wolf.parts?.torso?.hp ?? 100,
+          wolf.parts?.frontLegs?.hp ?? 100,
+          wolf.parts?.backLegs?.hp ?? 100
+        );
+        const overallHp = getWolfOverallHealth(wolf);
+        const stage = typeof getWolfLifeStage === "function" ? getWolfLifeStage(wolf) : (wolf.isPup ? "Pup" : "Adult");
+        const bm = typeof getWolfBattleMetrics === "function" ? getWolfBattleMetrics(wolf) : { breakHpThreshold: 28 };
+        const isFrailElder = stage === "Elder" && (overallHp < 52 || minHp < 42 || ((wolf.permanentInjuries?.length || 0) > 0 && overallHp < 64));
+        const isCritical = overallHp < 34 || minHp <= Math.max(24, bm.breakHpThreshold);
+
+        if (wolf.isPup || isFrailElder || isCritical) {
+          const safeStates = new Set(["FLEEING", "GO_MEDICAL", "MEDICAL_REST"]);
+          if (!safeStates.has(wolf.state) && typeof setWolfTask === "function") {
+            const safeDest = typeof getNurseryOrDenTarget === "function"
+              ? getNurseryOrDenTarget()
+              : (typeof getMedicalTarget === "function" ? getMedicalTarget() : LANDMARKS.den);
+            setWolfTask(
+              wolf,
+              "FLEEING",
+              { x: safeDest.x + (Math.random() - 0.5) * 20, y: safeDest.y + 8 },
+              wolf.isPup ? "Pup fleeing to Safe Den!" : "Evading to Safe Den!"
+            );
+            addThought(wolf, `${threat.label} attacked — bolting toward the Safe Den!`, true);
+          }
+          if ((wolf.distressCooldown || 0) <= 0) {
+            emitWolfDistressCry(wolf, { sourceLabel: sourceLabel || threat.label, isAmbush: true, attackerMeta });
+          }
+          return true;
+        }
+
+        // Healthy Adults & Juveniles: turn and fight back immediately unless already targeting this attacker
+        const alreadyEngaged =
+          (threat.kind === "raider" && wolf.state === "GO_INTERCEPT" && wolf.target?.raiderId === threat.entity.id) ||
+          (threat.kind === "predator" && wolf.state === "GO_INTERCEPT_PREDATOR" && wolf.target?.predId === threat.entity.id) ||
+          (threat.kind === "visitor" && wolf.state === "GO_INTERCEPT_VISITOR" && wolf.target?.visitorId === threat.entity.id) ||
+          (threat.kind === "prey" && (wolf.state === "GO_HUNT_PREY" || wolf.state === "HUNTING") && wolf.target?.preyId === threat.entity.id);
+
+        if (alreadyEngaged) {
+          wolf.facing = Math.atan2(threat.entity.y - wolf.y, threat.entity.x - wolf.x);
+          return false;
+        }
+
+        if (typeof setWolfTask === "function") {
+          wolf.inMedicalNest = false;
+          if (threat.kind === "raider") {
+            setWolfTask(wolf, "GO_INTERCEPT", { raiderId: threat.entity.id, x: threat.entity.x, y: threat.entity.y }, `Defending self vs ${threat.label}`, false, "GO_INTERCEPT", 4.5);
+          } else if (threat.kind === "predator") {
+            setWolfTask(wolf, "GO_INTERCEPT_PREDATOR", { predId: threat.entity.id, x: threat.entity.x, y: threat.entity.y }, `Fighting back vs ${threat.label}`, false, "GO_INTERCEPT_PREDATOR", 4.5);
+          } else if (threat.kind === "visitor") {
+            setWolfTask(wolf, "GO_INTERCEPT_VISITOR", { visitorId: threat.entity.id, x: threat.entity.x, y: threat.entity.y }, `Fighting back vs ${threat.label}`, false, "GO_INTERCEPT_VISITOR", 4.5);
+          } else if (threat.kind === "prey") {
+            wolf.huntRole = wolf.huntRole || "Striker";
+            setWolfTask(wolf, "GO_HUNT_PREY", { preyId: threat.entity.id, x: threat.entity.x, y: threat.entity.y }, `Counterattacking ${threat.label}`, false, "GO_HUNT_PREY", 4.5);
+          }
+          wolf.facing = Math.atan2(threat.entity.y - wolf.y, threat.entity.x - wolf.x);
+          addThought(wolf, `Under attack by ${threat.label} — fighting back!`, false);
+        }
+        return true;
+      }
+
+      function applyTrauma(wolf, partKey, rawDamage, statusesToAdd, sourceLabel, attackerMeta = null) {
+        if (!wolf || !wolf.alive || !wolf.parts || !wolf.parts[partKey]) return;
         const stats = computeWolfStats(wolf);
         const isDodgable = /Raider|Scout|Charge|Venomous Bite|Border Skirmish/i.test(sourceLabel || "");
         if (isDodgable && stats && Math.random() < (stats.dodgeChancePct || 0) / 100) {
@@ -14701,11 +15500,16 @@
             vx: (Math.random() - 0.5) * 24, vy: -22,
             life: 0.55, maxLife: 0.55, color: "#7aa6d8", size: 2.3
           });
+          if (attackerMeta) {
+            maybeEmitWolfDistressCry(wolf, 0, sourceLabel, attackerMeta);
+            respondToAttackedWolf(wolf, attackerMeta, sourceLabel, 0);
+          }
           return;
         }
         const royal = getRoyalAuraMods();
         let resist = royal.coldResist * 0.45 + ((stats?.furArmorPct || 0) / 100);
         if (wolf.gear.spear && (sourceLabel === "Rival Scout" || sourceLabel === "Rival Raider" || sourceLabel === "Wild Predator")) resist += 0.2;
+        if ((wolf.defenseRallyBuffTimer || 0) > 0) resist += (wolf.defenseRallyBonusPct || 12) / 100;
         if (hasDisorder(wolf, "glass_cannon")) resist -= 0.10;
         if (hasDisorder(wolf, "brittle_frame")) resist -= 0.22;
         if (wolf.mutations.includes("Hollow Marrow")) resist -= 0.20;
@@ -14716,7 +15520,7 @@
         const prevHp = part.hp;
         part.hp = Math.max(0, part.hp - dmg);
 
-        for (const st of statusesToAdd) {
+        for (const st of (Array.isArray(statusesToAdd) ? statusesToAdd : [])) {
           if (st === "bleeding" && wolf.mutations.includes("Chitin Armor") && Math.random() < 0.35) continue;
           if (st === "infected" && wolf.inMedicalNest && hasBuilding("medical_nest")) continue;
           wolf.statuses[st] = true;
@@ -14728,7 +15532,7 @@
         if ((partKey === "frontLegs" || partKey === "backLegs") && part.hp < 70) {
           wolf.statuses.limping = true;
         }
-        if (partKey === "head" && part.hp < 68 && !statusesToAdd.includes("frostbite")) {
+        if (partKey === "head" && part.hp < 68 && !(Array.isArray(statusesToAdd) && statusesToAdd.includes("frostbite"))) {
           wolf.statuses.concussed = true;
         }
 
@@ -14739,7 +15543,7 @@
         wolf.traumaFlash = 1.0;
 
         if (part.hp > 0 && part.hp < 42 && wolf.scars.length < 3 && Math.random() < 0.55) {
-          const scarNames = sourceLabel.includes("Frostbite")
+          const scarNames = (sourceLabel || "").includes("Frostbite")
             ? {
                 head: ["Frostbitten Ear", "Rime-Notched Ear"],
                 torso: ["Chilled Flank Brand"],
@@ -14824,6 +15628,7 @@
             if (typeof pushMilestoneToast === "function") {
               pushMilestoneToast({ title: `${wolf.name} Cheated Death!`, detail: `Survived mortal ${sourceLabel} wound (4 HP left).`, tone: "trauma", wolfId: wolf.id });
             }
+            maybeEmitWolfDistressCry(wolf, dmg, sourceLabel, attackerMeta);
             playSound("hurt");
             return;
           }
@@ -14834,6 +15639,8 @@
           maybeTriggerDangerAutoSlow(`${wolf.name} critical trauma`);
         }
 
+        maybeEmitWolfDistressCry(wolf, dmg, sourceLabel, attackerMeta);
+        respondToAttackedWolf(wolf, attackerMeta, sourceLabel, dmg);
         const partLabel = BODY_PARTS.find((b) => b.key === partKey)?.label || partKey;
         addThought(wolf, getInjuryThought(wolf, partKey, sourceLabel), true);
         addEvent(`${wolf.name} suffered ${partLabel} trauma (${dmg} dmg) from ${sourceLabel}.`, "trauma");
@@ -16411,6 +17218,20 @@
       }
 
       function moveToward(wolf, tx, ty, dt) {
+        if (!wolf || !Number.isFinite(wolf.x) || !Number.isFinite(wolf.y)) {
+          if (wolf) {
+            wolf.x = LANDMARKS.den.x;
+            wolf.y = LANDMARKS.den.y;
+            wolf.vx = 0;
+            wolf.vy = 0;
+          }
+          return true;
+        }
+        if (!Number.isFinite(tx) || !Number.isFinite(ty)) {
+          wolf.vx = 0;
+          wolf.vy = 0;
+          return true;
+        }
         if ((wolf.staggerTimer || 0) > 0) {
           wolf.vx = 0;
           wolf.vy = 0;
@@ -16422,6 +17243,7 @@
         if (totalDist < 4) {
           wolf.vx = 0;
           wolf.vy = 0;
+          wolf._crossingPlan = null;
           return true;
         }
 
@@ -16430,10 +17252,10 @@
         let steerY = ty;
         const wolfRiverX = getRiverCenterX(wolf.y);
         const destRiverX = getRiverCenterX(ty);
-        const wolfWest = wolf.x < wolfRiverX - 20;
-        const wolfEast = wolf.x > wolfRiverX + 20;
-        const destWest = tx < destRiverX - 20;
-        const destEast = tx > destRiverX + 20;
+        const wolfWest = wolf.x < wolfRiverX - 18;
+        const wolfEast = wolf.x > wolfRiverX + 18;
+        const destWest = tx < destRiverX - 18;
+        const destEast = tx > destRiverX + 18;
         const crossesCreek = (wolfWest && destEast) || (wolfEast && destWest);
         const directShortSwim = wolf.state === "FLEEING" && totalDist < 120;
 
@@ -16445,22 +17267,31 @@
           const fordY = RIVER_CROSSINGS.stone_ford.y;
           const bridgeCost = Math.abs(wolf.y - bridgeY) + Math.abs(ty - bridgeY);
           const fordCost = Math.abs(wolf.y - fordY) + Math.abs(ty - fordY) + (prefersDryBridge ? 240 : 15);
-          const chosenY = bridgeCost <= fordCost ? bridgeY : fordY;
-          const approachX = getRiverCenterX(chosenY) + (wolfWest ? -26 : 26);
-          const exitX = getRiverCenterX(chosenY) + (wolfWest ? 26 : -26);
+          let chosenY = bridgeCost <= fordCost ? bridgeY : fordY;
+          if (wolf._crossingPlan && wolf._crossingPlan.toEast === wolfWest && (wolf._crossingPlan.ttl || 0) > 0) {
+            chosenY = wolf._crossingPlan.y;
+          } else {
+            wolf._crossingPlan = { y: chosenY, toEast: wolfWest, ttl: 3.0 };
+          }
+          const riverMidX = getRiverCenterX(chosenY);
+          const approachX = riverMidX + (wolfWest ? -26 : 26);
+          const exitX = riverMidX + (wolfWest ? 26 : -26);
+          const onApproachBank = wolfWest ? (wolf.x < riverMidX - 14) : (wolf.x > riverMidX + 14);
 
-          if (Math.abs(wolf.y - chosenY) > 20) {
+          if (onApproachBank && Math.abs(wolf.y - chosenY) > 26) {
             steerX = approachX;
             steerY = chosenY;
           } else if ((wolfWest && wolf.x < exitX - 6) || (wolfEast && wolf.x > exitX + 6)) {
             steerX = exitX;
             steerY = chosenY;
           }
+        } else {
+          wolf._crossingPlan = null;
         }
 
         const dx = steerX - wolf.x;
         const dy = steerY - wolf.y;
-        const dist = Math.hypot(dx, dy) || totalDist;
+        const dist = Math.hypot(dx, dy) || totalDist || 1;
 
         let speed = wolf.isPup ? 38 : 48;
         const tDef = getTraitDef(wolf.trait);
@@ -16541,8 +17372,9 @@
           }
         }
 
-        if (wolf.state === "FLEEING" || wolf.state === "GO_INTERCEPT" || wolf.state === "GO_INTERCEPT_PREDATOR" || wolf.state === "GO_DEFEND_CARCASS") speed *= 1.28;
-        if (state.campRallyActive && (wolf.state === "GO_INTERCEPT" || wolf.state === "GO_INTERCEPT_PREDATOR" || wolf.state === "GO_DEFEND_CARCASS" || wolf.state === "RALLY_DEFEND")) speed *= 1.18;
+        if (wolf.state === "FLEEING" || wolf.state === "GO_INTERCEPT" || wolf.state === "GO_INTERCEPT_PREDATOR" || wolf.state === "GO_INTERCEPT_VISITOR" || wolf.state === "GO_DEFEND_CARCASS" || wolf.state === "GO_DEFEND_ALLY") speed *= 1.28;
+        if ((wolf.defenseRallyBuffTimer || 0) > 0) speed *= 1.15;
+        if (state.campRallyActive && (wolf.state === "GO_INTERCEPT" || wolf.state === "GO_INTERCEPT_PREDATOR" || wolf.state === "GO_DEFEND_CARCASS" || wolf.state === "RALLY_DEFEND" || wolf.state === "GO_DEFEND_ALLY")) speed *= 1.18;
         if (wolf.isPup && (wolf.state === "PUP_FROLIC" || wolf.state === "GO_PUP_PLAY")) speed *= 1.18;
         if (hasDisorder(wolf, "abject_cowardice") && wolf.state === "FLEEING") speed *= 1.25;
         if (wolf.needs.energy < 15 || wolf.statuses.hypothermia) speed *= 0.72;
@@ -16550,8 +17382,8 @@
         const step = Math.min(dist, speed * dt);
         wolf.vx = (dx / dist) * speed;
         wolf.vy = (dy / dist) * speed;
-        wolf.x += (dx / dist) * step;
-        wolf.y += (dy / dist) * step;
+        wolf.x = Math.max(16, Math.min(WORLD_WIDTH - 16, wolf.x + (dx / dist) * step));
+        wolf.y = Math.max(16, Math.min(WORLD_HEIGHT - 16, wolf.y + (dy / dist) * step));
         wolf.facing = Math.atan2(dy, dx);
         const isLimpingBody = wolf.statuses.limping || hasPermanentInjury(wolf, "missing_leg") || hasPermanentInjury(wolf, "lame_leg");
         wolf.walkPhase += dt * (isLimpingBody ? 5.6 : wolf.isPup ? 11.5 : 9.0);
@@ -16652,7 +17484,8 @@
         if (cooldownKey) setActionCooldown(wolf, cooldownKey, cooldownSec);
 
         if (Array.isArray(wolf.commandQueue) && wolf.commandQueue.length > 0 && !wolf.isVisitor) {
-          while (wolf.commandQueue.length > 0) {
+          let qGuard = 0;
+          while (wolf.commandQueue.length > 0 && qGuard++ < 16) {
             const nextCmd = wolf.commandQueue.shift();
             if (startQueuedOrder(wolf, nextCmd)) {
               if (typeof renderInspector === "function" && wolf.id === state.selectedWolfId) renderInspector();
@@ -16842,7 +17675,8 @@
         }
 
         if (Array.isArray(wolf.commandQueue) && wolf.commandQueue.length > 0) {
-          while (wolf.commandQueue.length > 0) {
+          let qGuard = 0;
+          while (wolf.commandQueue.length > 0 && qGuard++ < 16) {
             const nextCmd = wolf.commandQueue.shift();
             if (startQueuedOrder(wolf, nextCmd)) return;
           }
@@ -17070,6 +17904,20 @@
         if (hostileVisitor && !wolf.isPup && !tooHurtToFight && !hasDisorder(wolf, "abject_cowardice") && (!isCautious || wolf.gear.spear || state.campRallyActive)) {
           const hScore = 116 + rallyBoost + (isReckless ? 38 : 0) + (wolf.gear.spear ? 20 : 0) + (strVal - 10) * 2.5 + focusBonus(["defense"]);
           addCand("GO_INTERCEPT_VISITOR", hScore, "GO_INTERCEPT_VISITOR", { visitorId: hostileVisitor.id, x: hostileVisitor.x, y: hostileVisitor.y }, `Repelling hostile ${hostileVisitor.name}`);
+        }
+
+        const activeBossVisitor = (state.prey || []).find((pr) => pr.alive && pr.isBossVisitor && !pr.bossDeparting && (pr.x < CREEK_X + 180 || state.campRallyActive || Math.hypot(pr.x - LANDMARKS.den.x, pr.y - LANDMARKS.den.y) < 520));
+        if (activeBossVisitor && !wolf.isPup && !tooHurtToFight && !hasDisorder(wolf, "abject_cowardice") && (!isCautious || wolf.gear.spear || state.campRallyActive)) {
+          const roleCombat = (wolf.trait === "Aggressor" || wolf.trait === "Vanguard" ? 36 : wolf.trait === "Warden" ? 34 : 0);
+          let bvScore = 112 + rallyBoost + (isReckless ? 36 : 0) + roleCombat + (wolf.gear.spear ? 22 : 0) + royal.patrolBonus + (strVal - 10) * 2.5 + focusBonus(["defense", "hunt"]);
+          bvScore *= skillBias("patrol") * frontlineAgeMult;
+          addCand("GO_HUNT_PREY", bvScore, "GO_HUNT_PREY", { preyId: activeBossVisitor.id, x: activeBossVisitor.x, y: activeBossVisitor.y }, `Repelling ${activeBossVisitor.name}`, {
+            commitMinSec: 5.0,
+            onPick: () => {
+              wolf.huntRole = wolf.trait === "Scout" ? "Flanker" : "Striker";
+              setWolfTask(wolf, "GO_HUNT_PREY", { preyId: activeBossVisitor.id, x: activeBossVisitor.x, y: activeBossVisitor.y }, `Defending camp vs ${activeBossVisitor.name}`, false, "GO_HUNT_PREY", 5.0);
+            }
+          });
         }
 
         if (state.campRallyActive && !wolf.isPup && !tooHurtToFight && wolf.needs.hunger > 22) {
@@ -18182,26 +19030,15 @@
         }
         if (forceTier === "big") {
           const r = Math.random();
-          if (r < 0.40) return "boar";
-          if (r < 0.72) return "wolverine";
-          if (isBossThresholdMet() && Math.random() < 0.38) {
-            const availBosses = BOSS_ARCHETYPE_KEYS.filter((bk) => (state?.packProgression?.bossCooldowns?.[bk] || 0) <= 0);
-            if (availBosses.length) return availBosses[Math.floor(Math.random() * availBosses.length)];
-          }
-          return (season === "Winter" && Math.random() < 0.58) ? "wolverine" : "boar";
+          if (r < 0.56) return "boar";
+          if (r < 0.88) return "wolverine";
+          return (season === "Winter" && Math.random() < 0.65) ? "wolverine" : "boar";
         }
         const zDef = ECOSYSTEM_ZONES[zoneKey] || ECOSYSTEM_ZONES.central_meadow;
         const pressure = ensureEcosystemZones()[zoneKey]?.pressure || 0;
-        let pool = [...zDef.pool];
-        const thresholdMet = isBossThresholdMet();
-        const cooldowns = state?.packProgression?.bossCooldowns || {};
-        if (!thresholdMet || pressure >= 65) {
-          if (!thresholdMet && pool.some((k) => PREY_DEFS[k]?.tier === "boss") && Math.random() < 0.28) {
-            spawnBossClue(zoneKey);
-          }
-          pool = pool.filter((k) => PREY_DEFS[k]?.tier !== "boss");
-        } else {
-          pool = pool.filter((k) => PREY_DEFS[k]?.tier !== "boss" || (cooldowns[k] || 0) <= 0);
+        let pool = [...zDef.pool].filter((k) => PREY_DEFS[k]?.tier !== "boss");
+        if (isBossThresholdMet() && pressure < 65 && Math.random() < 0.16 && (state.bossClues || []).length < 2) {
+          spawnBossClue(zoneKey);
         }
         if (!pool.length) pool = ["rabbit", "jay_flock"];
         if (season === "Winter") {
@@ -18213,7 +19050,7 @@
 
       function spawnPrey(forceTier = null, nearPoint = null, herdMeta = null) {
         const globalCap = state.worldEvent?.id === "great_migration" ? 18 : 14;
-        if (!herdMeta?.lureSpawn && (state.prey || []).length >= globalCap) return null;
+        if (!herdMeta?.lureSpawn && !herdMeta?.incursionSpawn && (state.prey || []).length >= globalCap) return null;
         const zoneKey = herdMeta?.zoneKey || (nearPoint ? getEcosystemZoneKey(nearPoint.x, nearPoint.y) : pickSpawnZoneKey(forceTier));
         const zDef = ECOSYSTEM_ZONES[zoneKey] || ECOSYSTEM_ZONES.central_meadow;
         const zBounds = zDef.bounds;
@@ -18223,8 +19060,8 @@
         let px;
         let py;
         if (nearPoint) {
-          px = nearPoint.x + (herdMeta?.lureSpawn ? (Math.random() - 0.5) * 20 : (Math.random() - 0.5) * 62);
-          py = nearPoint.y + (herdMeta?.lureSpawn ? (Math.random() - 0.5) * 20 : (Math.random() - 0.5) * 52);
+          px = nearPoint.x + (herdMeta?.incursionSpawn ? 0 : herdMeta?.lureSpawn ? (Math.random() - 0.5) * 20 : (Math.random() - 0.5) * 62);
+          py = nearPoint.y + (herdMeta?.incursionSpawn ? 0 : herdMeta?.lureSpawn ? (Math.random() - 0.5) * 20 : (Math.random() - 0.5) * 52);
         } else if (def.riparian) {
           px = 1192 + Math.random() * 115;
           py = Math.random() < 0.5 ? (260 + Math.random() * 110) : (530 + Math.random() * 115);
@@ -18232,8 +19069,12 @@
           px = zBounds.minX + 20 + Math.random() * Math.max(40, zBounds.maxX - zBounds.minX - 40);
           py = zBounds.minY + 20 + Math.random() * Math.max(40, zBounds.maxY - zBounds.minY - 40);
         }
-        const clampedX = Math.max(HUNTING_BOUNDS.minX, Math.min(HUNTING_BOUNDS.maxX, px));
-        const clampedY = Math.max(HUNTING_BOUNDS.minY, Math.min(HUNTING_BOUNDS.maxY, py));
+        const clampedX = herdMeta?.incursionSpawn
+          ? Math.max(24, Math.min(WORLD_WIDTH - 24, px))
+          : Math.max(HUNTING_BOUNDS.minX, Math.min(HUNTING_BOUNDS.maxX, px));
+        const clampedY = herdMeta?.incursionSpawn
+          ? Math.max(24, Math.min(WORLD_HEIGHT - 24, py))
+          : Math.max(HUNTING_BOUNDS.minY, Math.min(HUNTING_BOUNDS.maxY, py));
         const myId = state.nextPreyId++;
         const isGroupLeader = !!(def.herdAnimal || def.flockAnimal);
         const herdId = isGroupLeader ? (herdMeta?.herdId || myId) : null;
@@ -18298,10 +19139,7 @@
           applyBossScalingToPrey(prey, def);
         }
         state.prey.push(prey);
-        if (def.tier === "boss") {
-          const affixTag = prey.bossAffix ? ` [${prey.bossAffix}]` : "";
-          addEvent(`Boss Prey spotted in ${zDef.name}: ${def.name}${affixTag}! Watch for telegraphed attacks and bring Flankers!`, "scavenge");
-        } else if (isMutated && !herdMeta) {
+        if (def.tier !== "boss" && isMutated && !herdMeta) {
           addEvent(`Wild Mutated Prey spotted in ${zDef.name}: ${mutTrait.label} ${def.name}!`, "genetics");
         }
         if (isGroupLeader && !herdMeta && (state.prey || []).length < globalCap - 1) {
@@ -18447,8 +19285,12 @@
 
         if (tType === "charge_lane") {
           const rushDist = Math.min(76, rad);
-          prey.x = Math.max(HUNTING_BOUNDS.minX, Math.min(HUNTING_BOUNDS.maxX, prey.x + Math.cos(ang) * rushDist * 0.45));
-          prey.y = Math.max(HUNTING_BOUNDS.minY, Math.min(HUNTING_BOUNDS.maxY, prey.y + Math.sin(ang) * rushDist * 0.45));
+          const minChargeX = prey.isBossVisitor ? 24 : HUNTING_BOUNDS.minX;
+          const maxChargeX = prey.isBossVisitor ? WORLD_WIDTH - 24 : HUNTING_BOUNDS.maxX;
+          const minChargeY = prey.isBossVisitor ? 24 : HUNTING_BOUNDS.minY;
+          const maxChargeY = prey.isBossVisitor ? WORLD_HEIGHT - 24 : HUNTING_BOUNDS.maxY;
+          prey.x = Math.max(minChargeX, Math.min(maxChargeX, prey.x + Math.cos(ang) * rushDist * 0.45));
+          prey.y = Math.max(minChargeY, Math.min(maxChargeY, prey.y + Math.sin(ang) * rushDist * 0.45));
           prey.facing = ang;
           if (typeof triggerEntityAnim === "function") triggerEntityAnim(prey, "lunge", ang, 0.42);
         }
@@ -18520,8 +19362,8 @@
 
           const finalDmg = Math.max(6, Math.round(baseDmg * resistMult));
           const statuses = tType === "frost_swipe" ? ["frostbite"] : (tType === "hex_bolt" || tType === "spore_eruption") ? ((w.sporeImmuneTimer || 0) > 0 || (w.hexShieldTimer || 0) > 0 ? [] : ["infected"]) : ["bleeding"];
-          applyTrauma(w, Math.random() < 0.5 ? "torso" : "frontLegs", finalDmg, statuses, `${def.name} Signature`);
-          if (typeof triggerEntityAnim === "function") triggerEntityAnim(w, "knockback", ang, 0.42);
+          applyTrauma(w, Math.random() < 0.5 ? "torso" : "frontLegs", finalDmg, statuses, `${def.name} Signature`, { attackerKind: "prey", attackerId: prey.id });
+          if (w.alive && typeof triggerEntityAnim === "function") triggerEntityAnim(w, "knockback", ang, 0.42);
         }
         playSound("growl");
       }
@@ -18539,6 +19381,48 @@
         if ((prey.snareSlowTimer || 0) > 0) prey.snareSlowTimer = Math.max(0, prey.snareSlowTimer - dt);
         if ((prey.telegraphCooldown || 0) > 0) prey.telegraphCooldown = Math.max(0, prey.telegraphCooldown - dt);
 
+        // Departing Boss Visitor walks straight toward map exit (routing via river bridge/ford if needed)
+        if (prey.isBossVisitor && prey.bossDeparting) {
+          prey.telegraphTimer = 0;
+          prey.retaliateTimer = 0;
+          prey.behaviorState = "fleeing";
+          const ex = Number.isFinite(prey.bossExitX) ? prey.bossExitX : OUTER_NODES[1].x;
+          const ey = Number.isFinite(prey.bossExitY) ? prey.bossExitY : 450;
+          let moveTx = ex;
+          let moveTy = ey;
+          if ((prey.x < CREEK_X - 24 && ex > CREEK_X + 24) || (prey.x > CREEK_X + 24 && ex < CREEK_X - 24)) {
+            const bridgeY = RIVER_CROSSINGS.log_bridge.y;
+            const fordY = RIVER_CROSSINGS.stone_ford.y;
+            const crossY = Math.abs(prey.y - bridgeY) < Math.abs(prey.y - fordY) ? bridgeY : fordY;
+            const crossX = typeof getRiverCenterX === "function" ? getRiverCenterX(crossY) : CREEK_X;
+            if (Math.abs(prey.x - crossX) > 42) {
+              moveTx = crossX + (ex > prey.x ? 45 : -45);
+              moveTy = crossY;
+            }
+          }
+          const dxE = moveTx - prey.x;
+          const dyE = moveTy - prey.y;
+          const distE = Math.hypot(dxE, dyE);
+          const leaveSpd = (def.speed || 62) * 1.25;
+          if (Math.hypot(ex - prey.x, ey - prey.y) <= 22) {
+            prey.alive = false;
+            if (state.bossVisit && state.bossVisit.preyId === prey.id) {
+              state.bossVisit = null;
+            }
+            return;
+          }
+          if (distE > 2) {
+            const stepE = Math.min(distE, leaveSpd * dt);
+            prey.vx = (dxE / distE) * leaveSpd;
+            prey.vy = (dyE / distE) * leaveSpd;
+            prey.x = Math.max(12, Math.min(WORLD_WIDTH - 12, prey.x + (dxE / distE) * stepE));
+            prey.y = Math.max(12, Math.min(WORLD_HEIGHT - 12, prey.y + (dyE / distE) * stepE));
+            prey.facing = Math.atan2(dyE, dxE);
+            if (visible) prey.walkPhase += dt * 9;
+          }
+          return;
+        }
+
         // Snare Trap collision check for charging/retaliating or boss prey
         if ((state.snareTrapsPlaced || []).length > 0 && (prey.retaliateTimer > 0 || def.tier === "boss" || def.tier === "high") && (prey.snareSlowTimer || 0) <= 0) {
           for (let si = state.snareTrapsPlaced.length - 1; si >= 0; si--) {
@@ -18547,7 +19431,7 @@
               trap.charges -= 1;
               if (trap.charges <= 0) state.snareTrapsPlaced.splice(si, 1);
               prey.snareSlowTimer = 4.8;
-              prey.hp -= 18;
+              prey.hp = Math.max(1, prey.hp - 18);
               prey.barAlpha = 1;
               prey.telegraphTimer = 0;
               if (visible) spawnCombatDust(prey.x, prey.y, "rgba(226, 198, 144, 0.85)", 6);
@@ -18645,11 +19529,11 @@
         if (prey.thinkTimer <= 0) {
           prey.thinkTimer = visible ? (0.28 + Math.random() * 0.14) : (0.68 + Math.random() * 0.24);
           const scentMask = getWeatherScentMask().maskPct;
-          const detectRange = (def.alarmFlock ? 145 : def.tier === "boss" ? 120 : 105) * (1 - scentMask * 0.45);
+          const detectRange = (def.alarmFlock ? 145 : prey.isBossVisitor ? 165 : def.tier === "boss" ? 120 : 105) * (1 - scentMask * 0.45);
           let nearestThreat = null;
           let nearestDist = detectRange;
           for (const w of state.wolves || []) {
-            if (!w.alive || w.isVisitor || w.x < CREEK_X - 35) continue;
+            if (!w.alive || w.isVisitor || (!prey.isBossVisitor && w.x < CREEK_X - 35)) continue;
             const d = Math.hypot(w.x - prey.x, w.y - prey.y);
             const wolfMask = (w.scentMaskTimer || 0) > 0 || w.huntRole === "Flanker" ? 0.72 : 1.0;
             if (d < nearestDist * wolfMask) {
@@ -18659,7 +19543,7 @@
           }
 
           if (prey.retaliateTimer > 0 && prey.retaliateTargetWolfId) {
-            const rTarget = state.wolves.find((w) => w.id === prey.retaliateTargetWolfId && w.alive && w.x > CREEK_X - 20);
+            const rTarget = state.wolves.find((w) => w.id === prey.retaliateTargetWolfId && w.alive && (prey.isBossVisitor || w.x > CREEK_X - 20));
             if (rTarget) {
               prey.behaviorState = prey.chargeCooldown <= 0.6 ? "charging" : "retaliating";
               prey.targetX = rTarget.x;
@@ -18667,6 +19551,30 @@
             } else {
               prey.retaliateTimer = 0;
               prey.retaliateTargetWolfId = null;
+            }
+          } else if (prey.isBossVisitor) {
+            if (nearestThreat && !nearestThreat.isPup) {
+              prey.retaliateTimer = 6.5;
+              prey.retaliateTargetWolfId = nearestThreat.id;
+              prey.behaviorState = "retaliating";
+              prey.targetX = nearestThreat.x;
+              prey.targetY = nearestThreat.y;
+            } else {
+              // Advance into camp perimeter / food stores (via river bridge/ford if east of creek)
+              prey.behaviorState = "retaliating";
+              const goalX = Number.isFinite(prey.bossTargetX) ? prey.bossTargetX : LANDMARKS.berries.x;
+              const goalY = Number.isFinite(prey.bossTargetY) ? prey.bossTargetY : LANDMARKS.berries.y;
+              if (prey.x > CREEK_X + 24 && goalX < CREEK_X - 20) {
+                const bridgeY = RIVER_CROSSINGS.log_bridge.y;
+                const fordY = RIVER_CROSSINGS.stone_ford.y;
+                const crossY = Math.abs(prey.y - bridgeY) < Math.abs(prey.y - fordY) ? bridgeY : fordY;
+                const crossX = typeof getRiverCenterX === "function" ? getRiverCenterX(crossY) : CREEK_X;
+                prey.targetX = crossX - 42;
+                prey.targetY = crossY;
+              } else {
+                prey.targetX = goalX;
+                prey.targetY = goalY;
+              }
             }
           } else if (nearestThreat && !prey.bolted) {
             if (def.alarmFlock && prey.alarmCooldown <= 0) {
@@ -18782,14 +19690,14 @@
               const chargeDmg = Math.max(4, Math.round((def.counterDmg || 12) * 0.78 * metrics.incomingDmgMult));
               const part = Math.random() < 0.45 ? "frontLegs" : "torso";
               const statuses = def.tier === "boss" || def.tier === "high" ? ["bleeding", "limping"] : ["bleeding"];
-              applyTrauma(targetWolf, part, chargeDmg, statuses, `${def.name} Charge`);
+              applyTrauma(targetWolf, part, chargeDmg, statuses, `${def.name} Charge`, { attackerKind: "prey", attackerId: prey.id });
               playSound("growl");
             }
           }
         }
 
         prey.wanderTimer -= dt;
-        if (prey.wanderTimer <= 0 && prey.retaliateTimer <= 0 && !prey.bolted && prey.hideTimer <= 0) {
+        if (!prey.isBossVisitor && prey.wanderTimer <= 0 && prey.retaliateTimer <= 0 && !prey.bolted && prey.hideTimer <= 0) {
           prey.wanderTimer = 3.2 + Math.random() * 4.8;
           const zBounds = (ECOSYSTEM_ZONES[prey.zoneKey] || ECOSYSTEM_ZONES.central_meadow).bounds;
           if (def.riparian) {
@@ -18806,8 +19714,8 @@
           }
         }
 
-        const tx = prey.bolted ? (WORLD_WIDTH - 14) : prey.targetX;
-        const ty = prey.bolted ? (prey.y < HUNTING_CENTER.y ? 14 : WORLD_HEIGHT - 14) : prey.targetY;
+        const tx = prey.bolted ? (WORLD_WIDTH - 14) : (Number.isFinite(prey.targetX) ? prey.targetX : prey.x);
+        const ty = prey.bolted ? (prey.y < HUNTING_CENTER.y ? 14 : WORLD_HEIGHT - 14) : (Number.isFinite(prey.targetY) ? prey.targetY : prey.y);
         const dx = tx - prey.x;
         const dy = ty - prey.y;
         const dist = Math.hypot(dx, dy);
@@ -18816,19 +19724,22 @@
           ? def.speed * speedMult * 1.35
           : prey.behaviorState === "lookout"
             ? 0
-            : prey.retaliateTimer > 0
-              ? def.speed * speedMult * 1.05
-              : prey.alertTimer > 0
-                ? def.speed * speedMult * 0.94
-                : def.speed * speedMult * 0.34;
-        if (dist > 4 && speed > 0) {
+            : prey.isBossVisitor
+              ? def.speed * speedMult * (prey.retaliateTimer > 0 ? 0.96 : 0.72)
+              : prey.retaliateTimer > 0
+                ? def.speed * speedMult * 1.05
+                : prey.alertTimer > 0
+                  ? def.speed * speedMult * 0.94
+                  : def.speed * speedMult * 0.34;
+        if (dist > (prey.isBossVisitor ? 16 : 4) && speed > 0) {
           const step = Math.min(dist, speed * dt);
           prey.vx = (dx / dist) * speed;
           prey.vy = (dy / dist) * speed;
           const jitterX = prey.isInfected && visible ? (Math.random() - 0.5) * 1.1 : 0;
           const jitterY = prey.isInfected && visible ? (Math.random() - 0.5) * 1.1 : 0;
-          prey.x = Math.max(HUNTING_BOUNDS.minX - 28, prey.x + (dx / dist) * step + jitterX);
-          prey.y += (dy / dist) * step + jitterY;
+          const minBoundX = prey.isBossVisitor ? 24 : HUNTING_BOUNDS.minX - 28;
+          prey.x = Math.max(minBoundX, Math.min(WORLD_WIDTH - 10, prey.x + (dx / dist) * step + jitterX));
+          prey.y = Math.max(12, Math.min(WORLD_HEIGHT - 12, prey.y + (dy / dist) * step + jitterY));
           prey.facing = Math.atan2(dy, dx);
           if (visible) prey.walkPhase += dt * (prey.bolted || prey.retaliateTimer > 0 ? 12 : 6);
         } else {
@@ -18879,6 +19790,7 @@
       function pickAutonomousPreyTarget(wolf, preyList) {
         const p = wolf.personality || getDefaultPersonality(wolf.trait);
         const safeChoices = preyList.filter((pr) => {
+          if (pr.isBossVisitor) return false;
           if (pr.tier === "small") return true;
           if (pr.tier === "medium") return p.bravery >= 45 || wolf.gear.spear;
           return (p.bravery >= 72 && wolf.gear.spear);
@@ -18895,8 +19807,11 @@
       function dispatchHuntParty(wolfIds, tierChoice) {
         const party = state.wolves.filter((w) => wolfIds.includes(w.id) && w.alive && !w.isPup && !w.isVisitor);
         if (!party.length) return false;
-        const wantedTiers = tierChoice === "big" ? ["high", "boss"] : [tierChoice];
-        let prey = (state.prey || []).find((pr) => pr.alive && !pr.bolted && wantedTiers.includes(pr.tier));
+        const activeBossVisitor = tierChoice === "big"
+          ? (state.prey || []).find((pr) => pr.alive && !pr.bolted && pr.isBossVisitor && !pr.bossDeparting)
+          : null;
+        const wantedTiers = [tierChoice === "big" ? "high" : tierChoice];
+        let prey = activeBossVisitor || (state.prey || []).find((pr) => pr.alive && !pr.bolted && wantedTiers.includes(pr.tier));
         if (!prey) {
           prey = spawnPrey(tierChoice);
         }
@@ -19399,6 +20314,10 @@
               pProg.unlockedLures.push(prey.type);
             }
             pProg.bossCooldowns[prey.type] = Math.max(pProg.bossCooldowns[prey.type] || 0, 120);
+            if (state.bossVisit && state.bossVisit.preyId === prey.id) {
+              state.bossVisit = null;
+              state.nextBossVisitIn = 175 + Math.random() * 65;
+            }
             const tDef = def.trophyId ? TROPHY_DEFS[def.trophyId] : null;
             if (typeof pushMilestoneToast === "function") {
               pushMilestoneToast({
@@ -19507,11 +20426,13 @@
             spawnCombatDust(wolf.x, wolf.y, "rgba(218, 198, 172, 0.8)", 4);
             const baseCounter = prey.scaledCounterDmg || def.counterDmg;
             const cDmg = Math.max(3, Math.round(baseCounter * frontalMult * metrics.incomingDmgMult * loreMitMult));
-            applyTrauma(wolf, part, cDmg, statuses, `${def.name} ${(def.dangerousFrontal && !isFlankedOrBehind) ? "Frontal Gore" : "Charge"}`);
+            applyTrauma(wolf, part, cDmg, statuses, `${def.name} ${(def.dangerousFrontal && !isFlankedOrBehind) ? "Frontal Gore" : "Charge"}`, { attackerKind: "prey", attackerId: prey.id });
             playSound("growl");
-            const minHpAfter = Math.min(wolf.parts.head.hp, wolf.parts.torso.hp, wolf.parts.frontLegs.hp, wolf.parts.backLegs.hp);
-            if (wolf.alive && minHpAfter <= metrics.breakHpThreshold) {
-              setWolfTask(wolf, "FLEEING", { x: LANDMARKS.den.x, y: LANDMARKS.den.y }, "Retreating from hunt!");
+            if (wolf.alive) {
+              const minHpAfter = Math.min(wolf.parts.head.hp, wolf.parts.torso.hp, wolf.parts.frontLegs.hp, wolf.parts.backLegs.hp);
+              if (minHpAfter <= metrics.breakHpThreshold) {
+                setWolfTask(wolf, "FLEEING", { x: LANDMARKS.den.x, y: LANDMARKS.den.y }, "Retreating from hunt!");
+              }
             }
           }
         }
@@ -19709,8 +20630,8 @@
             const node = OUTER_NODES[(idx + Math.floor(Math.random() * OUTER_NODES.length)) % OUTER_NODES.length];
             spawnRivalHunter(pk, node);
           });
-          while ((state.prey || []).length < 6) {
-            spawnPrey(Math.random() < 0.5 ? "medium" : "small");
+          for (let tries = 0; tries < 8 && (state.prey || []).length < 6; tries++) {
+            if (!spawnPrey(Math.random() < 0.5 ? "medium" : "small")) break;
           }
         } else if (def.id === "verdant_bloom") {
           LANDMARKS.berries.stock = Math.min(LANDMARKS.berries.maxStock, LANDMARKS.berries.stock + 2);
@@ -20139,14 +21060,17 @@
               if (Math.random() * 100 >= bm.dodgePct) {
                 triggerEntityAnim(blockingAdult, "knockback", ang, 0.40);
                 const rHit = Math.max(5, Math.round((raider.isLeader ? 17 : 12) * bm.incomingDmgMult));
-                applyTrauma(blockingAdult, Math.random() < 0.5 ? "frontLegs" : "torso", rHit, ["bleeding"], raider.name);
-                blockingAdult.staggerTimer = Math.max(blockingAdult.staggerTimer || 0, 0.42 * bm.staggerResist);
-                const minHpAfter = Math.min(blockingAdult.parts.head.hp, blockingAdult.parts.torso.hp, blockingAdult.parts.frontLegs.hp, blockingAdult.parts.backLegs.hp);
-                if (blockingAdult.alive && minHpAfter <= bm.breakHpThreshold) {
-                  setWolfTask(blockingAdult, "FLEEING", getMedicalTarget(), "Tactical retreat to Medical Nest");
+                applyTrauma(blockingAdult, Math.random() < 0.5 ? "frontLegs" : "torso", rHit, ["bleeding"], raider.name, { attackerKind: "raider", attackerId: raider.id });
+                if (blockingAdult.alive) {
+                  blockingAdult.staggerTimer = Math.max(blockingAdult.staggerTimer || 0, 0.42 * bm.staggerResist);
+                  const minHpAfter = Math.min(blockingAdult.parts.head.hp, blockingAdult.parts.torso.hp, blockingAdult.parts.frontLegs.hp, blockingAdult.parts.backLegs.hp);
+                  if (minHpAfter <= bm.breakHpThreshold) {
+                    setWolfTask(blockingAdult, "FLEEING", getMedicalTarget(), "Tactical retreat to Medical Nest");
+                  }
                 }
               } else {
                 triggerEntityAnim(blockingAdult, "dodge", ang + Math.PI * 0.5, 0.32);
+                respondToAttackedWolf(blockingAdult, { attackerKind: "raider", attackerId: raider.id }, raider.name, 0);
               }
             }
             return;
@@ -20217,10 +21141,10 @@
             if (guardianNearby) {
               if ((raider.attackCooldown || 0) <= 0) {
                 raider.attackCooldown = 2.8;
-                applyTrauma(targetPup, "torso", 8, [], `${raider.name} (Pup Raid)`);
+                applyTrauma(targetPup, "torso", 8, [], `${raider.name} (Pup Raid)`, { attackerKind: "raider", attackerId: raider.id });
               }
             } else {
-              if (Math.random() < 0.35) applyTrauma(targetPup, "torso", 9, ["bleeding"], raider.name);
+              if (Math.random() < 0.35) applyTrauma(targetPup, "torso", 9, ["bleeding"], raider.name, { attackerKind: "raider", attackerId: raider.id });
               if (targetPup.alive) {
                 raider.carryingPupId = targetPup.id;
                 raider.retreating = true;
@@ -20230,6 +21154,7 @@
                 if (Math.random() < 0.42) {
                   inflictPsychologicalTrauma(targetPup, Math.random() < 0.55 ? "withdrawn" : "combat_ptsd", `${raider.name} abduction`);
                 }
+                emitWolfDistressCry(targetPup, { force: true, cooldownSec: 12, sourceLabel: `${raider.name} Abduction`, isAmbush: true, attackerMeta: { attackerKind: "raider", attackerId: raider.id } });
                 maybeTriggerDangerAutoSlow(`Raider snatching ${targetPup.name}`);
                 addEvent(`DANGER! ${raider.name} grabbed pup ${targetPup.name} and is fleeing toward the pines! Intercept immediately!`, "trauma");
                 playSound("hurt");
@@ -20288,6 +21213,7 @@
           + (hasDisorder(wolf, "spontaneous_aggression") ? 0.15 : 0)
           + (hasDisorder(wolf, "feral_frenzy") ? 0.12 : 0)
           + (hasDisorder(wolf, "glass_cannon") && !isWolfInjured(wolf) ? 0.15 : 0)
+          + ((wolf?.defenseRallyBuffTimer || 0) > 0 ? 0.14 : 0)
           + (hasMountedTrophy("trophy_hex_alpha") ? 0.08 : 0)
           + Math.min(0.18, combatExp * 0.018);
         const offenseMult = Math.max(0.42, Math.min(1.56, rawOffense * hpRatio * wetMult * energyMult));
@@ -20295,7 +21221,7 @@
         // Incoming damage multiplier: thin-furred/weak wolves take up to 1.42x hits; armored/tough wolves drop to ~0.42x
         const furArmor = (stats?.furArmorPct || 0) / 100;
         const gearArmor = wolf?.gear?.armor ? 0.24 : 0;
-        const toughnessMod = (strVal - 10) * 0.024 + (staVal - 10) * 0.022 + (sz - 1.0) * 0.18;
+        const toughnessMod = (strVal - 10) * 0.024 + (staVal - 10) * 0.022 + (sz - 1.0) * 0.18 + ((wolf?.defenseRallyBuffTimer || 0) > 0 ? (wolf.defenseRallyBonusPct || 12) / 100 : 0);
         const glassPenalty = hasDisorder(wolf, "glass_cannon") ? -0.18 : 0;
         const incomingDmgMult = Math.max(0.38, Math.min(1.45, 1.0 - furArmor - gearArmor - toughnessMod - glassPenalty));
 
@@ -20413,15 +21339,17 @@
             triggerEntityAnim(wolf, "knockback", pushAng + Math.PI, 0.42);
             const raiderBaseDmg = raider.isLeader ? 19 : 14;
             const counterDmg = Math.max(5, Math.round(raiderBaseDmg * m.incomingDmgMult * Math.max(0.72, 1 - towerDefense * 0.28)));
-            applyTrauma(wolf, Math.random() < 0.5 ? "frontLegs" : "torso", counterDmg, ["bleeding"], "Rival Raider");
-            wolf.staggerTimer = Math.max(wolf.staggerTimer || 0, 0.48 * m.staggerResist);
+            applyTrauma(wolf, Math.random() < 0.5 ? "frontLegs" : "torso", counterDmg, ["bleeding"], "Rival Raider", { attackerKind: "raider", attackerId: raider.id });
+            if (wolf.alive) wolf.staggerTimer = Math.max(wolf.staggerTimer || 0, 0.48 * m.staggerResist);
           } else {
             triggerEntityAnim(wolf, "dodge", pushAng + Math.PI * 0.5, 0.36);
             addThought(wolf, `Weaved past ${raider.name}'s counter-lunge!`, false);
           }
-          const minHpAfter = Math.min(wolf.parts.head.hp, wolf.parts.torso.hp, wolf.parts.frontLegs.hp, wolf.parts.backLegs.hp);
-          if (wolf.alive && (minHpAfter <= m.breakHpThreshold || (wolf.statuses.bleeding && minHpAfter <= m.breakHpThreshold + 6))) {
-            setWolfTask(wolf, "FLEEING", getMedicalTarget(), "Tactical retreat to Medical Nest");
+          if (wolf.alive) {
+            const minHpAfter = Math.min(wolf.parts.head.hp, wolf.parts.torso.hp, wolf.parts.frontLegs.hp, wolf.parts.backLegs.hp);
+            if (minHpAfter <= m.breakHpThreshold || (wolf.statuses.bleeding && minHpAfter <= m.breakHpThreshold + 6)) {
+              setWolfTask(wolf, "FLEEING", getMedicalTarget(), "Tactical retreat to Medical Nest");
+            }
           }
         }
       }
@@ -20545,9 +21473,8 @@
             spawnCombatDust((pred.x + victim.x) / 2, (pred.y + victim.y) / 2, "rgba(218, 194, 166, 0.75)", 5);
             const rawDmg = victim.isPup ? Math.round(def.damage * 0.6) : def.damage;
             const part = Math.random() < 0.5 ? "torso" : "frontLegs";
-            applyTrauma(victim, part, rawDmg, ["bleeding"], def.name);
+            applyTrauma(victim, part, rawDmg, ["bleeding"], def.name, { attackerKind: "predator", attackerId: pred.id });
             if (victim.isPup) maybeTriggerDangerAutoSlow(`${def.name} attacking pup ${victim.name}`);
-            if (!victim.isPup && Math.random() < 0.55) resolvePredatorClash(victim, pred);
           } else {
             const stolen = Math.min(state.inventory.meat || 0, 2);
             if (stolen > 0) state.inventory.meat -= stolen;
@@ -20620,11 +21547,13 @@
           if (Math.random() * 100 >= m.dodgePct) {
             triggerEntityAnim(wolf, "knockback", pushAng + Math.PI, 0.44);
             const hitDmg = Math.max(7, Math.round(def.damage * 0.75 * m.incomingDmgMult));
-            applyTrauma(wolf, Math.random() < 0.5 ? "frontLegs" : "torso", hitDmg, ["bleeding"], def.name);
-            wolf.staggerTimer = Math.max(wolf.staggerTimer || 0, 0.52 * m.staggerResist);
-            const minHpAfter = Math.min(wolf.parts.head.hp, wolf.parts.torso.hp, wolf.parts.frontLegs.hp, wolf.parts.backLegs.hp);
-            if (wolf.alive && (minHpAfter <= m.breakHpThreshold || (wolf.statuses.bleeding && minHpAfter <= m.breakHpThreshold + 6))) {
-              setWolfTask(wolf, "FLEEING", getMedicalTarget(), "Tactical retreat to Medical Nest");
+            applyTrauma(wolf, Math.random() < 0.5 ? "frontLegs" : "torso", hitDmg, ["bleeding"], def.name, { attackerKind: "predator", attackerId: pred.id });
+            if (wolf.alive) {
+              wolf.staggerTimer = Math.max(wolf.staggerTimer || 0, 0.52 * m.staggerResist);
+              const minHpAfter = Math.min(wolf.parts.head.hp, wolf.parts.torso.hp, wolf.parts.frontLegs.hp, wolf.parts.backLegs.hp);
+              if (minHpAfter <= m.breakHpThreshold || (wolf.statuses.bleeding && minHpAfter <= m.breakHpThreshold + 6)) {
+                setWolfTask(wolf, "FLEEING", getMedicalTarget(), "Tactical retreat to Medical Nest");
+              }
             }
           } else {
             triggerEntityAnim(wolf, "dodge", pushAng + Math.PI * 0.5, 0.36);
@@ -20676,11 +21605,13 @@
           if (Math.random() * 100 >= m.dodgePct) {
             triggerEntityAnim(wolf, "knockback", pushAng + Math.PI, 0.38);
             const visDmg = Math.max(5, Math.round((cat === "wizard" ? 13 : 11) * m.incomingDmgMult));
-            applyTrauma(wolf, "torso", visDmg, [], `${visitor.name}`);
-            wolf.staggerTimer = Math.max(wolf.staggerTimer || 0, 0.42 * m.staggerResist);
-            const minHpAfter = Math.min(wolf.parts.head.hp, wolf.parts.torso.hp, wolf.parts.frontLegs.hp, wolf.parts.backLegs.hp);
-            if (wolf.alive && minHpAfter <= m.breakHpThreshold) {
-              setWolfTask(wolf, "FLEEING", getMedicalTarget(), "Tactical retreat to Medical Nest");
+            applyTrauma(wolf, "torso", visDmg, [], `${visitor.name}`, { attackerKind: "visitor", attackerId: visitor.id });
+            if (wolf.alive) {
+              wolf.staggerTimer = Math.max(wolf.staggerTimer || 0, 0.42 * m.staggerResist);
+              const minHpAfter = Math.min(wolf.parts.head.hp, wolf.parts.torso.hp, wolf.parts.frontLegs.hp, wolf.parts.backLegs.hp);
+              if (minHpAfter <= m.breakHpThreshold) {
+                setWolfTask(wolf, "FLEEING", getMedicalTarget(), "Tactical retreat to Medical Nest");
+              }
             }
           } else {
             triggerEntityAnim(wolf, "dodge", pushAng + Math.PI * 0.5, 0.34);
@@ -21598,7 +22529,16 @@
       }
 
       function updateWolfAI(wolf, dt) {
-        if (!wolf.alive) return;
+        if (!wolf || !wolf.alive) return;
+        if (!Number.isFinite(wolf.x) || !Number.isFinite(wolf.y)) {
+          wolf.x = LANDMARKS.den.x;
+          wolf.y = LANDMARKS.den.y;
+          wolf.vx = 0;
+          wolf.vy = 0;
+        }
+        if (!wolf.target || typeof wolf.target !== "object") {
+          wolf.target = { x: wolf.x, y: wolf.y };
+        }
         if (wolf.kidnappedHoldBy) {
           wolf.vx = 0;
           wolf.vy = 0;
@@ -21606,6 +22546,13 @@
         }
         if ((wolf.staggerTimer || 0) > 0) wolf.staggerTimer = Math.max(0, wolf.staggerTimer - dt);
         if ((wolf.combatCooldown || 0) > 0) wolf.combatCooldown = Math.max(0, wolf.combatCooldown - dt);
+        if ((wolf.distressCooldown || 0) > 0) wolf.distressCooldown = Math.max(0, wolf.distressCooldown - dt);
+        if ((wolf.distressCryTimer || 0) > 0) wolf.distressCryTimer = Math.max(0, wolf.distressCryTimer - dt);
+        if ((wolf.defenseRallyBuffTimer || 0) > 0) wolf.defenseRallyBuffTimer = Math.max(0, wolf.defenseRallyBuffTimer - dt);
+        if (wolf._crossingPlan) {
+          wolf._crossingPlan.ttl = (wolf._crossingPlan.ttl || 0) - dt;
+          if (wolf._crossingPlan.ttl <= 0) wolf._crossingPlan = null;
+        }
         if ((wolf.scentMaskTimer || 0) > 0) wolf.scentMaskTimer = Math.max(0, wolf.scentMaskTimer - dt);
         if ((wolf.shakeTimer || 0) > 0) wolf.shakeTimer = Math.max(0, wolf.shakeTimer - dt);
         if (wolf.combatAnim) {
@@ -21948,7 +22895,7 @@
                   triggerEntityAnim(victim, "knockback", blastAng, 0.45);
                   const dmg = 24 + Math.floor(Math.random() * 11);
                   const part = Math.random() < 0.5 ? "head" : "torso";
-                  applyTrauma(victim, part, dmg, ["concussed", "bleeding"], `${wolf.name}'s Starlit Curse`);
+                  applyTrauma(victim, part, dmg, ["concussed", "bleeding"], `${wolf.name}'s Starlit Curse`, { attackerKind: "visitor", attackerId: wolf.id });
                   if (victim.alive && Math.random() < 0.36) {
                     triggerExternalMutation(victim, `${wolf.name}'s Arcane Backlash`, "bad");
                   }
@@ -21976,7 +22923,7 @@
                 triggerEntityAnim(nearest, "knockback", ang, 0.40);
                 spawnCombatDust((wolf.x + nearest.x) / 2, (wolf.y + nearest.y) / 2, "rgba(217, 83, 79, 0.8)", 4);
                 const rawDmg = cat === "trader" ? (20 + Math.floor(Math.random() * 5)) : (13 + Math.floor(Math.random() * 4));
-                applyTrauma(nearest, Math.random() < 0.5 ? "frontLegs" : "torso", rawDmg, ["bleeding"], wolf.name);
+                applyTrauma(nearest, Math.random() < 0.5 ? "frontLegs" : "torso", rawDmg, ["bleeding"], wolf.name, { attackerKind: "visitor", attackerId: wolf.id });
               }
             }
             break;
@@ -22195,6 +23142,12 @@
             const raider = state.raiders.find((r) => r.alive && (!r.retreating || r.carryingPupId));
             if (raider) {
               setWolfTask(wolf, "GO_INTERCEPT", { raiderId: raider.id, x: raider.x, y: raider.y }, raider.carryingPupId ? `Rescuing pup from ${raider.name}` : `Intercepting ${raider.name}`);
+              break;
+            }
+            const bossVis = (state.prey || []).find((pr) => pr.alive && pr.isBossVisitor && !pr.bossDeparting && pr.x < CREEK_X + 180);
+            if (bossVis) {
+              wolf.huntRole = wolf.huntRole || "Striker";
+              setWolfTask(wolf, "GO_HUNT_PREY", { preyId: bossVis.id, x: bossVis.x, y: bossVis.y }, `Repelling ${bossVis.name}`);
               break;
             }
             if (wolf.stateTimer >= 13.0) {
@@ -23407,6 +24360,12 @@
               setWolfTask(wolf, "GO_INTERCEPT_PREDATOR", { predId: pred.id, x: pred.x, y: pred.y }, `Rallying vs ${pred.name}`);
               break;
             }
+            const bossVis = (state.prey || []).find((pr) => pr.alive && pr.isBossVisitor && !pr.bossDeparting && pr.x < CREEK_X + 200);
+            if (bossVis) {
+              wolf.huntRole = wolf.huntRole || "Striker";
+              setWolfTask(wolf, "GO_HUNT_PREY", { preyId: bossVis.id, x: bossVis.x, y: bossVis.y }, `Rallying vs ${bossVis.name}`);
+              break;
+            }
             const scav = (state.scavengers || []).find((sc) => sc.alive && !sc.retreating);
             if (scav) {
               setWolfTask(wolf, scav.type === "bear" ? "GO_DEFEND_CARCASS" : "GO_SHOO_SCAVENGER", { scavId: scav.id, x: scav.x, y: scav.y }, `Chasing ${scav.name}`);
@@ -23420,6 +24379,54 @@
             }
             if (!state.campRallyActive || wolf.stateTimer >= 11.0) {
               finishWolfTask(wolf, "RALLY_DEFEND", 4);
+            }
+            break;
+          }
+          case "GO_DEFEND_ALLY": {
+            const ally = state.wolves.find((w) => w.id === wolf.target.allyId && w.alive);
+            const tx = ally ? ally.x : (wolf.target.x ?? LANDMARKS.den.x);
+            const ty = ally ? ally.y : (wolf.target.y ?? LANDMARKS.den.y);
+            const nearThreatCheck = () => {
+              const hVis = (state.wolves || []).find((w) => w.alive && w.isVisitor && w.visitorMeta?.hostile && Math.hypot(w.x - tx, w.y - ty) < 165);
+              if (hVis) {
+                setWolfTask(wolf, "GO_INTERCEPT_VISITOR", { visitorId: hVis.id, x: hVis.x, y: hVis.y }, `Defending ${ally?.name || "packmate"} vs ${hVis.name}`);
+                return true;
+              }
+              const raider = (state.raiders || []).find((r) => r.alive && (!r.retreating || r.carryingPupId) && Math.hypot(r.x - tx, r.y - ty) < 165);
+              if (raider) {
+                setWolfTask(wolf, "GO_INTERCEPT", { raiderId: raider.id, x: raider.x, y: raider.y }, `Defending ${ally?.name || "packmate"} vs ${raider.name}`);
+                return true;
+              }
+              const pred = (state.predators || []).find((pr) => pr.alive && !pr.retreating && Math.hypot(pr.x - tx, pr.y - ty) < 165);
+              if (pred) {
+                setWolfTask(wolf, "GO_INTERCEPT_PREDATOR", { predId: pred.id, x: pred.x, y: pred.y }, `Defending ${ally?.name || "packmate"} vs ${pred.name}`);
+                return true;
+              }
+              const retPrey = (state.prey || []).find((pr) => pr.alive && !pr.bolted && !pr.bossDeparting && (pr.retaliateTimer > 0 || pr.tier === "boss" || pr.isBossVisitor) && Math.hypot(pr.x - tx, pr.y - ty) < 185);
+              if (retPrey) {
+                wolf.huntRole = "Striker";
+                setWolfTask(wolf, "GO_HUNT_PREY", { preyId: retPrey.id, x: retPrey.x, y: retPrey.y }, `Aiding ${ally?.name || "packmate"} vs ${retPrey.name}`);
+                return true;
+              }
+              const scav = (state.scavengers || []).find((sc) => sc.alive && !sc.retreating && Math.hypot(sc.x - tx, sc.y - ty) < 150);
+              if (scav) {
+                setWolfTask(wolf, scav.type === "bear" ? "GO_DEFEND_CARCASS" : "GO_SHOO_SCAVENGER", { scavId: scav.id, x: scav.x, y: scav.y }, `Chasing ${scav.name}`);
+                return true;
+              }
+              return false;
+            };
+            if (nearThreatCheck()) break;
+            const arrived = moveToward(wolf, tx, ty, dt);
+            if (arrived || Math.hypot(tx - wolf.x, ty - wolf.y) < 34) {
+              wolf.vx = 0;
+              wolf.vy = 0;
+              wolf.stateLabel = ally ? `Guarding ${ally.name}` : "Checking distress site";
+              if (!wolf.target.arrivedAt) wolf.target.arrivedAt = wolf.stateTimer;
+              if (wolf.stateTimer - wolf.target.arrivedAt >= 3.2) {
+                finishWolfTask(wolf, "GO_DEFEND_ALLY", 5);
+              }
+            } else if (wolf.stateTimer >= 16.0) {
+              finishWolfTask(wolf, "GO_DEFEND_ALLY", 5);
             }
             break;
           }
@@ -23539,6 +24546,11 @@
           walkPhase: Math.random() * 10,
           blinkTimer: 2 + Math.random() * 4,
           traumaFlash: 0,
+          distressCooldown: 0,
+          distressCryTimer: 0,
+          distressReason: "",
+          defenseRallyBuffTimer: 0,
+          defenseRallyBonusPct: 0,
           bandaged: 0,
           griefTimer: 0,
           isolatedSec: 0,
@@ -23778,6 +24790,8 @@
         bossClues: [],
         activeSporeClouds: [],
         activeBossLures: [],
+        bossVisit: null,
+        nextBossVisitIn: 145,
         snareTrapsPlaced: [],
         nextClueId: 1,
         nextSnareId: 1,
@@ -23985,6 +24999,8 @@
         state.bossClues = [];
         state.activeSporeClouds = [];
         state.activeBossLures = [];
+        state.bossVisit = null;
+        state.nextBossVisitIn = 145;
         state.snareTrapsPlaced = [];
         state.nextClueId = 1;
         state.nextSnareId = 1;
@@ -24109,7 +25125,8 @@
         if (dedupeKey && activeToastIds.has(dedupeKey)) return;
         if (dedupeKey) activeToastIds.add(dedupeKey);
 
-        while (container.children.length >= 4) {
+        let toastGuard = 0;
+        while (container.children.length >= 4 && toastGuard++ < 20) {
           container.removeChild(container.firstElementChild);
         }
 
@@ -26120,7 +27137,45 @@
           ctx.restore();
         }
 
-        // 3. Active Boss Lure Beacons
+        // 3. Boss Incursion Omen & Legacy Lure Beacons
+        if (state.bossVisit && state.bossVisit.phase === "omen") {
+          const bv = state.bossVisit;
+          const pulse = 0.6 + 0.4 * Math.sin(nowSec * 6.2);
+          const bx = bv.entryX ?? OUTER_NODES[1].x;
+          const by = bv.entryY ?? 450;
+          const dirAng = Math.atan2((bv.targetY ?? LANDMARKS.den.y) - by, (bv.targetX ?? LANDMARKS.den.x) - bx);
+          ctx.save();
+          ctx.strokeStyle = `rgba(242, 184, 87, ${(0.88 * pulse).toFixed(2)})`;
+          ctx.lineWidth = 2.6;
+          ctx.setLineDash([7, 4]);
+          ctx.beginPath();
+          ctx.arc(bx, by, 34 + pulse * 10, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = "rgba(217, 83, 79, 0.22)";
+          ctx.beginPath();
+          ctx.arc(bx, by, 22, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.translate(bx, by);
+          ctx.rotate(dirAng);
+          ctx.fillStyle = "#ffd176";
+          ctx.beginPath();
+          ctx.moveTo(28, 0);
+          ctx.lineTo(14, -7);
+          ctx.lineTo(14, 7);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+          queueWorldOverlay({
+            kind: "label",
+            text: `Omen: ${bv.bossName} (${Math.max(1, Math.ceil(bv.omenTimer || 0))}s)`,
+            x: bx,
+            y: by - 40,
+            color: "#ffd176",
+            font: "700 11px sans-serif",
+            priority: 4
+          });
+        }
         for (const lure of state.activeBossLures || []) {
           const pulse = 0.65 + 0.35 * Math.sin(nowSec * 5.6);
           const bossDef = PREY_DEFS[lure.bossKey];
@@ -30663,6 +31718,33 @@
           ctx.setLineDash([]);
         }
 
+        if ((wolf.distressCryTimer || 0) > 0) {
+          const wave = (nowSec * 3.8 + wolf.id) % 1;
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(0, 0, (16 + wave * 34) * scale, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(255, 107, 102, ${(1 - wave) * 0.88})`;
+          ctx.lineWidth = 2.4;
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.ellipse(0, 4, 28 * scale, 18 * scale, 0, 0, Math.PI * 2);
+          ctx.strokeStyle = "rgba(255, 209, 102, 0.78)";
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+          ctx.restore();
+        } else if ((wolf.defenseRallyBuffTimer || 0) > 0) {
+          const rallyShimmer = 0.55 + 0.35 * Math.sin(nowSec * 5.6 + wolf.id);
+          ctx.save();
+          ctx.beginPath();
+          ctx.ellipse(0, 4, 26 * scale, 17 * scale, 0, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(255, 209, 102, ${rallyShimmer.toFixed(2)})`;
+          ctx.setLineDash([3, 3]);
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+        }
+
         if (isSelected) {
           ctx.beginPath();
           ctx.ellipse(0, 4, 24 * scale, 16 * scale, 0, 0, Math.PI * 2);
@@ -30845,6 +31927,16 @@
             color: taskProg.color,
             selected: isSelected,
             timeText: isSelected ? `${Math.ceil(taskProg.remaining)}s` : null
+          });
+        }
+        if ((wolf.distressCryTimer || 0) > 0 && wolf.alive) {
+          queueWorldOverlay({
+            kind: "glyph",
+            badgeText: "! DISTRESS",
+            x: wolf.x,
+            y: wy - (taskProg.active ? 38 : 28) * scale - (royalTitle ? 5 : 0),
+            color: "#ffd166",
+            border: "#ff6b66"
           });
         }
       }
@@ -31801,17 +32893,19 @@
         }
 
         // 2. Adaptive multi-stem musical lookahead sequencer
-        const stepDur = theme === "danger"
+        const rawStepDur = theme === "danger"
           ? (audioEngine.dangerIntensity >= 0.72 ? 0.19 : 0.23)
           : theme === "visitors"
             ? 0.28
             : (night ? 0.44 : 0.36);
+        const stepDur = Math.max(0.08, Number(rawStepDur) || 0.28);
 
-        if (audioEngine.nextStepTime < now - 0.5) {
+        if (!Number.isFinite(audioEngine.nextStepTime) || audioEngine.nextStepTime < now - 0.5) {
           audioEngine.nextStepTime = now + 0.05;
         }
 
-        while (audioEngine.nextStepTime < now + 0.24) {
+        let audioStepGuard = 0;
+        while (audioEngine.nextStepTime < now + 0.24 && audioStepGuard++ < 12) {
           const t = audioEngine.nextStepTime;
           const idx = audioEngine.stepIndex++;
 
@@ -31860,6 +32954,9 @@
           }
 
           audioEngine.nextStepTime += stepDur;
+        }
+        if (audioStepGuard >= 12) {
+          audioEngine.nextStepTime = now + 0.05;
         }
       }
 
@@ -32382,6 +33479,16 @@
         worldEventBannerTitle: document.getElementById("worldEventBannerTitle"),
         worldEventBannerDesc: document.getElementById("worldEventBannerDesc"),
         btnCloseWorldEventBanner: document.getElementById("btnCloseWorldEventBanner"),
+        bossIncursionBanner: document.getElementById("bossIncursionBanner"),
+        bossIncursionPhase: document.getElementById("bossIncursionPhase"),
+        bossIncursionTimer: document.getElementById("bossIncursionTimer"),
+        bossIncursionTitle: document.getElementById("bossIncursionTitle"),
+        bossIncursionDesc: document.getElementById("bossIncursionDesc"),
+        bossIncursionHpWrap: document.getElementById("bossIncursionHpWrap"),
+        bossIncursionHpFill: document.getElementById("bossIncursionHpFill"),
+        bossIncursionHpText: document.getElementById("bossIncursionHpText"),
+        btnFocusBossVisit: document.getElementById("btnFocusBossVisit"),
+        btnAppeaseBossVisit: document.getElementById("btnAppeaseBossVisit"),
         canvasTooltip: document.getElementById("canvasTooltip"),
         tooltipTitle: document.getElementById("tooltipTitle"),
         tooltipMeta: document.getElementById("tooltipMeta"),
@@ -33780,7 +34887,9 @@
           .map((w) => {
             const hpBucket = Math.round(getWolfOverallHealth(w) / 10);
             const hungBucket = Math.round((w.needs?.hunger ?? 80) / 10);
-            return `${w.id}:${w.name}:${w.sex || "Male"}:${w.isPup}:${w.isVisitor}:${!!w.pregnancy}:${isWolfInjured(w)}:${w.statuses.hypothermia}:${w.state}:${hpBucket}:${hungBucket}:${w.mutations?.join(",") || ""}:${w.id === state.selectedWolfId}`;
+            const hasDistress = (w.distressCryTimer || 0) > 0 ? 1 : 0;
+            const hasRally = (w.defenseRallyBuffTimer || 0) > 0 ? 1 : 0;
+            return `${w.id}:${w.name}:${w.sex || "Male"}:${w.isPup}:${w.isVisitor}:${!!w.pregnancy}:${isWolfInjured(w)}:${w.statuses.hypothermia}:${w.state}:${hpBucket}:${hungBucket}:${hasDistress}:${hasRally}:${w.mutations?.join(",") || ""}:${w.id === state.selectedWolfId}`;
           })
           .join("|");
         if (rosterSig !== lastRosterSig) {
@@ -33788,21 +34897,24 @@
           el.packRoster.innerHTML = aliveWolves
             .map((w) => {
               const sel = w.id === state.selectedWolfId ? "selected" : "";
+              const inDistress = (w.distressCryTimer || 0) > 0;
+              const inRally = !inDistress && (w.defenseRallyBuffTimer || 0) > 0;
+              const distressCls = inDistress ? "distress" : "";
               const rTitle = getWolfRoyalTitle(w);
               const rBadge = rTitle ? `<span class="royal-crown-tag ${rTitle.toLowerCase()}">${rTitle[0]}</span>` : "";
               const injured = isWolfInjured(w);
               const cold = !injured && w.statuses?.hypothermia;
               const isResting = w.state === "SLEEPING" || w.state === "GO_SLEEP" || w.state === "GO_MEDICAL" || w.state === "HEALING";
-              const isHunting = w.state === "HUNTING" || w.state === "GO_HUNT" || w.state === "CHASE" || w.state === "FIGHT_RAIDER" || w.state === "FIGHT_PREDATOR";
-              const dotClass = injured ? "injured" : w.isVisitor ? "visitor" : cold ? "cold" : isHunting ? "hunting" : isResting ? "resting" : "";
+              const isHunting = w.state === "HUNTING" || w.state === "GO_HUNT" || w.state === "GO_HUNT_PREY" || w.state === "CHASE" || w.state === "FIGHT_RAIDER" || w.state === "FIGHT_PREDATOR" || w.state === "GO_INTERCEPT" || w.state === "GO_INTERCEPT_PREDATOR" || w.state === "GO_DEFEND_ALLY";
+              const dotClass = inDistress ? "distress" : injured ? "injured" : w.isVisitor ? "visitor" : cold ? "cold" : inRally ? "rally" : isHunting ? "hunting" : isResting ? "resting" : "";
               const hpPct = Math.max(4, Math.min(100, Math.round(getWolfOverallHealth(w))));
               const hpCol = hpPct >= 70 ? "#48a978" : hpPct >= 40 ? "#e29b3b" : "#d9534f";
               const hungerPct = Math.max(4, Math.min(100, Math.round(w.needs?.hunger ?? 80)));
               const hungerCol = hungerPct >= 45 ? "#e29b3b" : "#d9534f";
               const preg = w.pregnancy ? ` <span style="color:#f07a97;">♥</span>` : "";
               const pupTag = w.isPup ? ` · ${t("roster.pup")}` : "";
-              const tipStatus = injured ? t("roster.injured") : cold ? t("roster.cold") : w.isVisitor ? t("roster.visitor") : (w.stateLabel || "Active");
-              return `<button type="button" class="roster-btn ${sel}" data-wolf-id="${w.id}" title="${escapeHtml(w.name)} (${escapeHtml(tipStatus)}) — Click to inspect · Double-click to focus camera">
+              const tipStatus = inDistress ? `DISTRESS CRY (${w.distressReason || "Danger"})` : injured ? t("roster.injured") : cold ? t("roster.cold") : w.isVisitor ? t("roster.visitor") : (w.stateLabel || "Active");
+              return `<button type="button" class="roster-btn ${sel} ${distressCls}" data-wolf-id="${w.id}" title="${escapeHtml(w.name)} (${escapeHtml(tipStatus)}) — Click to inspect · Double-click to focus camera">
                 <span class="roster-portrait-box">
                   ${buildMiniWolfSvg(w)}
                   <span class="roster-status-dot ${dotClass}"></span>
@@ -33898,6 +35010,10 @@
           }
           if (infectedCount > 0) alerts.push(`Blight ×${infectedCount}`);
           if (skirmishCount > 0) alerts.push(`Skirmish ×${skirmishCount}`);
+          if (state.bossVisit) {
+            if (state.bossVisit.phase === "omen") alerts.push(`Boss Omen ${Math.max(1, Math.ceil(state.bossVisit.omenTimer || 1))}s`);
+            else if (state.bossVisit.phase === "active") alerts.push(`Boss ${Math.max(1, Math.ceil(state.bossVisit.visitTimer || 1))}s`);
+          }
           if (borderLow) alerts.push("Border Breach");
           if (moraleCrit) alerts.push("Dissent Risk");
           if (alerts.length) {
@@ -33905,6 +35021,64 @@
             el.survThreatText.textContent = alerts.slice(0, 3).join(" · ");
           } else {
             el.survThreatChip.style.display = "none";
+          }
+        }
+        if (el.bossIncursionBanner) {
+          const bv = state.bossVisit;
+          if (bv) {
+            const bEntity = bv.preyId ? (state.prey || []).find((pr) => pr.id === bv.preyId && pr.alive) : null;
+            const cost = getBossAppeaseCost(bv.bossKey, bEntity?.bossScaleMult || bv.scaleMult || 1.0);
+            const affordable = canAffordBossAppease(cost);
+            el.bossIncursionBanner.className = `boss-incursion-banner visible phase-${bv.phase || "omen"}`;
+            if (el.bossIncursionPhase) {
+              el.bossIncursionPhase.textContent = bv.phase === "omen"
+                ? "INCURSION OMEN"
+                : bv.phase === "departing"
+                  ? "BOSS WITHDRAWING"
+                  : "BOSS IN TERRITORY";
+            }
+            if (el.bossIncursionTimer) {
+              el.bossIncursionTimer.textContent = bv.phase === "omen"
+                ? `Arrives in ${Math.max(1, Math.ceil(bv.omenTimer || 0))}s`
+                : bv.phase === "departing"
+                  ? "Leaving territory"
+                  : `${Math.max(1, Math.ceil(bv.visitTimer || 0))}s until raid & exit`;
+            }
+            if (el.bossIncursionTitle) {
+              const affixStr = bEntity?.bossAffix ? ` [${bEntity.bossAffix}]` : "";
+              el.bossIncursionTitle.textContent = `${bv.bossName}${affixStr}`;
+            }
+            if (el.bossIncursionDesc) {
+              el.bossIncursionDesc.textContent = bv.phase === "omen"
+                ? `Approaching ${bv.entryName} — ${bv.goalLabel}. Recall scouts or Rally (R)!`
+                : bv.phase === "departing"
+                  ? "Withdrawing cleanly to the outer forest edge."
+                  : `${bv.goalLabel}. Slay for Trophy & Lure unlock, or Bait/Appease!`;
+            }
+            if (el.bossIncursionHpWrap && el.bossIncursionHpFill && el.bossIncursionHpText) {
+              if (bEntity && bv.phase === "active") {
+                const hpPct = Math.max(0, Math.min(100, Math.round((bEntity.hp / Math.max(1, bEntity.maxHp)) * 100)));
+                el.bossIncursionHpWrap.style.display = "flex";
+                el.bossIncursionHpFill.style.width = `${hpPct}%`;
+                el.bossIncursionHpText.textContent = `${Math.max(0, Math.ceil(bEntity.hp))} / ${bEntity.maxHp} HP`;
+              } else {
+                el.bossIncursionHpWrap.style.display = "none";
+              }
+            }
+            if (el.btnAppeaseBossVisit) {
+              if (bv.phase === "departing") {
+                el.btnAppeaseBossVisit.style.display = "none";
+              } else {
+                el.btnAppeaseBossVisit.style.display = "inline-flex";
+                el.btnAppeaseBossVisit.disabled = !affordable;
+                el.btnAppeaseBossVisit.textContent = `${cost.isTribute ? "Appease" : "Bait"} (${formatBossAppeaseCost(cost)})`;
+                el.btnAppeaseBossVisit.title = affordable
+                  ? `Spend ${formatBossAppeaseCost(cost)} to draw ${bv.bossName} off peacefully (no Trophy or Kill credit)`
+                  : `Need ${formatBossAppeaseCost(cost)} to lure away`;
+              }
+            }
+          } else {
+            el.bossIncursionBanner.className = "boss-incursion-banner";
           }
         }
         const hasTerrAlert = skirmishCount > 0 || borderLow || kidnapCount > 0 || activeRaiders.length > 0;
@@ -37638,6 +38812,12 @@
       if (el.btnCloseWorldEventBanner) {
         el.btnCloseWorldEventBanner.addEventListener("click", hideWorldEventBanner);
       }
+      if (el.btnFocusBossVisit) {
+        el.btnFocusBossVisit.addEventListener("click", focusCameraOnBossVisit);
+      }
+      if (el.btnAppeaseBossVisit) {
+        el.btnAppeaseBossVisit.addEventListener("click", appeaseBossVisitor);
+      }
 
       // Save/Load & JSON Serialization
       function serializeGameState() {
@@ -37706,6 +38886,8 @@
           bossClues: JSON.parse(JSON.stringify(state.bossClues || [])),
           activeSporeClouds: JSON.parse(JSON.stringify(state.activeSporeClouds || [])),
           activeBossLures: JSON.parse(JSON.stringify(state.activeBossLures || [])),
+          bossVisit: state.bossVisit ? JSON.parse(JSON.stringify(state.bossVisit)) : null,
+          nextBossVisitIn: state.nextBossVisitIn ?? 145,
           snareTrapsPlaced: JSON.parse(JSON.stringify(state.snareTrapsPlaced || [])),
           nextClueId: state.nextClueId || 1,
           nextSnareId: state.nextSnareId || 1,
@@ -37854,6 +39036,8 @@
         state.bossClues = Array.isArray(data.bossClues) ? JSON.parse(JSON.stringify(data.bossClues)) : [];
         state.activeSporeClouds = Array.isArray(data.activeSporeClouds) ? JSON.parse(JSON.stringify(data.activeSporeClouds)) : [];
         state.activeBossLures = Array.isArray(data.activeBossLures) ? JSON.parse(JSON.stringify(data.activeBossLures)) : [];
+        state.bossVisit = data.bossVisit ? JSON.parse(JSON.stringify(data.bossVisit)) : null;
+        state.nextBossVisitIn = typeof data.nextBossVisitIn === "number" ? data.nextBossVisitIn : 145;
         state.snareTrapsPlaced = Array.isArray(data.snareTrapsPlaced) ? JSON.parse(JSON.stringify(data.snareTrapsPlaced)) : [];
         state.nextClueId = Number(data.nextClueId) || 1;
         state.nextSnareId = Number(data.nextSnareId) || 1;
@@ -37968,6 +39152,11 @@
             shakeTimer: Number(raw.shakeTimer) || 0,
             scentMaskTimer: Number(raw.scentMaskTimer) || 0,
             staggerTimer: Number(raw.staggerTimer) || 0,
+            distressCooldown: Number(raw.distressCooldown) || 0,
+            distressCryTimer: Number(raw.distressCryTimer) || 0,
+            distressReason: raw.distressReason || "",
+            defenseRallyBuffTimer: Number(raw.defenseRallyBuffTimer) || 0,
+            defenseRallyBonusPct: Number(raw.defenseRallyBonusPct) || 0,
             mentorId: raw.mentorId || null,
             apprenticeIds: Array.isArray(raw.apprenticeIds) ? [...raw.apprenticeIds] : [],
             mentorshipProgress: Number(raw.mentorshipProgress) || 0,
@@ -41021,17 +42210,21 @@
         }
       }
 
+      let lastSimErrAtMs = 0;
+
       function tick(nowMs) {
-        const rawDt = Math.min(0.08, (nowMs - lastFrameMs) / 1000);
-        lastFrameMs = nowMs;
-        const dt = rawDt * state.speed;
+        const rawDelta = Number.isFinite(nowMs) && Number.isFinite(lastFrameMs) ? (nowMs - lastFrameMs) / 1000 : 0.016;
+        const rawDt = Math.max(0, Math.min(0.05, rawDelta));
+        lastFrameMs = Number.isFinite(nowMs) ? nowMs : performance.now();
+        const dt = rawDt * Math.max(0, Math.min(8, Number(state?.speed) || 0));
 
-        updateCamera(rawDt);
+        try {
+          updateCamera(rawDt);
 
-        if (dt > 0) {
-          updateWeatherParticlePositions(Math.min(0.18, dt));
-          const subSteps = Math.max(1, Math.ceil(dt / 0.05));
-          const stepDt = dt / subSteps;
+          if (dt > 0) {
+            updateWeatherParticlePositions(Math.min(0.18, dt));
+            const subSteps = Math.min(6, Math.max(1, Math.ceil(dt / 0.05)));
+            const stepDt = dt / subSteps;
 
           for (let s = 0; s < subSteps; s++) {
             state.timeOfDaySec += stepDt;
@@ -41198,22 +42391,7 @@
               state.bossClueTimer = 70 + Math.random() * 25;
               if ((state.bossClues || []).length < 2) spawnBossClue();
             }
-            for (let li = (state.activeBossLures || []).length - 1; li >= 0; li--) {
-              const lure = state.activeBossLures[li];
-              lure.remainingSec -= stepDt;
-              if (lure.remainingSec <= 0) {
-                state.activeBossLures.splice(li, 1);
-                const boss = spawnPrey("big", { x: lure.x, y: lure.y }, { forcedType: lure.bossKey, zoneKey: lure.zoneKey, lureSpawn: true });
-                if (boss) {
-                  boss.lureBonus = true;
-                  const bDef = PREY_DEFS[lure.bossKey];
-                  addEvent(`LURED APEX ARRIVED! ${bDef?.name || lure.bossKey} emerged in ${ECOSYSTEM_ZONES[lure.zoneKey]?.name || "the Hunting Grounds"}!`, "trauma");
-                  if (typeof pushMilestoneToast === "function") {
-                    pushMilestoneToast({ title: `${bDef?.name || "Boss"} Emerged!`, detail: "Lure answered — flank & watch telegraphs!", tone: "trauma", focusPoint: { x: boss.x, y: boss.y } });
-                  }
-                }
-              }
-            }
+            updateBossVisit(stepDt);
             for (let si = (state.activeSporeClouds || []).length - 1; si >= 0; si--) {
               const sc = state.activeSporeClouds[si];
               sc.life -= stepDt;
@@ -41409,10 +42587,14 @@
               p.x += p.vx * stepDt;
               p.y += p.vy * stepDt;
               p.life -= stepDt;
-              if (p.life <= 0) state.particles.splice(i, 1);
+              if (p.life <= 0 || !Number.isFinite(p.x) || !Number.isFinite(p.y)) state.particles.splice(i, 1);
+            }
+            if (state.particles.length > 260) {
+              state.particles.splice(0, state.particles.length - 260);
             }
 
             for (const wolf of state.wolves) {
+              if (!wolf || !wolf.alive) continue;
               if ((wolf.sporeImmuneTimer || 0) > 0) wolf.sporeImmuneTimer = Math.max(0, wolf.sporeImmuneTimer - stepDt);
               if ((wolf.hexShieldTimer || 0) > 0) wolf.hexShieldTimer = Math.max(0, wolf.hexShieldTimer - stepDt);
               updateTraumaTick(wolf, stepDt);
@@ -41591,22 +42773,29 @@
           }
         }
 
-        if (state.worldEventBannerTimer > 0) {
-          state.worldEventBannerTimer = Math.max(0, state.worldEventBannerTimer - rawDt);
-          if (state.worldEventBannerTimer <= 0 && el.worldEventBanner) {
-            el.worldEventBanner.classList.remove("visible");
+          if (state.worldEventBannerTimer > 0) {
+            state.worldEventBannerTimer = Math.max(0, state.worldEventBannerTimer - rawDt);
+            if (state.worldEventBannerTimer <= 0 && el.worldEventBanner) {
+              el.worldEventBanner.classList.remove("visible");
+            }
           }
-        }
 
-        if (typeof updateAdaptiveAudio === "function") updateAdaptiveAudio(rawDt);
+          if (typeof updateAdaptiveAudio === "function") updateAdaptiveAudio(rawDt);
 
-        drawWorld(nowMs / 1000);
-        const selPortraitWolf = state.wolves.find((w) => w.id === state.selectedWolfId && w.alive);
-        if (selPortraitWolf && el.inspectorContent && el.inspectorContent.style.display !== "none") {
-          drawInspectorPortrait(selPortraitWolf, nowMs / 1000);
-        }
-        if (el.worldMapModal?.classList.contains("open")) {
-          drawWarMapCanvas(nowMs / 1000);
+          drawWorld(nowMs / 1000);
+          const selPortraitWolf = state.wolves.find((w) => w.id === state.selectedWolfId && w.alive);
+          if (selPortraitWolf && el.inspectorContent && el.inspectorContent.style.display !== "none") {
+            drawInspectorPortrait(selPortraitWolf, nowMs / 1000);
+          }
+          if (el.worldMapModal?.classList.contains("open")) {
+            drawWarMapCanvas(nowMs / 1000);
+          }
+        } catch (err) {
+          const errNow = performance.now();
+          if (errNow - lastSimErrAtMs > 5000) {
+            lastSimErrAtMs = errNow;
+            console.warn("[awoo-sim] Recovered from tick error:", err);
+          }
         }
         requestAnimationFrame(tick);
       }
@@ -41693,6 +42882,10 @@
         const btnAuthSubmit = document.getElementById("btnAuthSubmit");
         const btnAuthResetPw = document.getElementById("btnAuthResetPw");
         const btnAuthGoogle = document.getElementById("btnAuthGoogle");
+        const authProfileRecoveryView = document.getElementById("authProfileRecoveryView");
+        const authRecoveryDetail = document.getElementById("authRecoveryDetail");
+        const btnRetryProfileSync = document.getElementById("btnRetryProfileSync");
+        const btnRecoverySignOut = document.getElementById("btnRecoverySignOut");
         const authProfileAvatar = document.getElementById("authProfileAvatar");
         const authProfileName = document.getElementById("authProfileName");
         const authProfileEmail = document.getElementById("authProfileEmail");
@@ -42043,32 +43236,45 @@
         if (btnAuthModeLogin) btnAuthModeLogin.addEventListener("click", () => setAuthMode("login"));
         if (btnAuthModeRegister) btnAuthModeRegister.addEventListener("click", () => setAuthMode("register"));
 
+        async function submitAuthForm() {
+          const online = svc();
+          if (!online || !btnAuthSubmit || btnAuthSubmit.disabled) return;
+          setAuthBanner("", "");
+          btnAuthSubmit.disabled = true;
+          try {
+            if (authMode === "register") {
+              const res = await online.registerWithEmail(
+                authUsernameInput.value,
+                authEmailInput.value,
+                authPasswordInput.value,
+                state.packName
+              );
+              if (!res.ok) setAuthBanner(res.error || "Registration failed.", "err");
+              else setAuthBanner("Account created & signed in!", "ok");
+            } else {
+              const res = await online.loginWithEmail(authEmailInput.value, authPasswordInput.value);
+              if (!res.ok) setAuthBanner(res.error || "Sign in failed.", "err");
+              else setAuthBanner("Signed in!", "ok");
+            }
+            renderAuthUi();
+          } finally {
+            btnAuthSubmit.disabled = false;
+          }
+        }
+
         if (btnAuthSubmit) {
-          btnAuthSubmit.addEventListener("click", async () => {
-            const online = svc();
-            if (!online) return;
-            setAuthBanner("", "");
-            btnAuthSubmit.disabled = true;
-            try {
-              if (authMode === "register") {
-                const res = await online.registerWithEmail(
-                  authUsernameInput.value,
-                  authEmailInput.value,
-                  authPasswordInput.value,
-                  state.packName
-                );
-                if (!res.ok) setAuthBanner(res.error || "Registration failed.", "err");
-                else setAuthBanner("Account created & signed in!", "ok");
-              } else {
-                const res = await online.loginWithEmail(authEmailInput.value, authPasswordInput.value);
-                if (!res.ok) setAuthBanner(res.error || "Sign in failed.", "err");
-                else setAuthBanner("Signed in!", "ok");
-              }
-            } finally {
-              btnAuthSubmit.disabled = false;
+          btnAuthSubmit.addEventListener("click", () => { void submitAuthForm(); });
+        }
+
+        [authUsernameInput, authEmailInput, authPasswordInput].forEach((inp) => {
+          if (!inp) return;
+          inp.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              void submitAuthForm();
             }
           });
-        }
+        });
 
         if (btnAuthResetPw) {
           btnAuthResetPw.addEventListener("click", async () => {
@@ -42084,14 +43290,43 @@
           btnAuthGoogle.addEventListener("click", async () => {
             const online = svc();
             if (!online) return;
+            setAuthBanner("", "");
             btnAuthGoogle.disabled = true;
             try {
               const res = await online.loginWithGoogle();
               if (!res.ok) setAuthBanner(res.error || "Google Sign-In failed.", "err");
+              else if (res.redirected) setAuthBanner("Redirecting to Google Sign-In...", "ok");
               else setAuthBanner("Signed in with Google!", "ok");
+              renderAuthUi();
             } finally {
               btnAuthGoogle.disabled = false;
             }
+          });
+        }
+
+        if (btnRetryProfileSync) {
+          btnRetryProfileSync.addEventListener("click", async () => {
+            const online = svc();
+            if (!online) return;
+            btnRetryProfileSync.disabled = true;
+            try {
+              const res = await online.retryProfileSync();
+              if (!res.ok) setAuthBanner(res.error || "Profile sync failed.", "err");
+              else setAuthBanner("Pack profile synced!", "ok");
+              renderAuthUi();
+            } finally {
+              btnRetryProfileSync.disabled = false;
+            }
+          });
+        }
+
+        if (btnRecoverySignOut) {
+          btnRecoverySignOut.addEventListener("click", async () => {
+            const online = svc();
+            if (!online) return;
+            await online.logout();
+            setAuthBanner("Signed out.", "ok");
+            renderAuthUi();
           });
         }
 
@@ -42101,6 +43336,7 @@
             if (!online) return;
             await online.logout();
             setAuthBanner("Signed out.", "ok");
+            renderAuthUi();
           });
         }
 
@@ -42230,26 +43466,41 @@
 
         function renderAuthUi() {
           const online = svc();
+          const hasUser = !!(online && online.user);
           const signedIn = !!(online && online.user && online.profile);
+          const needsRecovery = !!(hasUser && !signedIn);
           if (btnOpenAuthModal) {
             if (signedIn) {
               btnOpenAuthModal.innerHTML = `<span style="display:inline-flex;align-items:center;gap:5px;">${renderAvatarBadgeHtml(online.profile.avatarId, 16)}<span>@${escapeHtml(online.profile.username)}</span></span>`;
+            } else if (needsRecovery) {
+              btnOpenAuthModal.textContent = "Account Sync";
             } else {
               btnOpenAuthModal.textContent = t("btn.signIn");
             }
           }
           if (btnOpenSignUpModal) {
-            btnOpenSignUpModal.style.display = signedIn ? "none" : "";
+            btnOpenSignUpModal.style.display = hasUser ? "none" : "";
           }
           if (btnOpenSignUpFromSetup) {
-            btnOpenSignUpFromSetup.style.display = signedIn ? "none" : "";
+            btnOpenSignUpFromSetup.style.display = hasUser ? "none" : "";
           }
           if (hubUserBadge) {
             hubUserBadge.textContent = signedIn
               ? `@${online.profile.username} · ${state.hoardTitle || online.profile.hoardTitle || "Wandering Pack"}`
-              : `Playing as Guest (${online ? online.getActiveUsername() : "Local"})`;
+              : needsRecovery
+                ? `Syncing @${online.user.email || "Account"}...`
+                : `Playing as Guest (${online ? online.getActiveUsername() : "Local"})`;
           }
-          if (authSignedOutView) authSignedOutView.style.display = signedIn ? "none" : "block";
+          if (authProfileRecoveryView) {
+            authProfileRecoveryView.style.display = needsRecovery ? "flex" : "none";
+            if (needsRecovery && authRecoveryDetail) {
+              const errMsg = online?.authError && !online.authError.startsWith("{")
+                ? online.authError
+                : `Signed in as ${online.user.email || online.user.uid}. Click Retry Profile Sync to finish loading your pack profile.`;
+              authRecoveryDetail.textContent = errMsg;
+            }
+          }
+          if (authSignedOutView) authSignedOutView.style.display = hasUser ? "none" : "block";
           if (authSignedInView) authSignedInView.style.display = signedIn ? "flex" : "none";
           if (signedIn) {
             if (!authAvatarGrid?.children.length || selectedAvatarDraft !== online.profile.avatarId) {
@@ -43221,7 +44472,7 @@
         const p = ensurePackProgressionState();
         const pp = computePackPower();
         const tState = state.trophies || createDefaultTrophies();
-        const sig = `${activePackProgTab}|${p.level}|${p.xp}|${p.doctrinePoints}|${p.doctrines.join(",")}|${JSON.stringify(p.bossKills)}|${JSON.stringify(p.bossLuresOwned)}|${JSON.stringify(tState)}|${(state.activeBossLures || []).length}|${Math.ceil(Object.values(p.bossCooldowns || {}).reduce((a, b) => a + b, 0))}|${pp.score}`;
+        const sig = `${activePackProgTab}|${p.level}|${p.xp}|${p.doctrinePoints}|${p.doctrines.join(",")}|${JSON.stringify(p.bossKills)}|${JSON.stringify(p.bossLuresOwned)}|${JSON.stringify(tState)}|${state.bossVisit?.phase || ""}:${Math.ceil(state.bossVisit?.omenTimer || state.bossVisit?.visitTimer || 0)}|${Math.ceil(Object.values(p.bossCooldowns || {}).reduce((a, b) => a + b, 0))}|${pp.score}`;
         if (!force && sig === lastPackProgSig) return;
         lastPackProgSig = sig;
 
@@ -43259,32 +44510,32 @@
           const ready = isBossThresholdMet();
           const nonPups = (state.wolves || []).filter((w) => w.alive && !w.isVisitor && !w.isPup).length;
           const gateBanner = !ready
-            ? `<div style="margin-bottom:10px;padding:8px 11px;border-radius:7px;background:rgba(226,155,59,0.12);border:1px solid rgba(226,155,59,0.35);font-size:11.5px;color:#ffd176;">Wild Boss Threshold: Requires <strong>Pack Level 3+</strong> (now Lv.${p.level}) &amp; <strong>4+ Adult/Juvenile Wolves</strong> (now ${nonPups}) before apex bosses roam freely.</div>`
-            : `<div style="margin-bottom:10px;padding:8px 11px;border-radius:7px;background:rgba(72,169,120,0.12);border:1px solid rgba(72,169,120,0.35);font-size:11.5px;color:#b4e5bc;">Apex Boss Threshold Active — Bosses scale dynamically to <strong>${pp.tierLabel} (${pp.mult.toFixed(2)}×)</strong>. Defeat a wild boss once to unlock its craftable Lure!</div>`;
+            ? `<div style="margin-bottom:10px;padding:8px 11px;border-radius:7px;background:rgba(226,155,59,0.12);border:1px solid rgba(226,155,59,0.35);font-size:11.5px;color:#ffd176;">Boss Incursion Threshold: Requires <strong>Pack Level 3+</strong> (now Lv.${p.level}) &amp; <strong>4+ Adult/Juvenile Wolves</strong> (now ${nonPups}) before wild bosses challenge your territory.</div>`
+            : `<div style="margin-bottom:10px;padding:8px 11px;border-radius:7px;background:rgba(72,169,120,0.12);border:1px solid rgba(72,169,120,0.35);font-size:11.5px;color:#b4e5bc;">Boss Incursions Active — Visiting bosses scale to <strong>${pp.tierLabel} (${pp.mult.toFixed(2)}×)</strong>. Defeat an invading boss once to unlock its craftable Lure!</div>`;
           el.packProgBody.innerHTML = gateBanner + `<div class="prog-card-grid">` + BOSS_ARCHETYPE_KEYS.map((bKey) => {
             const def = PREY_DEFS[bKey];
             const lureDef = BOSS_LURE_DEFS[bKey];
             const kills = p.bossKills?.[bKey] || 0;
             const luresOwned = p.bossLuresOwned?.[bKey] || 0;
             const cd = Math.ceil(p.bossCooldowns?.[bKey] || 0);
-            const activeLure = (state.activeBossLures || []).find((l) => l.bossKey === bKey);
+            const activeVisit = state.bossVisit && state.bossVisit.bossKey === bKey ? state.bossVisit : null;
             const bestLore = getPackMaxPreyLore(bKey);
             const zName = ECOSYSTEM_ZONES[def?.homeZone || "rift_edge"]?.name || "Wilds";
-            const canDeploy = luresOwned > 0 && cd <= 0 && !activeLure;
+            const canDeploy = kills > 0 && luresOwned > 0 && cd <= 0 && !state.bossVisit;
             return `<div class="prog-card ${kills > 0 ? "boss-slain" : ""}">
               <div>
                 <div class="prog-card-head">
                   <span class="prog-card-title">${escapeHtml(def?.name || bKey)}</span>
                   <span class="prog-card-meta">${kills > 0 ? `Slain ×${kills}` : "Undefeated"}</span>
                 </div>
-                <div style="font-size:10.5px;color:var(--text-muted);margin-top:2px;">Zone: ${escapeHtml(zName)} · Best Pack Lore: ${bestLore} pts</div>
+                <div style="font-size:10.5px;color:var(--text-muted);margin-top:2px;">Home: ${escapeHtml(zName)} · Best Pack Lore: ${bestLore} pts</div>
                 <p class="prog-card-desc" style="margin:6px 0 0;">${escapeHtml(def?.abilityDesc || "")}</p>
               </div>
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;border-top:1px solid rgba(255,255,255,0.08);padding-top:7px;">
                 <span style="font-size:11px;color:var(--text-secondary);">Lures: <strong class="tabular">${luresOwned}</strong>${cd > 0 ? ` · CD ${cd}s` : ""}</span>
-                ${activeLure
-                  ? `<span style="font-size:11px;color:#e2b8ff;font-weight:700;">Arriving ${Math.ceil(activeLure.remainingSec)}s</span>`
-                  : `<button type="button" class="${canDeploy ? "btn-primary" : ""}" data-deploy-lure="${bKey}" ${canDeploy ? "" : "disabled"} style="padding:4px 9px;font-size:11px;">${kills === 0 ? "Kill Once to Unlock" : `Deploy ${lureDef?.name || "Lure"}`}</button>`}
+                ${activeVisit
+                  ? `<span style="font-size:11px;color:#e2b8ff;font-weight:700;">${activeVisit.phase === "omen" ? `Omen ${Math.ceil(activeVisit.omenTimer || 0)}s` : activeVisit.phase === "active" ? "In Territory" : "Withdrawing"}</span>`
+                  : `<button type="button" class="${canDeploy ? "btn-primary" : ""}" data-deploy-lure="${bKey}" ${canDeploy ? "" : "disabled"} style="padding:4px 9px;font-size:11px;">${kills === 0 ? "Defeat Incursion to Unlock" : `Deploy ${lureDef?.name || "Lure"}`}</button>`}
               </div>
             </div>`;
           }).join("") + `</div>`;
