@@ -748,6 +748,20 @@ async function startServer(): Promise<void> {
     res.json({ ok: true, onlinePlayers: clients.size, activeRooms: pvpRooms.size });
   });
 
+  const aistudioAssetsDir = path.resolve(__dirname, isProd ? 'dist/assets/aistudio' : 'public/assets/aistudio');
+  app.use('/assets/aistudio', express.static(aistudioAssetsDir, {
+    acceptRanges: true,
+    maxAge: '1h',
+    setHeaders: (res, filePath) => {
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+      res.setHeader('Accept-Ranges', 'bytes');
+      if (filePath.endsWith('.mp3')) {
+        res.setHeader('Content-Type', 'audio/mpeg');
+      }
+    }
+  }));
+
   if (isProd) {
     const distPath = path.resolve(__dirname, 'dist');
     app.use(express.static(distPath));

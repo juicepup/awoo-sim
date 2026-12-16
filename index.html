@@ -31806,7 +31806,7 @@
           if (raw) {
             const p = JSON.parse(raw);
             return {
-              enabled: !!p.enabled,
+              enabled: typeof p.enabled === "boolean" ? p.enabled : true,
               muted: !!p.muted,
               masterVolume: typeof p.masterVolume === "number" ? Math.max(0, Math.min(1, p.masterVolume)) : 0.78,
               musicVolume: typeof p.musicVolume === "number" ? Math.max(0, Math.min(1, p.musicVolume)) : 0.72,
@@ -31814,7 +31814,7 @@
             };
           }
         } catch (_) {}
-        return { enabled: false, muted: false, masterVolume: 0.78, musicVolume: 0.72, sfxVolume: 0.80 };
+        return { enabled: true, muted: false, masterVolume: 0.78, musicVolume: 0.72, sfxVolume: 0.80 };
       })();
 
       function saveAudioPrefs() {
@@ -42881,7 +42881,7 @@
         trader: "/assets/aistudio/The_Wandering_Merchant_s_Cart_c02a1721.mp3",
         wizard: "/assets/aistudio/Wizardwolf_6b23692f.mp3"
       };
-      const MP3_TRACK_TARGET_GAIN = 0.48;
+      const MP3_TRACK_TARGET_GAIN = 0.68;
 
       let audioCtx = null;
       const audioEngine = {
@@ -42894,7 +42894,14 @@
         sfxGain: null,
         stemGains: null,
         musicTracks: {},
-        activeMusicTrack: "main",
+        activeMusicTrack: null,
+        needsGestureUnlock: false,
+        lastUnlockedAtMs: 0,
+        lastMusicSyncMs: 0,
+        lastMusicError: null,
+        duckLevel: 1.0,
+        duckTarget: 1.0,
+        duckUntilMs: 0,
         windGain: null,
         windFilter: null,
         rainGain: null,
@@ -42957,8 +42964,9 @@
             if (!Ctx) return false;
             audioCtx = new Ctx();
           }
-          if (audioCtx.state === "suspended") {
-            void audioCtx.resume().catch(() => {});
+          if (audioCtx.state === "suspended" || audioCtx.state === "interrupted") {
+            const res = audioCtx.resume();
+            if (res && typeof res.catch === "function") res.catch(() => {});
           }
           if (audioEngine.initialized) return true;
 
@@ -43076,22 +43084,22 @@
             }, 130);
           }
           return true;
-        } catch (_) {
+        } catch (err) {
+          console.warn("[awoo-sim] AudioContext init error:", err);
           return false;
         }
       }
 
-      function applyAudioMixLevels(immediate = false) {
+      function applyAudioMixLevels(immediate = false, syncTracks = true) {
         const active = !!(state?.soundEnabled && !audioPrefs.muted);
-        if (!active && typeof syncMusicTracks === "function") {
-          syncMusicTracks(null, true, 0);
-        }
-        if (!audioEngine.initialized || !audioCtx) {
-          if (active && typeof syncMusicTracks === "function" && audioEngine.activeTheme) {
-            syncMusicTracks({ theme: audioEngine.activeTheme, visitorKind: audioEngine.visitorKind }, immediate, 0);
+        if (syncTracks && typeof syncMusicTracks === "function") {
+          if (!active) {
+            syncMusicTracks(null, true, 0, false);
+          } else if (audioEngine.activeTheme) {
+            syncMusicTracks({ theme: audioEngine.activeTheme, visitorKind: audioEngine.visitorKind }, immediate, 0, false);
           }
-          return;
         }
+        if (!audioEngine.initialized || !audioCtx) return;
         const now = audioCtx.currentTime;
         const pauseScale = state?.speed === 0 ? 0.65 : 1.0;
         const mTarget = active ? Math.max(0, Math.min(1, audioPrefs.masterVolume)) : 0;
@@ -43109,11 +43117,15 @@
       }
 
       function duckMusic(level = 0.30, holdSec = 1.9) {
-        if (!audioEngine.initialized || !audioCtx) return;
+        const clamped = Math.max(0.15, Math.min(1, level));
+        const nowMs = typeof performance !== "undefined" ? performance.now() : Date.now();
+        audioEngine.duckTarget = Math.min(audioEngine.duckTarget || 1, clamped);
+        audioEngine.duckUntilMs = Math.max(audioEngine.duckUntilMs || 0, nowMs + holdSec * 1000);
+        if (!audioEngine.initialized || !audioCtx || !audioEngine.musicDuckGain) return;
         const now = audioCtx.currentTime;
         const g = audioEngine.musicDuckGain.gain;
         g.cancelScheduledValues(now);
-        g.setTargetAtTime(Math.max(0.15, Math.min(1, level)), now, 0.10);
+        g.setTargetAtTime(clamped, now, 0.10);
         audioEngine.duckUntil = Math.max(audioEngine.duckUntil, now + holdSec);
         g.setTargetAtTime(1.0, audioEngine.duckUntil, 0.65);
       }
@@ -43131,6 +43143,121 @@
         return null;
       }
 
+      function recoverMusicEntry(entry) {
+        if (!entry || !entry.audio || entry.recovering) return;
+        entry.retryCount = (entry.retryCount || 0) + 1;
+        if (entry.retryCount === 1) {
+          entry.recovering = true;
+          try {
+            entry.audio.load();
+          } catch (_) {}
+          entry.recovering = false;
+          if (entry.wantPlay) attemptPlayMusicEntry(entry, false);
+          return;
+        }
+        if (entry.retryCount === 2 && !entry.blobUrl && typeof fetch === "function" && typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
+          entry.recovering = true;
+          fetch(entry.url, { cache: "no-store" })
+            .then((res) => {
+              if (!res.ok) throw new Error(`HTTP ${res.status}`);
+              return res.blob();
+            })
+            .then((blob) => {
+              const objUrl = URL.createObjectURL(blob);
+              if (entry.blobUrl && typeof URL.revokeObjectURL === "function") {
+                try { URL.revokeObjectURL(entry.blobUrl); } catch (_) {}
+              }
+              entry.blobUrl = objUrl;
+              entry.audio.src = objUrl;
+              entry.audio.load();
+              entry.recovering = false;
+              entry.failed = false;
+              entry.lastPlayAttemptAt = 0;
+              if (entry.wantPlay) attemptPlayMusicEntry(entry, false);
+            })
+            .catch((err) => {
+              entry.recovering = false;
+              entry.failed = true;
+              audioEngine.lastMusicError = `${entry.key}: ${err?.message || "load failed"}`;
+              console.warn("[awoo-sim] Music fallback fetch failed:", entry.key, err?.message || err);
+            });
+          return;
+        }
+        entry.failed = true;
+        audioEngine.lastMusicError = `${entry.key}: unavailable`;
+      }
+
+      function attemptPlayMusicEntry(entry, fromGesture = false) {
+        if (!entry || !entry.audio) return;
+        if (!entry.wantPlay) return;
+        if (entry.playPending || entry.recovering) return;
+        const nowMs = typeof performance !== "undefined" ? performance.now() : Date.now();
+        if (fromGesture) {
+          entry.autoplayBlocked = false;
+          if (entry.failed) {
+            entry.failed = false;
+            entry.retryCount = 0;
+            try { entry.audio.load(); } catch (_) {}
+          }
+        } else {
+          if (entry.autoplayBlocked || entry.failed) return;
+          if (entry.lastPlayAttemptAt > 0 && nowMs - entry.lastPlayAttemptAt < 2000) return;
+        }
+
+        entry.playPending = true;
+        entry.lastPlayAttemptAt = nowMs;
+        if (entry.audio.volume <= 0.001 && entry.currentGain > 0) {
+          const master = Math.max(0, Math.min(1, Number(audioPrefs.masterVolume) || 0));
+          const music = Math.max(0, Math.min(1, Number(audioPrefs.musicVolume) || 0));
+          const initialVol = Math.max(0, Math.min(1, entry.currentGain * master * music * MP3_TRACK_TARGET_GAIN));
+          entry.audio.volume = initialVol;
+          entry.audio.muted = initialVol <= 0.001;
+        }
+
+        let playPromise;
+        try {
+          playPromise = entry.audio.play();
+        } catch (err) {
+          entry.playPending = false;
+          if (err?.name === "NotAllowedError") {
+            entry.autoplayBlocked = true;
+            if (entry.wantPlay) audioEngine.needsGestureUnlock = true;
+          }
+          return;
+        }
+
+        if (playPromise && typeof playPromise.then === "function") {
+          playPromise.then(() => {
+            entry.playPending = false;
+            entry.autoplayBlocked = false;
+            entry.failed = false;
+            if (audioEngine.activeMusicTrack === entry.key) {
+              audioEngine.needsGestureUnlock = false;
+              audioEngine.lastMusicError = null;
+            }
+            if (!entry.wantPlay && !entry.audio.paused) {
+              try { entry.audio.pause(); } catch (_) {}
+            }
+          }).catch((err) => {
+            entry.playPending = false;
+            const errName = err?.name || "";
+            if (errName === "NotAllowedError") {
+              entry.autoplayBlocked = true;
+              if (entry.wantPlay) audioEngine.needsGestureUnlock = true;
+            } else if (errName === "AbortError") {
+              // Expected if paused or switched while loading; ignore cleanly
+            } else if (entry.wantPlay) {
+              console.warn("[awoo-sim] Music playback error:", entry.key, errName, err?.message || err);
+              recoverMusicEntry(entry);
+            }
+          });
+        } else {
+          entry.playPending = false;
+          entry.autoplayBlocked = false;
+          if (audioEngine.activeMusicTrack === entry.key) audioEngine.needsGestureUnlock = false;
+        }
+      }
+
       function ensureMusicTrack(key) {
         const url = MUSIC_TRACK_URLS[key];
         if (!url) return null;
@@ -43138,119 +43265,155 @@
         let entry = audioEngine.musicTracks[key];
         if (!entry) {
           if (typeof Audio === "undefined") return null;
+          // Play HTMLAudioElement directly (no createMediaElementSource) to avoid
+          // CORS zero-output silencing, WebKit 206-stream muting, and suspended AudioContext lockouts.
           const audio = new Audio(url);
           audio.loop = true;
           audio.preload = "auto";
+          audio.playsInline = true;
+          audio.volume = 0;
+          audio.muted = true;
           entry = {
             key,
             url,
+            blobUrl: null,
             audio,
-            sourceNode: null,
-            gainNode: null,
-            routedToCtx: false,
-            routeAttempted: false,
-            lastTargetGain: -1,
-            fallbackGain: 0,
+            currentGain: 0,
+            wantPlay: false,
+            playPending: false,
+            autoplayBlocked: false,
+            recovering: false,
+            failed: false,
+            retryCount: 0,
+            lastPlayAttemptAt: 0,
             fadeOutStartedAt: 0
           };
+          audio.addEventListener("playing", () => {
+            entry.playPending = false;
+            entry.autoplayBlocked = false;
+            entry.failed = false;
+            if (audioEngine.activeMusicTrack === key) {
+              audioEngine.needsGestureUnlock = false;
+              audioEngine.lastMusicError = null;
+            }
+            if (!entry.wantPlay && !audio.paused) {
+              try { audio.pause(); } catch (_) {}
+            }
+          });
+          audio.addEventListener("ended", () => {
+            if (entry.wantPlay && audio.loop && state?.soundEnabled && !audioPrefs.muted) {
+              try { audio.currentTime = 0; } catch (_) {}
+              attemptPlayMusicEntry(entry, false);
+            }
+          });
+          audio.addEventListener("error", () => {
+            entry.playPending = false;
+            const code = audio.error?.code;
+            // Ignore aborted errors triggered during deliberate source reset
+            if (code === 1) return;
+            console.warn("[awoo-sim] Music element load error:", key, "code:", code, entry.url);
+            if (entry.wantPlay) recoverMusicEntry(entry);
+          });
           audioEngine.musicTracks[key] = entry;
-        }
-        if (!entry.routedToCtx && !entry.routeAttempted && audioCtx && audioEngine.musicGain && entry.audio) {
-          entry.routeAttempted = true;
-          try {
-            const src = audioCtx.createMediaElementSource(entry.audio);
-            const gain = audioCtx.createGain();
-            gain.gain.setValueAtTime(0, audioCtx.currentTime);
-            src.connect(gain);
-            gain.connect(audioEngine.musicGain);
-            entry.sourceNode = src;
-            entry.gainNode = gain;
-            entry.routedToCtx = true;
-            entry.audio.volume = 1.0;
-            entry.lastTargetGain = -1;
-          } catch (_) {
-            entry.routedToCtx = false;
-          }
         }
         return entry;
       }
 
-      function syncMusicTracks(ctxState, immediate = false, rawDt = 0) {
+      function syncMusicTracks(ctxState, immediate = false, rawDt = 0, fromGesture = false) {
         const enabled = !!(state?.soundEnabled && !audioPrefs.muted);
         const targetKey = enabled ? resolveMusicTrackKey(ctxState) : null;
         audioEngine.activeMusicTrack = targetKey;
 
+        const nowMs = typeof performance !== "undefined" ? performance.now() : Date.now();
+        const elapsedSec = audioEngine.lastMusicSyncMs > 0
+          ? Math.max(0, Math.min(0.25, (nowMs - audioEngine.lastMusicSyncMs) / 1000))
+          : 0.05;
+        audioEngine.lastMusicSyncMs = nowMs;
+        const dt = rawDt > 0 ? Math.min(0.15, rawDt) : (immediate ? 1 : elapsedSec);
+
+        // Smoothly update ducking envelope for direct-played MP3 tracks
+        if (nowMs >= (audioEngine.duckUntilMs || 0)) {
+          audioEngine.duckTarget = 1.0;
+        }
+        const duckDesired = audioEngine.duckTarget ?? 1.0;
+        const duckRate = duckDesired < (audioEngine.duckLevel ?? 1.0) ? 8.0 : 1.6;
+        audioEngine.duckLevel = (audioEngine.duckLevel ?? 1.0) + (duckDesired - (audioEngine.duckLevel ?? 1.0)) * Math.min(1, dt * duckRate);
+
         const tracks = audioEngine.musicTracks || {};
         if (!enabled) {
+          audioEngine.needsGestureUnlock = false;
           for (const entry of Object.values(tracks)) {
-            if (!entry) continue;
+            if (!entry || !entry.audio) continue;
+            entry.wantPlay = false;
             entry.fadeOutStartedAt = 0;
-            entry.fallbackGain = 0;
-            if (entry.gainNode && audioCtx && entry.lastTargetGain !== 0) {
-              const now = audioCtx.currentTime;
-              entry.gainNode.gain.cancelScheduledValues(now);
-              entry.gainNode.gain.setTargetAtTime(0, now, 0.05);
-              entry.lastTargetGain = 0;
-            }
-            if (entry.audio) {
-              if (!entry.routedToCtx) entry.audio.volume = 0;
-              if (!entry.audio.paused) entry.audio.pause();
+            entry.currentGain = 0;
+            entry.audio.volume = 0;
+            entry.audio.muted = true;
+            if (!entry.audio.paused && !entry.playPending) {
+              try { entry.audio.pause(); } catch (_) {}
             }
           }
           return;
         }
 
         if (targetKey) ensureMusicTrack(targetKey);
-        const nowMs = typeof performance !== "undefined" ? performance.now() : Date.now();
+        const master = Math.max(0, Math.min(1, Number(audioPrefs.masterVolume) || 0));
+        const music = Math.max(0, Math.min(1, Number(audioPrefs.musicVolume) || 0));
         const pauseScale = state?.speed === 0 ? 0.65 : 1.0;
-        const fallbackScale = Math.max(0, Math.min(1, audioPrefs.masterVolume)) * Math.max(0, Math.min(1, audioPrefs.musicVolume)) * pauseScale;
+        const duckFactor = Math.max(0.15, Math.min(1, audioEngine.duckLevel ?? 1.0));
+        const targetScale = master * music * MP3_TRACK_TARGET_GAIN * pauseScale * duckFactor;
 
         for (const key of Object.keys(MUSIC_TRACK_URLS)) {
           const entry = audioEngine.musicTracks?.[key];
           if (!entry || !entry.audio) continue;
           const isTarget = key === targetKey;
-          const desiredGain = isTarget ? MP3_TRACK_TARGET_GAIN : 0;
 
           if (isTarget) {
+            if (!entry.wantPlay && key !== "main" && entry.fadeOutStartedAt > 0 && nowMs - entry.fadeOutStartedAt > 4000) {
+              try { entry.audio.currentTime = 0; } catch (_) {}
+            }
+            entry.wantPlay = true;
+            entry.fadeOutStartedAt = 0;
             entry.audio.loop = true;
-            if (entry.audio.paused) {
-              if (key !== "main" && entry.fadeOutStartedAt > 0) {
-                try { entry.audio.currentTime = 0; } catch (_) {}
-              }
-              entry.fadeOutStartedAt = 0;
-              const playPromise = entry.audio.play();
-              if (playPromise && typeof playPromise.catch === "function") {
-                playPromise.catch(() => {});
-              }
-            } else {
-              entry.fadeOutStartedAt = 0;
-            }
-          } else if (!entry.audio.paused) {
-            if (!entry.fadeOutStartedAt) entry.fadeOutStartedAt = nowMs;
-            if (immediate || nowMs - entry.fadeOutStartedAt >= 2000) {
-              entry.audio.pause();
-            }
-          }
 
-          if (entry.routedToCtx && entry.gainNode && audioCtx) {
-            if (immediate || entry.lastTargetGain !== desiredGain) {
-              const now = audioCtx.currentTime;
-              entry.gainNode.gain.cancelScheduledValues(now);
-              if (immediate) {
-                entry.gainNode.gain.setValueAtTime(desiredGain, now);
-              } else {
-                entry.gainNode.gain.setTargetAtTime(desiredGain, now, isTarget ? 0.60 : 0.45);
-              }
-              entry.lastTargetGain = desiredGain;
+            if (immediate) {
+              entry.currentGain = 1;
+            } else {
+              if (fromGesture && entry.currentGain < 0.25) entry.currentGain = 0.25;
+              const fadeInStep = Math.min(1, dt * 1.45);
+              entry.currentGain = Math.min(1, entry.currentGain + fadeInStep);
+            }
+
+            const vol = Math.max(0, Math.min(1, entry.currentGain * targetScale));
+            entry.audio.volume = vol;
+            entry.audio.muted = vol <= 0.001;
+
+            if (entry.audio.paused && (targetScale > 0.001 || fromGesture)) {
+              attemptPlayMusicEntry(entry, fromGesture);
             }
           } else {
-            const step = immediate ? 1 : Math.min(1, Math.max(0.04, (rawDt || 0.05) * 1.8));
-            entry.fallbackGain += (desiredGain - entry.fallbackGain) * step;
-            if (!isTarget && entry.fallbackGain < 0.005) {
-              entry.fallbackGain = 0;
-              if (!entry.audio.paused) entry.audio.pause();
+            entry.wantPlay = false;
+            if (!entry.fadeOutStartedAt && (!entry.audio.paused || entry.currentGain > 0)) {
+              entry.fadeOutStartedAt = nowMs;
             }
-            entry.audio.volume = Math.max(0, Math.min(1, entry.fallbackGain * fallbackScale));
+            if (immediate) {
+              entry.currentGain = 0;
+            } else {
+              const fadeOutStep = Math.min(1, dt * 1.65);
+              entry.currentGain = Math.max(0, entry.currentGain - fadeOutStep);
+            }
+            const vol = Math.max(0, Math.min(1, entry.currentGain * targetScale));
+            entry.audio.volume = vol;
+            entry.audio.muted = vol <= 0.001;
+
+            if (entry.currentGain <= 0.005 || immediate) {
+              entry.currentGain = 0;
+              entry.audio.volume = 0;
+              entry.audio.muted = true;
+              if (!entry.audio.paused && !entry.playPending) {
+                try { entry.audio.pause(); } catch (_) {}
+              }
+            }
           }
         }
       }
@@ -43360,7 +43523,7 @@
         return { theme, themeLabel, visitorKind, dangerIntensity, ambienceLabel, night, weather: myth || weather };
       }
 
-      function updateAdaptiveAudio(rawDt = 0) {
+      function updateAdaptiveAudio(rawDt = 0, opts = null) {
         const ctxState = evaluateAudioContext();
         audioEngine.activeTheme = ctxState.theme;
         audioEngine.themeLabel = ctxState.themeLabel;
@@ -43370,7 +43533,7 @@
 
         if (audioEngine.initialized && audioCtx) {
           const now = audioCtx.currentTime;
-          applyAudioMixLevels(false);
+          applyAudioMixLevels(false, false);
 
           // All 7 adaptive themes use looping MP3 tracks — mute procedural music stems
           for (const key of ["calm", "danger", "visitors"]) {
@@ -43432,7 +43595,7 @@
           audioEngine.frostFilter.frequency.setTargetAtTime(frostFreq, now, 0.9);
         }
 
-        syncMusicTracks(ctxState, false, rawDt);
+        syncMusicTracks(ctxState, !!opts?.immediate, rawDt, !!opts?.fromGesture);
 
         audioEngine.lastThemePushAt += rawDt;
         if (audioEngine.lastThemePushAt >= 0.4) {
@@ -44068,15 +44231,36 @@
         } catch (_) {}
       }
 
-      // Resume AudioContext and active MP3 track seamlessly on first interaction if enabled
+      // Resume AudioContext and active MP3 track seamlessly on user interaction if enabled
       function unlockAdaptiveAudioOnGesture() {
-        if (state?.soundEnabled && !audioPrefs.muted) {
-          ensureAudioGraph();
-          updateAdaptiveAudio(0);
+        if (!state?.soundEnabled || audioPrefs.muted) return false;
+        const ctxNeedsResume = !audioEngine.initialized || !audioCtx || audioCtx.state === "suspended" || audioCtx.state === "interrupted";
+        const activeKey = audioEngine.activeMusicTrack || resolveMusicTrackKey(evaluateAudioContext());
+        const entry = activeKey ? audioEngine.musicTracks?.[activeKey] : null;
+        const trackNeedsStart = !!(activeKey && (!entry || !entry.audio || entry.audio.paused || entry.autoplayBlocked || entry.failed));
+        if (!ctxNeedsResume && !audioEngine.needsGestureUnlock && !trackNeedsStart) return false;
+        const wasBlocked = audioEngine.needsGestureUnlock;
+        audioEngine.needsGestureUnlock = false;
+        ensureAudioGraph();
+        updateAdaptiveAudio(0, { fromGesture: true });
+        if (wasBlocked) {
+          audioEngine.lastUnlockedAtMs = typeof performance !== "undefined" ? performance.now() : Date.now();
         }
+        return true;
       }
-      window.addEventListener("pointerdown", unlockAdaptiveAudioOnGesture, { passive: true });
-      window.addEventListener("keydown", unlockAdaptiveAudioOnGesture, { passive: true });
+      window.addEventListener("pointerdown", unlockAdaptiveAudioOnGesture, { passive: true, capture: true });
+      window.addEventListener("touchstart", unlockAdaptiveAudioOnGesture, { passive: true, capture: true });
+      window.addEventListener("click", unlockAdaptiveAudioOnGesture, { passive: true, capture: true });
+      window.addEventListener("keydown", unlockAdaptiveAudioOnGesture, { passive: true, capture: true });
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && state?.soundEnabled && !audioPrefs.muted) {
+          if (audioCtx && (audioCtx.state === "suspended" || audioCtx.state === "interrupted")) {
+            const res = audioCtx.resume();
+            if (res && typeof res.catch === "function") res.catch(() => {});
+          }
+          updateAdaptiveAudio(0, { fromGesture: false });
+        }
+      });
 
       /* =========================================================================
          11. UI CONTROLLER, TOOLTIPS, INSPECTOR SIDEBAR & MODALS
@@ -48922,23 +49106,28 @@
         const badge = document.getElementById("audioThemeBadge");
         const amb = document.getElementById("audioAmbienceLabel");
         if (badge) {
-          badge.textContent = audioEngine.themeLabel || "Main Theme · Stumbling Through the Thicket";
+          const baseLabel = audioEngine.themeLabel || "Main Theme · Stumbling Through the Thicket";
+          badge.textContent = audioEngine.lastMusicError ? `${baseLabel} · Unavailable` : baseLabel;
           badge.classList.remove("theme-danger", "theme-boss", "theme-visitors");
           if (audioEngine.activeTheme === "boss") badge.classList.add("theme-boss");
-          else if (audioEngine.activeTheme === "danger") badge.classList.add("theme-danger");
-          else if (audioEngine.activeTheme === "visitors") badge.classList.add("theme-visitors");
+          else if (audioEngine.activeTheme === "danger" || audioEngine.activeTheme === "blood_moon") badge.classList.add("theme-danger");
+          else if (audioEngine.activeTheme === "visitors" || audioEngine.activeTheme === "rift_storm") badge.classList.add("theme-visitors");
         }
         if (amb) amb.textContent = audioEngine.ambienceLabel || "Gentle Pine Breeze";
       }
 
-      function setAudioEnabled(on) {
+      function setAudioEnabled(on, opts = null) {
         state.soundEnabled = !!on;
         audioPrefs.enabled = state.soundEnabled;
         if (state.soundEnabled) {
+          if (audioPrefs.muted) audioPrefs.muted = false;
+          audioEngine.lastMusicError = null;
           ensureAudioGraph();
-          updateAdaptiveAudio(0);
+          if (!opts?.deferSync) {
+            updateAdaptiveAudio(0, { fromGesture: true, immediate: !!opts?.immediate });
+          }
         } else {
-          applyAudioMixLevels(false);
+          applyAudioMixLevels(true, true);
         }
         saveAudioPrefs();
         syncAudioSettingsUI();
@@ -48966,9 +49155,14 @@
       });
 
       btnQuickAudioEl?.addEventListener("click", () => {
+        const nowMs = typeof performance !== "undefined" ? performance.now() : Date.now();
         if (!state.soundEnabled) {
           setAudioEnabled(true);
           playSound("click");
+        } else if (audioEngine.needsGestureUnlock) {
+          unlockAdaptiveAudioOnGesture();
+        } else if (nowMs - (audioEngine.lastUnlockedAtMs || 0) < 120) {
+          return;
         } else {
           openAudioSettingsModal();
         }
@@ -48983,10 +49177,10 @@
         audioPrefs.muted = !audioPrefs.muted;
         if (state.soundEnabled && !audioPrefs.muted) {
           ensureAudioGraph();
-          updateAdaptiveAudio(0);
+          updateAdaptiveAudio(0, { fromGesture: true, immediate: true });
           playSound("click");
         } else {
-          applyAudioMixLevels(false);
+          applyAudioMixLevels(true, true);
         }
         saveAudioPrefs();
         syncAudioSettingsUI();
@@ -49001,21 +49195,23 @@
       sliderMasterEl?.addEventListener("input", () => {
         audioPrefs.masterVolume = Number(sliderMasterEl.value) / 100;
         if (state.soundEnabled) ensureAudioGraph();
-        applyAudioMixLevels(false);
+        applyAudioMixLevels(true, true);
+        if (state.soundEnabled && !audioPrefs.muted) unlockAdaptiveAudioOnGesture();
         saveAudioPrefs();
         syncAudioSettingsUI();
       });
       sliderMusicEl?.addEventListener("input", () => {
         audioPrefs.musicVolume = Number(sliderMusicEl.value) / 100;
         if (state.soundEnabled) ensureAudioGraph();
-        applyAudioMixLevels(false);
+        applyAudioMixLevels(true, true);
+        if (state.soundEnabled && !audioPrefs.muted) unlockAdaptiveAudioOnGesture();
         saveAudioPrefs();
         syncAudioSettingsUI();
       });
       sliderSfxEl?.addEventListener("input", () => {
         audioPrefs.sfxVolume = Number(sliderSfxEl.value) / 100;
         if (state.soundEnabled) ensureAudioGraph();
-        applyAudioMixLevels(false);
+        applyAudioMixLevels(false, false);
         saveAudioPrefs();
         syncAudioSettingsUI();
       });
@@ -49023,18 +49219,30 @@
       document.getElementById("audioPreviewGrid")?.addEventListener("click", (e) => {
         const btn = e.target.closest("[data-audio-preview]");
         if (!btn) return;
+        const spec = btn.dataset.audioPreview;
+        if (spec.startsWith("theme:")) {
+          audioEngine.previewOverrideTheme = spec.slice(6);
+          audioEngine.lastMusicError = null;
+          if (!state.soundEnabled) {
+            setAudioEnabled(true, { immediate: true });
+          } else {
+            if (audioPrefs.muted) {
+              audioPrefs.muted = false;
+              saveAudioPrefs();
+            }
+            ensureAudioGraph();
+            updateAdaptiveAudio(0, { fromGesture: true, immediate: true });
+            syncAudioSettingsUI();
+          }
+          return;
+        }
         if (!state.soundEnabled) setAudioEnabled(true);
         if (audioPrefs.muted) {
           audioPrefs.muted = false;
           saveAudioPrefs();
         }
         ensureAudioGraph();
-        const spec = btn.dataset.audioPreview;
-        if (spec.startsWith("theme:")) {
-          audioEngine.previewOverrideTheme = spec.slice(6);
-          updateAdaptiveAudio(0);
-          syncAudioSettingsUI();
-        } else if (spec.startsWith("stinger:")) {
+        if (spec.startsWith("stinger:")) {
           triggerStinger(spec.slice(8));
         } else if (spec === "sfx:howl") {
           playWolfHowl({ chorus: true, force: true });
@@ -51196,6 +51404,7 @@
         renderEventLog();
         renderInspector();
         syncQolControlsUI();
+        if (state.soundEnabled && !audioPrefs.muted) unlockAdaptiveAudioOnGesture();
         playSound("heal");
       });
 
@@ -55729,12 +55938,20 @@
             }
           }
 
-          if (typeof updateAdaptiveAudio === "function") updateAdaptiveAudio(rawDt);
         } catch (err) {
           const errNow = performance.now();
           if (errNow - lastSimErrAtMs > 5000) {
             lastSimErrAtMs = errNow;
             console.warn("[awoo-sim] Recovered from tick error:", err);
+          }
+        }
+        try {
+          if (typeof updateAdaptiveAudio === "function") updateAdaptiveAudio(rawDt);
+        } catch (audioErr) {
+          const errNow = performance.now();
+          if (errNow - lastSimErrAtMs > 5000) {
+            lastSimErrAtMs = errNow;
+            console.warn("[awoo-sim] Recovered from audio tick error:", audioErr);
           }
         }
         try {
