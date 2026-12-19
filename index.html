@@ -859,6 +859,21 @@
     body.hud-compact .roster-btn {
       padding: 2px 6px 2px 4px;
     }
+    body.hud-compact .canvas-camera-pill {
+      opacity: 0.72;
+      transition: opacity 160ms ease;
+    }
+    body.hud-compact .canvas-camera-pill:hover,
+    body.hud-compact .canvas-camera-pill:focus-within {
+      opacity: 1;
+    }
+    body.hud-compact .bottom-drawer-bar {
+      padding-top: 3px;
+      padding-bottom: 3px;
+    }
+    body.hud-compact .toast-stack {
+      opacity: 0.85;
+    }
 
     .roster-swatch {
       width: 9px;
@@ -1002,6 +1017,47 @@
       font-size: 10px;
       color: var(--text-muted);
       flex-shrink: 0;
+    }
+
+    .bottom-dup-nav {
+      display: none !important;
+    }
+
+    .pet-wolf-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 999px;
+      background: rgba(240, 122, 151, 0.14);
+      border: 1px solid rgba(240, 122, 151, 0.42);
+      color: #f7a6ba;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 140ms ease, transform 120ms ease;
+    }
+    .pet-wolf-btn:hover {
+      background: rgba(240, 122, 151, 0.25);
+      transform: translateY(-1px);
+    }
+    .pet-wolf-btn:active {
+      transform: scale(0.95);
+    }
+    .pie-hub-pet {
+      padding: 2px 6px;
+      font-size: 9.5px;
+      font-weight: 700;
+      border-radius: 3px;
+      background: rgba(240, 122, 151, 0.16);
+      border: 1px solid rgba(240, 122, 151, 0.48);
+      color: #f9b2c4;
+      cursor: pointer;
+    }
+    .pie-hub-pet:hover {
+      background: rgba(240, 122, 151, 0.3);
     }
 
     .bottom-latest-text {
@@ -6597,7 +6653,8 @@
             <button type="button" class="canvas-reset-btn" id="btnResetCamera" data-i18n="btn.resetView">Reset View</button>
             <button type="button" class="canvas-qol-btn active" id="btnToggleLabels" title="Toggle canvas wolf nameplates &amp; progress bars (L)">Labels</button>
             <button type="button" class="canvas-qol-btn active" id="btnToggleDragMode" title="Smart Drag: drag directly from a wolf to send orders, or drag ground to pan camera">Drag: Smart</button>
-            <button type="button" class="canvas-qol-btn" id="btnToggleHudCompact" title="Compact HUD overlays for smaller screens (H)">HUD</button>
+            <button type="button" class="canvas-qol-btn" id="btnToggleHudCompact" title="Cozy / compact HUD overlays for uncluttered watching (H)">HUD</button>
+            <button type="button" class="canvas-qol-btn active" id="btnToggleInspector" aria-pressed="true" title="Show or hide the Wolf Inspector sidebar (I)">Inspector</button>
             <div class="popover-wrap">
               <button type="button" class="canvas-qol-btn" id="btnToggleQolMenu" aria-expanded="false" title="Quick Pack Commands &amp; Survival QoL">QoL ▾</button>
               <div class="popover-panel qol-menu-popover" id="qolMenuPopover" role="region" aria-label="Pack Quality of Life">
@@ -6622,7 +6679,7 @@
                   <span>Auto-Slow on Danger</span>
                   <strong id="qolDangerSlowState" style="color:var(--accent-moss);">ON</strong>
                 </button>
-                <div class="qol-hint">Tip: Drag directly from any wolf onto prey, buildings, or terrain to issue orders. Keys: [ / ] wolf · F follow · B build · M map · L labels · H compact HUD.</div>
+                <div class="qol-hint">Tip: Drag directly from any wolf onto prey, buildings, or terrain to issue orders. Keys: [ / ] wolf · F follow · I inspector · B build · M map · L labels · H compact HUD.</div>
               </div>
             </div>
           </div>
@@ -6754,6 +6811,7 @@
               <div class="pie-hub-sub" id="pieHubSub">Role · Mood</div>
               <div class="pie-hub-needs" id="pieHubNeeds"></div>
               <div class="pie-hub-controls">
+                <button type="button" class="pie-hub-pet" id="btnPiePetWolf" title="Give this wolf a gentle pet or praise">♥ Pet</button>
                 <button type="button" class="pie-hub-auto on" id="btnPieToggleAuto" title="Toggle Sims-style autonomy for this wolf">Auto: ON</button>
               </div>
             </div>
@@ -6796,11 +6854,11 @@
                 <svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="5"/><path d="M8 1.5v2.5M8 12v2.5M1.5 8H4M12 8h2.5" stroke-linecap="round"/></svg>
                 <span data-i18n="btn.organizeHunt">Hunt</span>
               </button>
-              <button type="button" class="btn-ico" id="btnOpenDirectory" title="Pack Roster, Family Tree &amp; Diplomacy">
+              <button type="button" class="btn-ico bottom-dup-nav" id="btnOpenDirectory" title="Pack Roster, Family Tree &amp; Diplomacy" aria-hidden="true" tabindex="-1">
                 <svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6" cy="5.5" r="2.2"/><path d="M2 13c0-2.2 1.8-3.8 4-3.8s4 1.6 4 3.8"/><circle cx="11.5" cy="6" r="1.7"/><path d="M10.5 9.5c1.8.2 3.2 1.5 3.2 3.5"/></svg>
                 <span data-i18n="btn.packRoster">Pack</span>
               </button>
-              <button type="button" class="btn-ico" id="btnOpenWorldMap" title="War &amp; Territory Map — Fog-of-War Zones, Royal Council &amp; Marching Squads">
+              <button type="button" class="btn-ico bottom-dup-nav" id="btnOpenWorldMap" title="War &amp; Territory Map — Fog-of-War Zones, Royal Council &amp; Marching Squads" aria-hidden="true" tabindex="-1">
                 <svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><polygon points="1.8,4.2 5.8,2.5 10.2,4.4 14.2,2.7 14.2,11.8 10.2,13.5 5.8,11.6 1.8,13.3"/><line x1="5.8" y1="2.5" x2="5.8" y2="11.6"/><line x1="10.2" y1="4.4" x2="10.2" y2="13.5"/></svg>
                 <span data-i18n="btn.worldMap">Territory</span>
                 <span class="map-alert-dot" id="worldMapAlertDot"></span>
@@ -6809,7 +6867,7 @@
                 <svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.2A2.2 2.2 0 0 1 4.7 2H8v11H4.7a2.2 2.2 0 0 0-2.2 1.2z"/><path d="M13.5 3.2A2.2 2.2 0 0 0 11.3 2H8v11h3.3a2.2 2.2 0 0 1 2.2 1.2z"/></svg>
                 <span>Codex</span>
               </button>
-              <button type="button" class="btn-primary btn-ico" id="btnOpenOnlineHub" data-i18n-title="tip.arenaHub" title="Live PvP Arena, Studding Market, Survival Ladder, Scrying &amp; Gathering">
+              <button type="button" class="btn-primary btn-ico bottom-dup-nav" id="btnOpenOnlineHub" data-i18n-title="tip.arenaHub" title="Live PvP Arena, Studding Market, Survival Ladder, Scrying &amp; Gathering" aria-hidden="true" tabindex="-1">
                 <svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h6v3.5a3 3 0 0 1-6 0V3z"/><path d="M5 4H2.8A1.2 1.2 0 0 0 1.8 5.2C1.8 6.4 3 7.3 5 7.3"/><path d="M11 4h2.2a1.2 1.2 0 0 1 1 1.2c0 1.2-1.2 2.1-3.2 2.1"/><line x1="8" y1="9.5" x2="8" y2="13"/><line x1="5.2" y1="13" x2="10.8" y2="13"/></svg>
                 <span data-i18n="btn.arenaHub">Arena</span>
               </button>
@@ -6818,12 +6876,14 @@
           <div class="bottom-drawer-body">
             <section class="event-log-panel" aria-label="Pack Event Log">
               <div class="panel-header">
-                <div style="display:flex;align-items:center;gap:10px;">
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
                   <span data-i18n="dock.chronicle">Pack Chronicle</span>
                   <div class="log-filter-bar" role="group" aria-label="Chronicle filter">
-                    <button type="button" class="log-filter-btn active" data-log-filter="all" data-i18n="filter.all">All</button>
-                    <button type="button" class="log-filter-btn" data-log-filter="alerts" data-i18n="filter.injuries">Injuries</button>
-                    <button type="button" class="log-filter-btn" data-log-filter="craft" data-i18n="filter.craftBirths">Craft &amp; Births</button>
+                    <button type="button" class="log-filter-btn active" data-log-filter="all">All</button>
+                    <button type="button" class="log-filter-btn" data-log-filter="cozy">Cozy</button>
+                    <button type="button" class="log-filter-btn" data-log-filter="drama">Drama</button>
+                    <button type="button" class="log-filter-btn" data-log-filter="hunts">Hunts</button>
+                    <button type="button" class="log-filter-btn" data-log-filter="births">Births</button>
                   </div>
                 </div>
                 <button type="button" class="recipe-btn" data-drawer-collapse title="Minimize drawer">▾ Hide</button>
@@ -6873,6 +6933,7 @@
           <section class="inspector-section">
             <div class="wolf-name-row">
               <input type="text" class="wolf-name-input" id="inspNameInput" maxlength="20" aria-label="Wolf name" />
+              <button type="button" class="pet-wolf-btn" id="btnPetWolf" title="Give this wolf a gentle pet or praise">♥ Pet</button>
               <button type="button" class="autonomy-toggle-btn on" id="btnToggleWolfAutonomy" title="Toggle Sims-style autonomy for this wolf (Shift+Click Quick Orders to queue)">
                 <svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><path d="M8 2.2v1.6M8 12.2v1.6M2.2 8h1.6M12.2 8h1.6M4 4l1.1 1.1M10.9 10.9L12 12M12 4l-1.1 1.1M5.1 10.9L4 12" stroke-linecap="round"/></svg>
                 <span id="wolfAutonomyLabel">Auto: ON</span>
@@ -21678,6 +21739,23 @@
             { key: "q_sneeze", label: "Playful sneeze & hop", thought: "Hopped sideways at a passing dandelion fluff.", emote: "🌼 *snort-hop*", anim: "dodge", duration: 2.8 }
           );
         }
+        // Extra goofy antics available to calm wolves regardless of specific quirk
+        const isYoung = wolf?.isPup || wolf?.lifeStage === "Juvenile" || wolf?.lifeStage === "juvenile";
+        const isElder = wolf?.lifeStage === "Elder" || wolf?.lifeStage === "elder";
+        pool.push(
+          { key: "q_leaf_pounce", label: "Leaf ambush miss", thought: "Stalked a crimson leaf for ten seconds, pounced dramatically, and bit pure air.", emote: "🍂 Missed! Nobody saw.", anim: "dodge", duration: 3.0 },
+          { key: "q_sneeze_awoo", label: "Sneeze-awoo rehearsal", thought: "Opened jaws for a solemn ridge howl and sneezed halfway through.", emote: "🤧 *awoo-CHOO!*", anim: "howl", duration: 3.1 },
+          { key: "q_acorn_balance", label: "Acorn balance attempt", thought: "Balanced a suspiciously smooth acorn on the snout for nearly two whole heartbeats.", emote: "🌰 Circus wolf energy.", anim: "ponder", duration: 3.0 }
+        );
+        if (p.intellect < 58 || isYoung || hasQuirk(wolf, "water_shy")) {
+          pool.push({ key: "q_reflection", label: "Suspicious creek shadow", thought: "Gave own shadow a very stern eyebrow raise just in case it gets ideas.", emote: "👀 Watch it, shadow-me.", anim: "play_bow", duration: 2.9 });
+        }
+        if (isYoung || isElder || hasQuirk(wolf, "mud_roller") || hasQuirk(wolf, "velcro_friend")) {
+          pool.push({ key: "q_belly_flop", label: "Belly-up grass flop", thought: "Rolled onto the back with all four paws dangling toward the clouds.", emote: "☁️ Maximum loaf mode.", anim: "lean_rest", duration: 3.3 });
+        }
+        if (p.sociability >= 50 || hasQuirk(wolf, "peacemaker")) {
+          pool.push({ key: "q_ear_flop", label: "Goofy head-tilt", thought: "Tilted head so far left while listening to a beetle that one ear folded.", emote: "🪲 *maximum head-tilt*", anim: "shake", duration: 2.8 });
+        }
         return pool[Math.floor(Math.random() * pool.length)];
       }
 
@@ -27250,6 +27328,288 @@
         renderHUD();
       }
 
+      /* --- Cozy Random Camp Events (Calm-Time Storytelling & Goofy Moments) --- */
+      function isCampCalmForCozyEvent() {
+        if (!state || state.gathering?.active) return false;
+        if (typeof isMajorThreatActive === "function" && isMajorThreatActive()) return false;
+        if (typeof isPredatorThreatActive === "function" && isPredatorThreatActive()) return false;
+        if ((state.raiders || []).some((r) => r.alive)) return false;
+        if ((state.predators || []).some((pr) => pr.alive)) return false;
+        if (state.bossVisit && state.bossVisit.phase !== "departing") return false;
+        if ((state.wolves || []).some((v) => v.alive && v.isVisitor && v.visitorMeta?.hostile)) return false;
+        const myth = state.mythicalWeather?.key || "";
+        if (myth === "Blood Moon" || myth === "Rift Storm" || myth === "Ashfall") return false;
+        if (WEATHER_DEFS[state.weather]?.sev === "danger") return false;
+        return true;
+      }
+
+      function pickCozyWolfPair(pool) {
+        if (!Array.isArray(pool) || pool.length < 2) return null;
+        for (const a of pool) {
+          if (a.mateId) {
+            const m = pool.find((b) => b.id === a.mateId);
+            if (m && Math.hypot(a.x - m.x, a.y - m.y) <= 220) return [a, m];
+          }
+        }
+        let best = null;
+        let bestDist = 180;
+        for (let i = 0; i < pool.length; i++) {
+          for (let j = i + 1; j < pool.length; j++) {
+            const d = Math.hypot(pool[i].x - pool[j].x, pool[i].y - pool[j].y);
+            if (d < bestDist) { bestDist = d; best = [pool[i], pool[j]]; }
+          }
+        }
+        return best || [pool[0], pool[1]];
+      }
+
+      function triggerCozyCampEvent(forcedKey = null) {
+        if (!state || !isCampCalmForCozyEvent()) return null;
+        const calmWolves = (state.wolves || []).filter((w) =>
+          w.alive && !w.isVisitor && !w.kidnappedHoldBy &&
+          !["DEFEND", "INTERCEPT_RAIDER", "GO_INTERCEPT", "GO_INTERCEPT_PREDATOR", "FLEEING", "GO_SCOLD_PUP", "SCOLD_PUP", "BEING_SCOLDED"].includes(w.state)
+        );
+        if (!calmWolves.length) return null;
+        const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+        const pups = calmWolves.filter((w) => w.isPup);
+        const hoarders = calmWolves.filter((w) => hasQuirk(w, "crumb_hoarder") || hasQuirk(w, "scrap_tinkerer"));
+        const howlers = calmWolves.filter((w) => hasQuirk(w, "midnight_howler") || hasQuirk(w, "trophy_boaster"));
+        const goofballs = calmWolves.filter((w) => (w.personality?.intellect ?? 50) <= 52 || hasQuirk(w, "mud_roller") || w.isPup);
+        const pair = pickCozyWolfPair(calmWolves);
+
+        const defs = [
+          {
+            key: "butterflies",
+            ok: () => true,
+            run: () => {
+              const star = pups.length ? pick(pups) : pick(calmWolves);
+              star.needs.curiosity = Math.min(100, (star.needs.curiosity || 0) + 12);
+              star.needs.social = Math.min(100, (star.needs.social || 0) + 6);
+              triggerSocialAnim(star, "play_bow", null, 1.4);
+              if (typeof spawnInteractionParticles === "function") spawnInteractionParticles(star.x, star.y, "gift");
+              addThought(star, "A cloud of pale butterflies drifted over the clearing — chased three and befriended none.", true, "🦋 Wait for me!");
+              addEvent(`Cozy moment: ${star.name} bounced after a drift of butterflies across the clearing.`, "pack");
+            }
+          },
+          {
+            key: "shiny_pebble",
+            ok: () => true,
+            run: () => {
+              const finder = hoarders.length ? pick(hoarders) : pick(calmWolves);
+              if (state.inventory && typeof state.inventory.stones === "number") state.inventory.stones += 1;
+              finder.needs.curiosity = Math.min(100, (finder.needs.curiosity || 0) + 10);
+              if (typeof spawnInteractionParticles === "function") spawnInteractionParticles(finder.x, finder.y, "gift");
+              addThought(finder, "Found an extraordinarily round wet pebble. Clearly camp treasure. (+1 Stone)", true, "🪨 Behold: rock!");
+              addEvent(`Cozy moment: ${finder.name} proudly deposited a suspiciously shiny pebble by camp (+1 Stone).`, "pack");
+            }
+          },
+          {
+            key: "sunbeam_pile",
+            ok: () => !!(typeof isNightTime !== "function" || !isNightTime()) && calmWolves.length >= 2,
+            run: () => {
+              const [a, b] = pair;
+              a.needs.energy = Math.min(100, (a.needs.energy || 0) + 8);
+              b.needs.energy = Math.min(100, (b.needs.energy || 0) + 8);
+              a.needs.warmth = Math.min(100, (a.needs.warmth || 0) + 8);
+              b.needs.warmth = Math.min(100, (b.needs.warmth || 0) + 8);
+              if (typeof modifyWolfBond === "function") modifyWolfBond(a, b, 2, "cozy_sunbeam", { momentLabel: "Shared a golden sunbeam" });
+              addThought(a, `Found the single warmest sunbeam in the clearing beside ${b.name}.`, true, "☀️ Sunbeam dibs");
+              addThought(b, `Somehow melted right into the grass next to ${a.name}.`, true, "😌 So warm...");
+              addEvent(`Cozy moment: ${a.name} and ${b.name} soaked up a golden sunbeam together.`, "pack");
+            }
+          },
+          {
+            key: "creek_reflection",
+            ok: () => true,
+            run: () => {
+              const goof = goofballs.length ? pick(goofballs) : pick(calmWolves);
+              goof.needs.curiosity = Math.min(100, (goof.needs.curiosity || 0) + 9);
+              goof.needs.social = Math.min(100, (goof.needs.social || 0) + 5);
+              triggerEntityAnim(goof, "dodge", goof.facing || 0, 0.35);
+              addThought(goof, "Spot-checked a puddle reflection and declared a heroic truce with the soggy twin.", true, "💧 Who's that wolf?!");
+              addEvent(`Cozy moment: ${goof.name} barked once at their own reflection, then called it a tie.`, "pack");
+            }
+          },
+          {
+            key: "shared_berry",
+            ok: () => calmWolves.length >= 2,
+            run: () => {
+              const [giver, recv] = hoarders.length
+                ? [pick(hoarders), calmWolves.find((w) => w.id !== hoarders[0].id) || pair[1]]
+                : pair;
+              const a = giver;
+              const b = recv.id === a.id ? calmWolves.find((w) => w.id !== a.id) : recv;
+              if (!b) return;
+              b.needs.hunger = Math.min(100, (b.needs.hunger || 0) + 7);
+              b.needs.social = Math.min(100, (b.needs.social || 0) + 9);
+              a.needs.social = Math.min(100, (a.needs.social || 0) + 7);
+              if (typeof modifyWolfBond === "function") modifyWolfBond(a, b, 3, "cozy_berry", { momentLabel: `Shared a secret berry with ${b.name}` });
+              triggerSocialAnim(a, "muzzle_lick", b.id, 1.3);
+              addThought(a, `Slipped a secret sweet berry over to ${b.name} from behind a mossy root.`, true, "🫐 Here, secret snack");
+              addThought(b, `${a.name} shared a hidden berry! Best packmate ever.`, true, "💛 Ooh, berry!");
+              addEvent(`Cozy moment: ${a.name} sneaked a secret sweet berry to ${b.name}.`, "pack");
+            }
+          },
+          {
+            key: "domino_sneeze",
+            ok: () => calmWolves.length >= 2,
+            run: () => {
+              const [a, b] = pair;
+              a.shakeTimer = Math.max(a.shakeTimer || 0, 0.85);
+              b.shakeTimer = Math.max(b.shakeTimer || 0, 0.85);
+              a.needs.social = Math.min(100, (a.needs.social || 0) + 6);
+              b.needs.social = Math.min(100, (b.needs.social || 0) + 6);
+              addThought(a, "A drifting bit of pine pollen triggered the sneeziest domino chain in camp.", true, "🤧 *achoo!*");
+              addThought(b, `Wasn't even going to sneeze until ${a.name} did!`, true, "🤧 *bless-awoo*");
+              addEvent(`Cozy moment: ${a.name} and ${b.name} set off a domino sneeze in the clearing.`, "pack");
+            }
+          },
+          {
+            key: "pinecone_duel",
+            ok: () => true,
+            run: () => {
+              const champ = howlers.length ? pick(howlers) : (goofballs.length ? pick(goofballs) : pick(calmWolves));
+              champ.needs.curiosity = Math.min(100, (champ.needs.curiosity || 0) + 10);
+              champ.needs.safety = Math.min(100, (champ.needs.safety || 0) + 6);
+              triggerSocialAnim(champ, "play_bow", null, 1.4);
+              addThought(champ, "Defeated a rogue rolling pinecone in single combat. The clearing is safe once more.", true, "🌲 Take that, cone!");
+              addEvent(`Cozy moment: ${champ.name} courageously defeated a rogue pinecone and struck a victory pose.`, "pack");
+            }
+          },
+          {
+            key: "offkey_howl",
+            ok: () => calmWolves.length >= 2,
+            run: () => {
+              const singer = howlers.length ? pick(howlers) : (pups.length ? pick(pups) : pick(calmWolves));
+              const listener = calmWolves.find((w) => w.id !== singer.id) || pair[1];
+              singer.needs.social = Math.min(100, (singer.needs.social || 0) + 10);
+              listener.needs.social = Math.min(100, (listener.needs.social || 0) + 8);
+              if (typeof modifyWolfBond === "function") modifyWolfBond(singer, listener, 2, "cozy_howl", { momentLabel: "Laughed over an off-key howl" });
+              addThought(singer, "Launched a heartfelt solo howl that cracked hilariously on the high note.", true, "🎶 *awoo-squeak!*");
+              addThought(listener, `Giggled at ${singer.name}'s gloriously squeaky howl attempt.`, true, "😄 10/10 effort!");
+              addEvent(`Cozy moment: ${singer.name}'s earnest howl squeaked mid-note, cracking up ${listener.name}.`, "pack");
+            }
+          },
+          {
+            key: "warm_breeze",
+            ok: () => true,
+            run: () => {
+              const affected = calmWolves.slice(0, 4);
+              for (const w of affected) {
+                w.needs.safety = Math.min(100, (w.needs.safety || 0) + 6);
+                w.needs.social = Math.min(100, (w.needs.social || 0) + 5);
+                if (w === affected[0]) addThought(w, "A soft pine breeze carried wildflowers through camp — everyone's ears relaxed.", true, "🍃 Lovely breeze...");
+              }
+              addEvent("Cozy moment: A soft pine breeze swept the clearing, lifting the pack's spirits.", "pack");
+            }
+          },
+          {
+            key: "tail_wag_contagion",
+            ok: () => calmWolves.length >= 2,
+            run: () => {
+              const [a, b] = pair;
+              triggerSocialAnim(a, "play_bow", b.id, 1.5);
+              triggerSocialAnim(b, "play_bow", a.id, 1.5);
+              a.needs.social = Math.min(100, (a.needs.social || 0) + 10);
+              b.needs.social = Math.min(100, (b.needs.social || 0) + 10);
+              if (typeof modifyWolfBond === "function") modifyWolfBond(a, b, 3, "cozy_playbow", { momentLabel: "Shared goofy play-bows" });
+              addThought(a, `Locked eyes with ${b.name} and neither could stop wagging.`, true, "🐾 *happy thump*");
+              addThought(b, `Instantly bowed back at ${a.name} — zero thoughts, only vibes.`, true, "💛 *wag-wag!*");
+              addEvent(`Cozy moment: ${a.name} and ${b.name} broke into synchronized goofy play-bows.`, "pack");
+            }
+          }
+        ];
+
+        let chosen = null;
+        if (forcedKey) {
+          chosen = defs.find((d) => d.key === forcedKey) || null;
+        } else {
+          const valid = defs.filter((d) => d.ok() && d.key !== state.lastCozyEventKey);
+          const pool = valid.length ? valid : defs.filter((d) => d.ok());
+          if (pool.length) chosen = pick(pool);
+        }
+        if (!chosen) return null;
+        state.lastCozyEventKey = chosen.key;
+        chosen.run();
+        return chosen.key;
+      }
+
+      function updateCozyCampEvents(stepDt) {
+        if (!state || !isCampCalmForCozyEvent()) return false;
+        if (typeof state.nextCozyEventIn !== "number") {
+          state.nextCozyEventIn = 35 + Math.random() * 20;
+        }
+        state.nextCozyEventIn -= stepDt;
+        if (state.nextCozyEventIn <= 0) {
+          const fired = triggerCozyCampEvent();
+          state.nextCozyEventIn = fired ? (72 + Math.random() * 43) : (22 + Math.random() * 14);
+          return !!fired;
+        }
+        return false;
+      }
+
+      /* --- Light Nudge: Pet or Praise Any Wolf --- */
+      function petOrPraiseWolf(wolf) {
+        if (!wolf || !wolf.alive) return false;
+        const nowMs = Date.now();
+        const isRepeat = wolf._lastPetAtMs && (nowMs - wolf._lastPetAtMs) < 6000;
+        wolf._lastPetAtMs = nowMs;
+
+        const p = wolf.personality || { bravery: 50, empathy: 50, intellect: 50, sociability: 50 };
+        const isLoner = typeof isWolfLoner === "function" ? isWolfLoner(wolf) : (p.sociability < 38);
+        const isPup = !!wolf.isPup;
+        const isElder = wolf.lifeStage === "Elder" || wolf.lifeStage === "elder";
+
+        let emote = "♥ *tail thump*";
+        let line = "Leaned warmly into your ear-scratches with squinty happy eyes.";
+        let anim = "play_bow";
+        if (isPup) {
+          emote = "♥ *wiggle-bounce!*";
+          line = "Pounced happily in a tiny circle after that praise!";
+          anim = "play_bow";
+        } else if (isLoner) {
+          emote = "…hmph ♥";
+          line = "Pretended not to enjoy the praise, though one ear definitely relaxed.";
+          anim = "lean_rest";
+        } else if (isElder) {
+          emote = "♥ *soft huff*";
+          line = "Gave a dignified, cozy sigh and nudged closer in gratitude.";
+          anim = "lean_rest";
+        } else if (hasQuirk(wolf, "mud_roller") || p.intellect < 44) {
+          emote = "♥ *goofy thump!*";
+          line = "Thumped tail so hard a tuft of moss flew sideways.";
+          anim = "shake";
+        } else if (hasQuirk(wolf, "trophy_boaster") || p.bravery >= 70) {
+          emote = "♥ Naturally, yes.";
+          line = "Basked in the well-earned praise like a valley legend.";
+          anim = "play_bow";
+        } else if (wolf.isVisitor) {
+          emote = "♥ Kind pack!";
+          line = "Surprised and delighted by a warm welcome pat.";
+          anim = "play_bow";
+        }
+
+        if (isRepeat) {
+          wolf.bubble = { text: "♥ *still purring*", itemKey: null, emote: "♥", timer: 2.0, maxTimer: 2.0 };
+        } else {
+          if (wolf.needs) {
+            wolf.needs.social = Math.min(100, (wolf.needs.social || 0) + 10);
+            wolf.needs.safety = Math.min(100, (wolf.needs.safety || 0) + 8);
+            wolf.needs.curiosity = Math.min(100, (wolf.needs.curiosity || 0) + 4);
+          }
+          addThought(wolf, line, true, emote);
+          addEvent(`Cozy moment: You gave ${wolf.name} a gentle pat and praise.`, "pack");
+        }
+        if (anim === "shake") wolf.shakeTimer = Math.max(wolf.shakeTimer || 0, 0.75);
+        else if (!WOLF_REST_STATES.has(wolf.state) && !WOLF_SCOLD_STATES.has(wolf.state)) {
+          triggerSocialAnim(wolf, anim, null, 1.35);
+        }
+        if (typeof spawnInteractionParticles === "function") {
+          spawnInteractionParticles(wolf.x, wolf.y, "gift");
+        }
+        if (typeof playSound === "function") playSound("click");
+        return true;
+      }
+
       function hasLivingPackPups() {
         return state.wolves.some((w) => w.alive && !w.isVisitor && w.isPup && !w.kidnappedHoldBy);
       }
@@ -32342,6 +32702,8 @@
               if (antic.anim === "shake") wolf.shakeTimer = Math.max(wolf.shakeTimer || 0, 1.0);
               else if (antic.anim === "dodge" || antic.anim === "lunge") triggerEntityAnim(wolf, antic.anim, wolf.facing || 0, 0.36);
               else if (antic.anim === "play_bow") triggerSocialAnim(wolf, "play_bow", null, 1.4);
+              else if (antic.anim === "lean_rest") triggerSocialAnim(wolf, "lean_rest", null, 1.8);
+              else if (antic.anim === "howl") triggerSocialAnim(wolf, "play_bow", null, 1.1);
               addThought(wolf, antic.thought, true, antic.emote);
               if (typeof spawnInteractionParticles === "function") {
                 spawnInteractionParticles(wolf.x, wolf.y, antic.isMutation ? "arcane_cast" : "gift");
@@ -32350,6 +32712,19 @@
             if (wolf.stateTimer >= (antic.duration || 3.1)) {
               wolf.needs.social = Math.min(100, (wolf.needs.social || 0) + 6);
               wolf.needs.curiosity = Math.min(100, (wolf.needs.curiosity || 0) + 6);
+              // Cozy chance for a nearby calm packmate to chuckle/react
+              if (Math.random() < 0.42 && Array.isArray(state.wolves)) {
+                const witness = state.wolves.find((o) =>
+                  o.alive && !o.isVisitor && o.id !== wolf.id &&
+                  !WOLF_REST_STATES.has(o.state) && !WOLF_SCOLD_STATES.has(o.state) &&
+                  Math.hypot(o.x - wolf.x, o.y - wolf.y) <= 105
+                );
+                if (witness) {
+                  witness.needs.social = Math.min(100, (witness.needs.social || 0) + 4);
+                  if (typeof modifyWolfBond === "function") modifyWolfBond(witness, wolf, 1, "quirk_chuckle", { momentLabel: `Laughed at ${wolf.name}'s goofiness` });
+                  addThought(witness, `Caught ${wolf.name}'s goofy moment and couldn't help grinning.`, true, Math.random() < 0.5 ? "😄 *chuckle*" : "💛 Goofball...");
+                }
+              }
               finishWolfTask(wolf, "QUIRK_ANTIC", 34);
             }
             break;
@@ -32798,6 +33173,8 @@
         ecosystemTickTimer: 0,
         ecosystemZones: createDefaultEcosystemZones(),
         nextWorldEventIn: 135 + Math.random() * 80,
+        nextCozyEventIn: 35 + Math.random() * 20,
+        lastCozyEventKey: null,
         worldEvent: null,
         worldEventBannerTimer: 0,
         spoilTimer: 0,
@@ -33002,6 +33379,8 @@
         state.ecosystemTickTimer = 0;
         state.ecosystemZones = createDefaultEcosystemZones();
         state.nextWorldEventIn = 135 + Math.random() * 80;
+        state.nextCozyEventIn = 35 + Math.random() * 20;
+        state.lastCozyEventKey = null;
         state.worldEvent = null;
         state.worldEventBannerTimer = 0;
         if (el && el.worldEventBanner) el.worldEventBanner.classList.remove("visible");
@@ -35816,6 +36195,11 @@
 
         // 7b. Weather Particles & Atmosphere
         drawWeatherOverlay(nowSec);
+
+        // 7c. Calm Clearing Ambience (Sunbeams, Butterflies, Drifting Petals/Leaves & Fireflies)
+        if (typeof drawClearingAmbience === "function") {
+          drawClearingAmbience(nowSec);
+        }
 
         // 8. Live Wolf Drag-to-Order Tether (above atmosphere, crisp feedback)
         if (typeof drawWolfDragTether === "function" && wolfDragState?.active && wolfDragState.resolved) {
@@ -40181,6 +40565,116 @@
         }
       }
 
+      function drawClearingAmbience(nowSec) {
+        if (!state || !ctx) return;
+        const wx = state.weather || "Mild Breeze";
+        const myth = state.mythicalWeather?.key || "";
+        const stormy = wx === "Blizzard" || wx === "Thunderstorm" || wx === "Dry Lightning" || wx === "Heavy Rain" || wx === "Summer Downpour" ||
+          myth === "Blood Moon" || myth === "Rift Storm" || myth === "Ashfall";
+        if (stormy) return;
+
+        const season = typeof getSeason === "function" ? getSeason() : "Spring";
+        const dayFrac = (state.timeOfDaySec || 0) / DAY_LENGTH_SEC;
+        const isDuskOrNight = dayFrac > 0.68 || dayFrac < 0.20;
+        const cx = LANDMARKS?.den?.x ?? 590;
+        const cy = LANDMARKS?.den?.y ?? 615;
+
+        ctx.save();
+        // 1. Soft angled sunbeams across the clearing on calm Spring/Summer/Autumn days
+        if (!isDuskOrNight && season !== "Winter") {
+          const beamAlpha = season === "Summer" ? 0.075 : 0.05;
+          for (let i = 0; i < 4; i++) {
+            const bx = 260 + i * 240 + Math.sin(nowSec * 0.14 + i * 1.9) * 28;
+            const by = 180 + (i % 2) * 160;
+            const bw = 95 + (i % 2) * 35;
+            const bh = 460;
+            const grad = ctx.createLinearGradient(bx, by, bx + 110, by + bh);
+            grad.addColorStop(0, "rgba(255, 240, 185, 0)");
+            grad.addColorStop(0.42, `rgba(255, 240, 185, ${beamAlpha.toFixed(3)})`);
+            grad.addColorStop(1, "rgba(255, 240, 185, 0)");
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.moveTo(bx, by);
+            ctx.lineTo(bx + bw, by);
+            ctx.lineTo(bx + bw + 145, by + bh);
+            ctx.lineTo(bx + 145, by + bh);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+
+        // 2. Fluttering butterflies in Spring/Summer daylight
+        if (!isDuskOrNight && (season === "Spring" || season === "Summer")) {
+          const bColors = ["#fff6cf", "#ffd97d", "#c8f0ff", "#ffd1dc"];
+          for (let i = 0; i < 8; i++) {
+            const bx = cx + Math.sin(nowSec * (0.28 + (i % 3) * 0.07) + i * 1.7) * 380 + Math.cos(nowSec * 0.9 + i) * 18;
+            const by = cy + Math.cos(nowSec * (0.33 + (i % 2) * 0.08) + i * 2.1) * 230 + Math.sin(nowSec * 1.4 + i) * 12;
+            const flap = Math.abs(Math.sin(nowSec * 9.5 + i * 2.3));
+            const ws = 3.2 * (0.35 + flap * 0.65);
+            ctx.fillStyle = bColors[i % bColors.length];
+            ctx.globalAlpha = 0.85;
+            ctx.beginPath();
+            ctx.ellipse(bx - ws * 0.55, by, ws * 0.65, ws * 0.42, -0.3, 0, Math.PI * 2);
+            ctx.ellipse(bx + ws * 0.55, by, ws * 0.65, ws * 0.42, 0.3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+        }
+
+        // 3. Drifting Spring petals / Autumn leaves / Winter clear frost motes
+        const driftCount = season === "Summer" ? 6 : 14;
+        for (let i = 0; i < driftCount; i++) {
+          const speedX = 16 + (i % 4) * 5;
+          const speedY = 11 + (i % 3) * 4;
+          const px = ((i * 197 + nowSec * speedX) % 1180) + 40;
+          const py = ((i * 131 + nowSec * speedY + Math.sin(nowSec * 1.2 + i) * 14) % 980) + 60;
+          const rot = nowSec * (0.8 + (i % 3) * 0.35) + i;
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(rot);
+          if (season === "Spring") {
+            ctx.fillStyle = i % 2 === 0 ? "rgba(255, 214, 224, 0.72)" : "rgba(255, 248, 232, 0.70)";
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 3.2, 1.7, 0, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (season === "Autumn") {
+            ctx.fillStyle = i % 3 === 0 ? "rgba(224, 118, 56, 0.78)" : i % 3 === 1 ? "rgba(235, 174, 68, 0.76)" : "rgba(186, 78, 54, 0.72)";
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 4.0, 2.1, 0, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (season === "Winter") {
+            ctx.fillStyle = "rgba(226, 244, 255, 0.55)";
+            ctx.beginPath();
+            ctx.arc(0, 0, 1.6, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.fillStyle = "rgba(255, 249, 214, 0.42)";
+            ctx.beginPath();
+            ctx.arc(0, 0, 1.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // 4. Twinkling fireflies at dusk & night around clearing pines & creek
+        if (isDuskOrNight) {
+          for (let fi = 0; fi < 20; fi++) {
+            const fx = cx + Math.sin(nowSec * (0.24 + (fi % 4) * 0.04) + fi * 1.65) * 490;
+            const fy = cy + Math.cos(nowSec * (0.31 + (fi % 3) * 0.05) + fi * 1.28) * 340;
+            const pulse = 0.2 + 0.8 * Math.pow(Math.abs(Math.sin(nowSec * 1.55 + fi * 0.9)), 2);
+            ctx.fillStyle = `rgba(228, 252, 134, ${(pulse * 0.16).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(fx, fy, 7.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = `rgba(246, 255, 178, ${(pulse * 0.92).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(fx, fy, 2.1, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+      }
+
       function drawWeatherOverlay(nowSec) {
         const w = state.weather;
         if (!state.weatherParticles || !state.weatherParticles.length) return;
@@ -43933,6 +44427,76 @@
       };
       const MP3_TRACK_TARGET_GAIN = 0.68;
 
+      let resolvedAistudioAssetPrefix = null;
+      function getAistudioAssetCandidates(assetPath) {
+        const raw = String(assetPath || "").trim();
+        if (!raw) return [];
+        if (/^(https?:|blob:|data:)/i.test(raw)) return [{ prefix: "", url: raw }];
+        const rel = raw.replace(/^\/+/, "");
+        const loc = typeof window !== "undefined" ? window.location : null;
+        const host = String(loc?.hostname || "").toLowerCase();
+        const proto = String(loc?.protocol || "").toLowerCase();
+        const isStaticRepoHost = proto === "file:" || host.endsWith(".github.io") || host === "raw.githubusercontent.com";
+        let baseHref = "";
+        try {
+          baseHref = (typeof document !== "undefined" && document.baseURI) ? String(document.baseURI) : "";
+        } catch (_) {}
+        if (!baseHref && loc?.href) baseHref = String(loc.href);
+        if (isStaticRepoHost && baseHref && typeof URL === "function") {
+          try {
+            const parsed = new URL(baseHref);
+            if (!parsed.pathname.endsWith("/") && !/\.[^/]+$/.test(parsed.pathname)) {
+              parsed.pathname += "/";
+              baseHref = parsed.href;
+            }
+          } catch (_) {}
+        }
+        const prefixes = isStaticRepoHost ? ["./public/", "./", "/"] : ["/", "./", "./public/"];
+        if (resolvedAistudioAssetPrefix && prefixes.includes(resolvedAistudioAssetPrefix)) {
+          prefixes.splice(prefixes.indexOf(resolvedAistudioAssetPrefix), 1);
+          prefixes.unshift(resolvedAistudioAssetPrefix);
+        }
+        const out = [];
+        const seen = new Set();
+        for (const prefix of prefixes) {
+          let resolved = prefix + rel;
+          let dedupeKey = resolved;
+          if (baseHref && typeof URL === "function") {
+            try {
+              const abs = new URL(resolved, baseHref).href;
+              dedupeKey = abs;
+              if (prefix.startsWith("./")) resolved = abs;
+            } catch (_) {}
+          }
+          if (!seen.has(dedupeKey)) {
+            seen.add(dedupeKey);
+            out.push({ prefix, url: resolved });
+          }
+        }
+        return out;
+      }
+
+      if (typeof document !== "undefined" && typeof document.querySelectorAll === "function") {
+        try {
+          document.querySelectorAll('img[src^="/assets/aistudio/"]').forEach((img) => {
+            const rawSrc = img.getAttribute("src");
+            const cands = getAistudioAssetCandidates(rawSrc);
+            if (!cands.length) return;
+            let idx = 0;
+            if (cands[0].url !== rawSrc) img.src = cands[0].url;
+            img.addEventListener("load", () => {
+              if (cands[idx]?.prefix) resolvedAistudioAssetPrefix = cands[idx].prefix;
+            });
+            img.addEventListener("error", () => {
+              if (idx + 1 < cands.length) {
+                idx += 1;
+                img.src = cands[idx].url;
+              }
+            });
+          });
+        } catch (_) {}
+      }
+
       let audioCtx = null;
       const audioEngine = {
         initialized: false,
@@ -44194,11 +44758,44 @@
         return null;
       }
 
-      function recoverMusicEntry(entry) {
+      function recoverMusicEntry(entry, expectedToken) {
         if (!entry || !entry.audio || entry.recovering) return;
+        const curToken = entry.srcToken || 0;
+        if (expectedToken != null && expectedToken !== curToken) return;
+        if (entry.lastRecoveredToken === curToken) return;
+        entry.lastRecoveredToken = curToken;
+
+        // Refresh candidates only if missing
+        if (!Array.isArray(entry.candidates) || !entry.candidates.length) {
+          entry.candidates = getAistudioAssetCandidates(MUSIC_TRACK_URLS[entry.key] || entry.url);
+          entry.candidateIndex = 0;
+        }
+
+        // Step 1: Try alternate asset URLs (e.g. ./public/assets/aistudio/ on GitHub Pages root deploys,
+        // ./assets/aistudio/ on subpath Vite builds, /assets/aistudio/ on server root deploys).
+        if (!entry.blobUrl && (entry.candidateIndex || 0) + 1 < entry.candidates.length) {
+          entry.candidateIndex = (entry.candidateIndex || 0) + 1;
+          const next = entry.candidates[entry.candidateIndex];
+          entry.recovering = true;
+          entry.url = next.url;
+          entry.prefix = next.prefix;
+          entry.srcToken = curToken + 1;
+          entry.lastPlayAttemptAt = 0;
+          try {
+            entry.audio.src = next.url;
+            entry.audio.load();
+          } catch (_) {}
+          entry.recovering = false;
+          if (entry.wantPlay) attemptPlayMusicEntry(entry, false);
+          return;
+        }
+
         entry.retryCount = (entry.retryCount || 0) + 1;
+        // Step 2: Single reload attempt on current source
         if (entry.retryCount === 1) {
           entry.recovering = true;
+          entry.srcToken = curToken + 1;
+          entry.lastPlayAttemptAt = 0;
           try {
             entry.audio.load();
           } catch (_) {}
@@ -44206,19 +44803,35 @@
           if (entry.wantPlay) attemptPlayMusicEntry(entry, false);
           return;
         }
+        // Step 3: Fetch fallback across all candidate URLs (rejecting HTML SPA fallback pages)
         if (entry.retryCount === 2 && !entry.blobUrl && typeof fetch === "function" && typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
           entry.recovering = true;
-          fetch(entry.url, { cache: "no-store" })
-            .then((res) => {
-              if (!res.ok) throw new Error(`HTTP ${res.status}`);
-              return res.blob();
-            })
-            .then((blob) => {
+          const tryList = entry.candidates.slice();
+          const fetchNext = (idx, lastErr) => {
+            if (idx >= tryList.length) {
+              return Promise.reject(lastErr || new Error("all candidate URLs failed"));
+            }
+            const cand = tryList[idx];
+            return fetch(cand.url, { cache: "no-store" })
+              .then((res) => {
+                const ct = (res.headers && typeof res.headers.get === "function" ? res.headers.get("content-type") || "" : "").toLowerCase();
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                if (ct.includes("text/html") || ct.includes("application/xhtml")) throw new Error(`unexpected ${ct}`);
+                return res.blob().then((blob) => ({ blob, cand }));
+              })
+              .catch((err) => fetchNext(idx + 1, err));
+          };
+          fetchNext(0, null)
+            .then(({ blob, cand }) => {
               const objUrl = URL.createObjectURL(blob);
               if (entry.blobUrl && typeof URL.revokeObjectURL === "function") {
                 try { URL.revokeObjectURL(entry.blobUrl); } catch (_) {}
               }
+              if (cand?.prefix) resolvedAistudioAssetPrefix = cand.prefix;
+              entry.url = cand.url;
+              entry.prefix = cand.prefix;
               entry.blobUrl = objUrl;
+              entry.srcToken = (entry.srcToken || 0) + 1;
               entry.audio.src = objUrl;
               entry.audio.load();
               entry.recovering = false;
@@ -44248,6 +44861,18 @@
           if (entry.failed) {
             entry.failed = false;
             entry.retryCount = 0;
+            entry.lastRecoveredToken = -1;
+            if (!entry.blobUrl) {
+              const fresh = getAistudioAssetCandidates(MUSIC_TRACK_URLS[entry.key] || entry.url);
+              if (fresh.length) {
+                entry.candidates = fresh;
+                entry.candidateIndex = 0;
+                entry.url = fresh[0].url;
+                entry.prefix = fresh[0].prefix;
+                entry.srcToken = (entry.srcToken || 0) + 1;
+                try { entry.audio.src = fresh[0].url; } catch (_) {}
+              }
+            }
             try { entry.audio.load(); } catch (_) {}
           }
         } else {
@@ -44255,6 +44880,7 @@
           if (entry.lastPlayAttemptAt > 0 && nowMs - entry.lastPlayAttemptAt < 2000) return;
         }
 
+        const attemptToken = entry.srcToken || 0;
         entry.playPending = true;
         entry.lastPlayAttemptAt = nowMs;
         if (entry.audio.volume <= 0.001 && entry.currentGain > 0) {
@@ -44282,6 +44908,7 @@
             entry.playPending = false;
             entry.autoplayBlocked = false;
             entry.failed = false;
+            if (entry.prefix) resolvedAistudioAssetPrefix = entry.prefix;
             if (audioEngine.activeMusicTrack === entry.key) {
               audioEngine.needsGestureUnlock = false;
               audioEngine.lastMusicError = null;
@@ -44298,27 +44925,32 @@
             } else if (errName === "AbortError") {
               // Expected if paused or switched while loading; ignore cleanly
             } else if (entry.wantPlay) {
-              console.warn("[awoo-sim] Music playback error:", entry.key, errName, err?.message || err);
-              recoverMusicEntry(entry);
+              if ((entry.candidateIndex || 0) + 1 >= (entry.candidates?.length || 1)) {
+                console.warn("[awoo-sim] Music playback error:", entry.key, errName, err?.message || err);
+              }
+              recoverMusicEntry(entry, attemptToken);
             }
           });
         } else {
           entry.playPending = false;
           entry.autoplayBlocked = false;
+          if (entry.prefix) resolvedAistudioAssetPrefix = entry.prefix;
           if (audioEngine.activeMusicTrack === entry.key) audioEngine.needsGestureUnlock = false;
         }
       }
 
       function ensureMusicTrack(key) {
-        const url = MUSIC_TRACK_URLS[key];
-        if (!url) return null;
+        const rawUrl = MUSIC_TRACK_URLS[key];
+        if (!rawUrl) return null;
         if (!audioEngine.musicTracks) audioEngine.musicTracks = {};
         let entry = audioEngine.musicTracks[key];
         if (!entry) {
           if (typeof Audio === "undefined") return null;
+          const candidates = getAistudioAssetCandidates(rawUrl);
+          const initial = candidates[0] || { prefix: "/", url: rawUrl };
           // Play HTMLAudioElement directly (no createMediaElementSource) to avoid
           // CORS zero-output silencing, WebKit 206-stream muting, and suspended AudioContext lockouts.
-          const audio = new Audio(url);
+          const audio = new Audio(initial.url);
           audio.loop = true;
           audio.preload = "auto";
           audio.playsInline = true;
@@ -44326,7 +44958,12 @@
           audio.muted = true;
           entry = {
             key,
-            url,
+            url: initial.url,
+            prefix: initial.prefix,
+            candidates,
+            candidateIndex: 0,
+            srcToken: 0,
+            lastRecoveredToken: -1,
             blobUrl: null,
             audio,
             currentGain: 0,
@@ -44339,10 +44976,14 @@
             lastPlayAttemptAt: 0,
             fadeOutStartedAt: 0
           };
+          audio.addEventListener("canplay", () => {
+            if (entry.prefix) resolvedAistudioAssetPrefix = entry.prefix;
+          });
           audio.addEventListener("playing", () => {
             entry.playPending = false;
             entry.autoplayBlocked = false;
             entry.failed = false;
+            if (entry.prefix) resolvedAistudioAssetPrefix = entry.prefix;
             if (audioEngine.activeMusicTrack === key) {
               audioEngine.needsGestureUnlock = false;
               audioEngine.lastMusicError = null;
@@ -44358,12 +44999,14 @@
             }
           });
           audio.addEventListener("error", () => {
-            entry.playPending = false;
             const code = audio.error?.code;
-            // Ignore aborted errors triggered during deliberate source reset
-            if (code === 1) return;
-            console.warn("[awoo-sim] Music element load error:", key, "code:", code, entry.url);
-            if (entry.wantPlay) recoverMusicEntry(entry);
+            // Ignore aborted or stale error events triggered during deliberate source reset
+            if (!code || code === 1 || !audio.paused) return;
+            entry.playPending = false;
+            if ((entry.candidateIndex || 0) + 1 >= (entry.candidates?.length || 1)) {
+              console.warn("[awoo-sim] Music element load error:", key, "code:", code, entry.url);
+            }
+            if (entry.wantPlay) recoverMusicEntry(entry, entry.srcToken || 0);
           });
           audioEngine.musicTracks[key] = entry;
         }
@@ -45465,6 +46108,7 @@
         inspectorEmpty: document.getElementById("inspectorEmpty"),
         inspectorContent: document.getElementById("inspectorContent"),
         inspNameInput: document.getElementById("inspNameInput"),
+        btnPetWolf: document.getElementById("btnPetWolf"),
         btnToggleWolfAutonomy: document.getElementById("btnToggleWolfAutonomy"),
         wolfAutonomyLabel: document.getElementById("wolfAutonomyLabel"),
         inspCmdQueueStrip: document.getElementById("inspCmdQueueStrip"),
@@ -45653,6 +46297,7 @@
         pieHubName: document.getElementById("pieHubName"),
         pieHubSub: document.getElementById("pieHubSub"),
         pieHubNeeds: document.getElementById("pieHubNeeds"),
+        btnPiePetWolf: document.getElementById("btnPiePetWolf"),
         btnPieToggleAuto: document.getElementById("btnPieToggleAuto"),
         pieBtnHunt: document.getElementById("pieBtnHunt"),
         pieBtnPatrol: document.getElementById("pieBtnPatrol"),
@@ -45673,6 +46318,7 @@
         btnToggleDragMode: document.getElementById("btnToggleDragMode"),
         btnToggleLabels: document.getElementById("btnToggleLabels"),
         btnToggleHudCompact: document.getElementById("btnToggleHudCompact"),
+        btnToggleInspector: document.getElementById("btnToggleInspector"),
         btnToggleQolMenu: document.getElementById("btnToggleQolMenu"),
         qolMenuPopover: document.getElementById("qolMenuPopover"),
         btnQolRecallPack: document.getElementById("btnQolRecallPack"),
@@ -46356,7 +47002,13 @@
         if (el.btnToggleHudCompact) {
           el.btnToggleHudCompact.classList.toggle("active", compactHudEnabled);
           el.btnToggleHudCompact.setAttribute("aria-pressed", compactHudEnabled ? "true" : "false");
-          el.btnToggleHudCompact.textContent = compactHudEnabled ? "HUD: Compact" : "HUD";
+          el.btnToggleHudCompact.textContent = compactHudEnabled ? "HUD: Cozy" : "HUD";
+        }
+        if (el.btnToggleInspector) {
+          const inspOpen = !document.body.classList.contains("inspector-hidden");
+          el.btnToggleInspector.classList.toggle("active", inspOpen);
+          el.btnToggleInspector.setAttribute("aria-pressed", inspOpen ? "true" : "false");
+          el.btnToggleInspector.textContent = inspOpen ? "Inspector" : "Inspector: Off";
         }
         if (el.btnQolToggleDangerSlow) {
           el.btnQolToggleDangerSlow.setAttribute("aria-pressed", dangerAutoSlowEnabled ? "true" : "false");
@@ -46460,7 +47112,37 @@
           playSound("click");
         });
       }
+      let inspectorHiddenPref = false;
+      try {
+        inspectorHiddenPref = localStorage.getItem("awoo_inspector_hidden") === "1";
+      } catch (_) {}
+      function setInspectorHidden(hidden, persist = true) {
+        const nextHidden = !!hidden;
+        if (document.body) {
+          document.body.classList.toggle("inspector-hidden", nextHidden);
+        }
+        if (persist) {
+          inspectorHiddenPref = nextHidden;
+          try {
+            localStorage.setItem("awoo_inspector_hidden", nextHidden ? "1" : "0");
+          } catch (_) {}
+        }
+        if (el.navTabInspector) el.navTabInspector.classList.toggle("active", !nextHidden);
+        syncQolControlsUI();
+        if (typeof syncCameraZoomUI === "function") syncCameraZoomUI();
+        if (typeof resizeCanvas === "function") {
+          resizeCanvas();
+          if (typeof requestAnimationFrame === "function") requestAnimationFrame(resizeCanvas);
+        }
+      }
+      if (el.btnToggleInspector) {
+        el.btnToggleInspector.addEventListener("click", () => {
+          setInspectorHidden(!document.body.classList.contains("inspector-hidden"));
+          playSound("click");
+        });
+      }
       setCompactHud(compactHudEnabled);
+      if (inspectorHiddenPref) setInspectorHidden(true, false);
       if (el.btnRallyCamp) {
         el.btnRallyCamp.addEventListener("click", () => {
           toggleCampRally();
@@ -47366,11 +48048,30 @@
           }
         }
 
-        const filtered = state.events.filter((ev) => {
-          if (activeLogFilter === "alerts") return ev.category === "trauma" || ev.category === "heal";
-          if (activeLogFilter === "craft") return ev.category === "craft" || ev.category === "genetics";
+        const matchesChronicleFilter = (ev, fKey) => {
+          if (!ev) return false;
+          if (!fKey || fKey === "all") return true;
+          const cat = String(ev.category || "pack").toLowerCase();
+          const txt = String(ev.text || "").toLowerCase();
+          if (fKey === "cozy" || fKey === "comfort") {
+            if (cat === "heal") return true;
+            return /\b(cozy moment|ear-scratch|gentle pat|sunbeam|butterfl|pebble|berry|sneeze|pinecone|play-bow|breeze|snuggl|comfort|groom|chuckl|co-rest|curled up|rested beside|howl|off-key|wagging|warmth|shared a)\b/.test(txt);
+          }
+          if (fKey === "drama" || fKey === "alerts") {
+            if (cat === "trauma") return true;
+            return /\b(raid|raider|ambush|boss|incursion|predator|attack|scold|mischief|misbehav|rival|challenge|fight|wasp|sting|injur|bleed|fallen|died|perished|kidnap|blood moon|rift storm|ashfall|blizzard|thunder|stole|theft|warning|omen|panic)\b/.test(txt);
+          }
+          if (fKey === "hunts") {
+            if (cat === "scavenge") return true;
+            return /\b(hunt|stalk|prey|flank|track|strike|caught|carcass|trout|fish|rabbit|stag|boar|turkey|beaver|wolverine|porcupine|marmot|grouse|honey|beehive|forag|meat|haul|party|rally|kill)\b/.test(txt);
+          }
+          if (fKey === "births" || fKey === "craft") {
+            if (cat === "birth" || cat === "genetics") return true;
+            return /\b(born|birth|pup|litter|pregnan|mated|mate\b|courted|named|grew into|juvenile|adult|mutation|inherit|blessing|curse|orphan|craft|built|upgraded)\b/.test(txt);
+          }
           return true;
-        });
+        };
+        const filtered = state.events.filter((ev) => matchesChronicleFilter(ev, activeLogFilter));
 
         if (filtered.length === 0) {
           el.eventList.innerHTML = `<div class="event-row" style="color:var(--text-muted);border-bottom:none;">
@@ -49817,12 +50518,7 @@
           if (window.innerWidth <= 900) {
             setMobileSheet(activeMobileSheet === "inspector" ? "camp" : "inspector");
           } else {
-            document.body.classList.toggle("inspector-hidden");
-            syncCameraZoomUI();
-            if (typeof resizeCanvas === "function") {
-              resizeCanvas();
-              requestAnimationFrame(resizeCanvas);
-            }
+            setInspectorHidden(!document.body.classList.contains("inspector-hidden"));
           }
           playSound("click");
         });
@@ -49832,6 +50528,9 @@
         const btn = e.target.closest("[data-wolf-id]");
         if (!btn) return;
         state.selectedWolfId = Number(btn.dataset.wolfId);
+        if (window.innerWidth > 900 && document.body.classList.contains("inspector-hidden")) {
+          setInspectorHidden(false);
+        }
         playSound("click");
         renderHUD();
         renderInspector();
@@ -49915,6 +50614,15 @@
             }
           }
           renderHUD();
+          renderInspector();
+        });
+      }
+
+      if (el.btnPetWolf) {
+        el.btnPetWolf.addEventListener("click", () => {
+          const wolf = getSelectedWolf();
+          if (!wolf || !wolf.alive) return;
+          if (typeof petOrPraiseWolf === "function") petOrPraiseWolf(wolf);
           renderInspector();
         });
       }
@@ -52469,6 +53177,8 @@
           nextCampScavengerIn: state.nextCampScavengerIn ?? 95,
           nextPreyIn: state.nextPreyIn,
           nextWorldEventIn: state.nextWorldEventIn,
+          nextCozyEventIn: state.nextCozyEventIn ?? 45,
+          lastCozyEventKey: state.lastCozyEventKey || null,
           worldEvent: state.worldEvent ? JSON.parse(JSON.stringify(state.worldEvent)) : null,
           mythicalWeather: state.mythicalWeather ? JSON.parse(JSON.stringify(state.mythicalWeather)) : null,
           mythicalWarning: state.mythicalWarning ? JSON.parse(JSON.stringify(state.mythicalWarning)) : null,
@@ -52638,6 +53348,8 @@
         state.nextCampScavengerIn = typeof data.nextCampScavengerIn === "number" ? data.nextCampScavengerIn : 95;
         state.nextPreyIn = typeof data.nextPreyIn === "number" ? data.nextPreyIn : 12;
         state.nextWorldEventIn = typeof data.nextWorldEventIn === "number" ? data.nextWorldEventIn : 85;
+        state.nextCozyEventIn = typeof data.nextCozyEventIn === "number" ? data.nextCozyEventIn : (35 + Math.random() * 20);
+        state.lastCozyEventKey = typeof data.lastCozyEventKey === "string" ? data.lastCozyEventKey : null;
         state.worldEvent = data.worldEvent ? JSON.parse(JSON.stringify(data.worldEvent)) : null;
         state.mythicalWeather = data.mythicalWeather && MYTHICAL_WEATHER_DEFS[data.mythicalWeather.key] ? JSON.parse(JSON.stringify(data.mythicalWeather)) : null;
         state.mythicalWarning = data.mythicalWarning && MYTHICAL_WEATHER_DEFS[data.mythicalWarning.key] ? JSON.parse(JSON.stringify(data.mythicalWarning)) : null;
@@ -54075,6 +54787,12 @@
           syncQolControlsUI();
         } else if (e.key === "h" || e.key === "H") {
           setCompactHud(!compactHudEnabled);
+        } else if (e.key === "i" || e.key === "I") {
+          if (window.innerWidth <= 900) {
+            setMobileSheet(activeMobileSheet === "inspector" ? "camp" : "inspector");
+          } else {
+            setInspectorHidden(!document.body.classList.contains("inspector-hidden"));
+          }
         }
       });
       el.inspectorEmpty.addEventListener("click", (e) => {
@@ -54211,6 +54929,15 @@
       }
       if (el.btnClosePieMenu) {
         el.btnClosePieMenu.addEventListener("click", () => closeWolfPieMenu());
+      }
+      if (el.btnPiePetWolf) {
+        el.btnPiePetWolf.addEventListener("click", () => {
+          const wolf = state.wolves.find((w) => w.id === pieMenuState.wolfId && w.alive);
+          if (!wolf) return;
+          if (typeof petOrPraiseWolf === "function") petOrPraiseWolf(wolf);
+          renderInspector();
+          closeWolfPieMenu();
+        });
       }
       if (el.btnPieToggleAuto) {
         el.btnPieToggleAuto.addEventListener("click", () => {
@@ -54369,6 +55096,8 @@
           syncQolControlsUI();
           if (window.innerWidth <= 900) {
             setMobileSheet("inspector");
+          } else if (document.body.classList.contains("inspector-hidden")) {
+            setInspectorHidden(false);
           }
           closeWolfPieMenu();
         });
@@ -56312,6 +57041,9 @@
               if (state.nextWorldEventIn <= 0) {
                 startWorldEvent();
               }
+            }
+            if (typeof updateCozyCampEvents === "function") {
+              updateCozyCampEvents(stepDt);
             }
 
             if ((state.severeWeatherCooldownSec || 0) > 0) {
