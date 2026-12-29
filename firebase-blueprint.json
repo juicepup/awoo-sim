@@ -112,11 +112,12 @@
         "id": { "type": "string", "minLength": 5, "maxLength": 16, "pattern": "^S_[0-9]+_[0-9]+$" },
         "gx": { "type": "number" },
         "gy": { "type": "number" },
-        "zone": { "type": "string", "enum": ["clearing", "deep_woods", "riverbank", "rocky_ridge", "rival_borderlands"] },
+        "zone": { "type": "string", "enum": ["clearing", "deep_woods", "riverbank", "rocky_ridge", "rival_borderlands", "whispering_marsh", "ancient_highlands", "moonlit_grove", "frozen_pass"] },
         "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "ownerUsername": { "type": "string", "minLength": 2, "maxLength": 24 },
         "avatarId": { "type": "string", "enum": ["wolf_silver", "wolf_ember", "wolf_frost", "wolf_moss", "wolf_eclipse", "wolf_royal", "wolf_mystic", "wolf_warden"] },
         "packName": { "type": "string", "minLength": 1, "maxLength": 36 },
+        "packId": { "type": "string", "minLength": 6, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "royalTitle": { "type": "string", "minLength": 0, "maxLength": 48 },
         "powerScore": { "type": "number" },
         "defenseRating": { "type": "number" },
@@ -128,6 +129,18 @@
         "territorySlots": { "type": "number" },
         "alliedUids": { "type": "array" },
         "bannerMotif": { "type": "string", "minLength": 0, "maxLength": 32 },
+        "territoryColor": { "type": "string", "minLength": 0, "maxLength": 16 },
+        "participationMode": { "type": "string", "enum": ["peaceful", "competitive", "hardcore"] },
+        "settlementTier": { "type": "number" },
+        "specialty": { "type": "string", "minLength": 0, "maxLength": 32 },
+        "description": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "population": { "type": "number" },
+        "generations": { "type": "number" },
+        "dominion": { "type": "number" },
+        "foundedLabel": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "lastUpdatedMs": { "type": "number" },
+        "featuredWolvesJson": { "type": "string", "minLength": 0, "maxLength": 2400 },
+        "defensiveSquadJson": { "type": "string", "minLength": 0, "maxLength": 1800 },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -135,11 +148,11 @@
     },
     "TerritoryEvent": {
       "title": "TerritoryEvent",
-      "description": "Cross-pack envoy visit, alliance request/gift, border skirmish, or fair raid targeting a player-placed territory.",
+      "description": "Cross-pack envoy visit, alliance, gift, pawprint, trade, courtship, treaty, skirmish, friendly battle, or fair raid targeting a player-placed territory.",
       "type": "object",
       "properties": {
         "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
-        "kind": { "type": "string", "enum": ["visit", "raid", "alliance_request", "alliance_accept", "alliance_gift", "skirmish"] },
+        "kind": { "type": "string", "enum": ["visit", "raid", "alliance_request", "alliance_accept", "alliance_gift", "skirmish", "pawprint", "trade_offer", "courtship_request", "treaty_offer", "friendly_battle"] },
         "sectorId": { "type": "string", "minLength": 5, "maxLength": 16, "pattern": "^S_[0-9]+_[0-9]+$" },
         "actorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "actorUsername": { "type": "string", "minLength": 2, "maxLength": 24 },
@@ -147,15 +160,34 @@
         "actorPower": { "type": "number" },
         "targetUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "targetPackName": { "type": "string", "minLength": 1, "maxLength": 36 },
-        "outcome": { "type": "string", "enum": ["friendly", "victory", "repelled", "proposed", "allied", "gift_sent", "skirmish_win", "skirmish_repelled"] },
+        "outcome": { "type": "string", "enum": ["friendly", "victory", "repelled", "proposed", "allied", "gift_sent", "skirmish_win", "skirmish_repelled", "pawprint_left", "trade_open", "courtship_sent", "treaty_signed", "friendly_win", "friendly_loss"] },
         "spoilsNote": { "type": "string", "minLength": 1, "maxLength": 140 },
         "deltaIntegrity": { "type": "number" },
         "giftRes": { "type": "string", "minLength": 0, "maxLength": 24 },
         "giftAmount": { "type": "number" },
+        "message": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "txNonce": { "type": "string", "minLength": 0, "maxLength": 64 },
         "createdAtMs": { "type": "number" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "kind", "sectorId", "actorUid", "actorUsername", "actorPackName", "actorPower", "targetUid", "targetPackName", "outcome", "spoilsNote", "deltaIntegrity", "createdAtMs", "createdAt"]
+    },
+    "PackSlotSave": {
+      "title": "PackSlotSave",
+      "description": "Independent private pack save slot tied to a permanent packId under the owning account.",
+      "type": "object",
+      "properties": {
+        "packId": { "type": "string", "minLength": 6, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "packName": { "type": "string", "minLength": 1, "maxLength": 36 },
+        "population": { "type": "number" },
+        "visibility": { "type": "string", "enum": ["public", "dormant", "private"] },
+        "settlementTier": { "type": "number" },
+        "foundedLabel": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "savePayload": { "type": "string", "minLength": 2, "maxLength": 250000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["packId", "uid", "packName", "population", "visibility", "settlementTier", "savePayload", "updatedAt"]
     }
   },
   "firestore": {
@@ -189,7 +221,11 @@
     },
     "/territory_events/{eventId}": {
       "schema": { "$ref": "#/entities/TerritoryEvent" },
-      "description": "Immutable cross-pack visit & fair raid interaction log tied to existing territories."
+      "description": "Immutable cross-pack visit, pawprint, trade, diplomacy, courtship, & fair raid interaction log tied to existing territories."
+    },
+    "/users/{userId}/packs/{packId}": {
+      "schema": { "$ref": "#/entities/PackSlotSave" },
+      "description": "Independent private cloud pack save slots tied to permanent pack IDs."
     }
   }
 }

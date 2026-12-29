@@ -256,6 +256,8 @@ export interface PvpRoomState {
   winReason: string;
 }
 
+export type ParticipationMode = 'peaceful' | 'competitive' | 'hardcore';
+
 export interface TerritoryClaim {
   id: string;
   gx: number;
@@ -265,6 +267,7 @@ export interface TerritoryClaim {
   ownerUsername: string;
   avatarId?: AvatarId;
   packName: string;
+  packId?: string;
   royalTitle: string;
   powerScore: number;
   defenseRating: number;
@@ -277,9 +280,45 @@ export interface TerritoryClaim {
   territorySlots?: number;
   alliedUids?: string[];
   bannerMotif?: string;
+  territoryColor?: string;
+  participationMode?: ParticipationMode;
+  settlementTier?: number;
+  specialty?: string;
+  description?: string;
+  population?: number;
+  generations?: number;
+  dominion?: number;
+  foundedLabel?: string;
+  lastUpdatedMs?: number;
+  featuredWolvesJson?: string;
+  defensiveSquadJson?: string;
 }
 
-export type TerritoryEventKind = 'visit' | 'raid' | 'alliance_request' | 'alliance_accept' | 'alliance_gift' | 'skirmish';
+export interface PackSlotMeta {
+  packId: string;
+  uid: string;
+  packName: string;
+  population: number;
+  visibility: 'public' | 'dormant' | 'private';
+  settlementTier: number;
+  foundedLabel?: string;
+  savePayload?: string;
+  updatedAt?: unknown;
+}
+
+export type TerritoryEventKind =
+  | 'visit'
+  | 'raid'
+  | 'alliance_request'
+  | 'alliance_accept'
+  | 'alliance_gift'
+  | 'skirmish'
+  | 'pawprint'
+  | 'trade_offer'
+  | 'courtship_request'
+  | 'treaty_offer'
+  | 'friendly_battle';
+
 export type TerritoryEventOutcome =
   | 'friendly'
   | 'victory'
@@ -288,7 +327,13 @@ export type TerritoryEventOutcome =
   | 'allied'
   | 'gift_sent'
   | 'skirmish_win'
-  | 'skirmish_repelled';
+  | 'skirmish_repelled'
+  | 'pawprint_left'
+  | 'trade_open'
+  | 'courtship_sent'
+  | 'treaty_signed'
+  | 'friendly_win'
+  | 'friendly_loss';
 
 export interface TerritoryEvent {
   id: string;
@@ -305,6 +350,8 @@ export interface TerritoryEvent {
   deltaIntegrity: number;
   giftRes?: string;
   giftAmount?: number;
+  message?: string;
+  txNonce?: string;
   createdAtMs: number;
 }
 
@@ -350,7 +397,12 @@ function normalizeTerritoryKind(val: unknown): TerritoryEventKind {
     val === 'alliance_request' ||
     val === 'alliance_accept' ||
     val === 'alliance_gift' ||
-    val === 'skirmish'
+    val === 'skirmish' ||
+    val === 'pawprint' ||
+    val === 'trade_offer' ||
+    val === 'courtship_request' ||
+    val === 'treaty_offer' ||
+    val === 'friendly_battle'
   ) {
     return val;
   }
@@ -365,11 +417,33 @@ function normalizeTerritoryOutcome(val: unknown): TerritoryEventOutcome {
     val === 'allied' ||
     val === 'gift_sent' ||
     val === 'skirmish_win' ||
-    val === 'skirmish_repelled'
+    val === 'skirmish_repelled' ||
+    val === 'pawprint_left' ||
+    val === 'trade_open' ||
+    val === 'courtship_sent' ||
+    val === 'treaty_signed' ||
+    val === 'friendly_win' ||
+    val === 'friendly_loss'
   ) {
     return val;
   }
   return 'friendly';
+}
+
+function normalizeParticipationMode(val: unknown): ParticipationMode {
+  if (val === 'competitive' || val === 'hardcore') return val;
+  return 'peaceful';
+}
+
+function normalizePackId(val: unknown): string | undefined {
+  if (typeof val !== 'string') return undefined;
+  const clean = val.trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+  return clean.length >= 6 ? clean : undefined;
+}
+
+function normalizeHexColor(val: unknown, fallback = '#e8b84b'): string {
+  if (typeof val === 'string' && /^#[0-9a-fA-F]{6}$/.test(val.trim())) return val.trim();
+  return fallback;
 }
 
 function sanitizeUidList(raw: unknown): string[] {
@@ -1456,6 +1530,8 @@ class AwooOnlineService {
           deltaIntegrity: Number(d.deltaIntegrity || 0),
           ...(giftRes ? { giftRes } : {}),
           ...(giftAmount ? { giftAmount } : {}),
+          ...(typeof d.message === 'string' && d.message ? { message: sanitizeString(d.message, 160) } : {}),
+          ...(typeof d.txNonce === 'string' && d.txNonce ? { txNonce: sanitizeString(d.txNonce, 64) } : {}),
           createdAtMs: Number(d.createdAtMs || 0)
         });
       });
@@ -1498,6 +1574,7 @@ class AwooOnlineService {
         ownerUsername: String(d.ownerUsername || 'Alpha'),
         avatarId: normalizeAvatarId(d.avatarId),
         packName: String(d.packName || 'Wild Pack'),
+        packId: normalizePackId(d.packId),
         royalTitle: String(d.royalTitle || ''),
         powerScore: Number(d.powerScore || 100),
         defenseRating: Number(d.defenseRating || 100),
@@ -1509,7 +1586,19 @@ class AwooOnlineService {
         raidsFended: Number(d.raidsFended || 0),
         territorySlots: Math.max(1, Math.min(6, Math.round(Number(d.territorySlots || 1)))),
         alliedUids: sanitizeUidList(d.alliedUids),
-        bannerMotif: sanitizeString(d.bannerMotif || 'moon', 24, 'moon')
+        bannerMotif: sanitizeString(d.bannerMotif || 'moon', 24, 'moon'),
+        territoryColor: normalizeHexColor(d.territoryColor, '#4cc9b0'),
+        participationMode: normalizeParticipationMode(d.participationMode),
+        settlementTier: Math.max(1, Math.min(5, Math.round(Number(d.settlementTier || 1)))),
+        specialty: sanitizeString(d.specialty || '', 32, 'Survival'),
+        description: sanitizeString(d.description || '', 160, ''),
+        population: Math.max(0, Math.min(40, Math.round(Number(d.population || 0)))),
+        generations: Math.max(1, Math.min(999, Math.round(Number(d.generations || 1)))),
+        dominion: Math.max(0, Math.min(100000, Math.round(Number(d.dominion || 0)))),
+        foundedLabel: sanitizeString(d.foundedLabel || '', 40, ''),
+        lastUpdatedMs: Number(d.lastUpdatedMs || 0),
+        featuredWolvesJson: typeof d.featuredWolvesJson === 'string' ? d.featuredWolvesJson.slice(0, 2400) : '',
+        defensiveSquadJson: typeof d.defensiveSquadJson === 'string' ? d.defensiveSquadJson.slice(0, 1800) : ''
       });
     });
 
@@ -1539,6 +1628,7 @@ class AwooOnlineService {
     gy: number;
     zone: string;
     packName: string;
+    packId?: string;
     royalTitle: string;
     powerScore: number;
     defenseRating: number;
@@ -1546,6 +1636,17 @@ class AwooOnlineService {
     territorySlots?: number;
     alliedUids?: string[];
     bannerMotif?: string;
+    territoryColor?: string;
+    participationMode?: ParticipationMode;
+    settlementTier?: number;
+    specialty?: string;
+    description?: string;
+    population?: number;
+    generations?: number;
+    dominion?: number;
+    foundedLabel?: string;
+    featuredWolvesJson?: string;
+    defensiveSquadJson?: string;
   }): Promise<{ ok: boolean; error?: string; claim?: TerritoryClaim }> {
     if (!this.user || !this.profile) {
       return { ok: false, error: 'Sign in required to claim a multiplayer territory.' };
@@ -1560,7 +1661,7 @@ class AwooOnlineService {
 
     if (existingMine && !isSameSector && now - (existingMine.movedAtMs || 0) < RELOCATE_COOLDOWN_MS) {
       const waitSec = Math.ceil((RELOCATE_COOLDOWN_MS - (now - existingMine.movedAtMs)) / 1000);
-      return { ok: false, error: `Relocation cooldown active (${waitSec}s left before moving your citadel again).` };
+      return { ok: false, error: `Relocation cooldown active (${waitSec}s left before moving your settlement again).` };
     }
 
     const targetRef = doc(db, 'world_territories', input.sectorId);
@@ -1569,15 +1670,47 @@ class AwooOnlineService {
     const defenseRating = Math.max(10, Math.min(5000, Math.round(input.defenseRating || 100)));
     const fortify = Math.max(0, Math.min(3, Math.round(input.fortify || 0)));
     const packName = sanitizeString(input.packName || this.localPackName, 36, this.profile.packName);
+    const packId = normalizePackId(input.packId ?? existingMine?.packId);
     const royalTitle = sanitizeString(input.royalTitle || '', 48, '');
     const territorySlots = Math.max(1, Math.min(6, Math.round(input.territorySlots ?? existingMine?.territorySlots ?? 1)));
     const alliedUids = sanitizeUidList(input.alliedUids ?? existingMine?.alliedUids ?? []);
     const bannerMotif = sanitizeString(input.bannerMotif ?? existingMine?.bannerMotif ?? 'moon', 24, 'moon');
+    const territoryColor = normalizeHexColor(input.territoryColor ?? existingMine?.territoryColor, '#e8b84b');
+    const participationMode = normalizeParticipationMode(input.participationMode ?? existingMine?.participationMode ?? 'peaceful');
+    const settlementTier = Math.max(1, Math.min(5, Math.round(input.settlementTier ?? existingMine?.settlementTier ?? 1)));
+    const specialty = sanitizeString(input.specialty ?? existingMine?.specialty ?? 'Survival', 32, 'Survival');
+    const description = sanitizeString(input.description ?? existingMine?.description ?? '', 160, '');
+    const population = Math.max(0, Math.min(40, Math.round(input.population ?? existingMine?.population ?? 0)));
+    const generations = Math.max(1, Math.min(999, Math.round(input.generations ?? existingMine?.generations ?? 1)));
+    const dominion = Math.max(0, Math.min(100000, Math.round(input.dominion ?? existingMine?.dominion ?? 0)));
+    const foundedLabel = sanitizeString(input.foundedLabel ?? existingMine?.foundedLabel ?? '', 40, '');
+    const featuredWolvesJson = typeof input.featuredWolvesJson === 'string'
+      ? input.featuredWolvesJson.slice(0, 2400)
+      : (existingMine?.featuredWolvesJson || '').slice(0, 2400);
+    const defensiveSquadJson = typeof input.defensiveSquadJson === 'string'
+      ? input.defensiveSquadJson.slice(0, 1800)
+      : (existingMine?.defensiveSquadJson || '').slice(0, 1800);
+
+    const snapshotExtras: Record<string, unknown> = {
+      territoryColor,
+      participationMode,
+      settlementTier,
+      specialty,
+      description,
+      population,
+      generations,
+      dominion,
+      foundedLabel,
+      lastUpdatedMs: now,
+      featuredWolvesJson,
+      defensiveSquadJson
+    };
+    if (packId) snapshotExtras.packId = packId;
 
     try {
       const snap = await getDoc(targetRef);
       if (snap.exists() && String(snap.data()?.ownerUid || '') !== uid) {
-        return { ok: false, error: 'That sector is already claimed by another player pack.' };
+        return { ok: false, error: 'That territory is already settled by another player pack.' };
       }
 
       const avatarId = this.getActiveAvatarId();
@@ -1593,6 +1726,7 @@ class AwooOnlineService {
           territorySlots,
           alliedUids,
           bannerMotif,
+          ...snapshotExtras,
           wins: Math.max(0, Math.min(100000, Math.round(this.profile.wins || 0))),
           updatedAt: serverTimestamp()
         });
@@ -1623,6 +1757,7 @@ class AwooOnlineService {
           territorySlots,
           alliedUids,
           bannerMotif,
+          ...snapshotExtras,
           shieldUntilMs,
           movedAtMs: now,
           wins: Math.max(0, Math.min(100000, Math.round(this.profile.wins || 0))),
@@ -1786,6 +1921,11 @@ class AwooOnlineService {
       canSkirmish = false;
       attackReason = 'Allied packs cannot raid each other.';
       skirmishReason = 'Allied packs share safe borders.';
+    } else if (target.participationMode === 'peaceful') {
+      canAttack = false;
+      canSkirmish = false;
+      attackReason = 'Peaceful mode pack — visits, trades & friendly battles only.';
+      skirmishReason = 'Peaceful mode pack — raids & skirmishes are locked.';
     } else if (shieldRemainingSec > 0) {
       canAttack = false;
       canSkirmish = false;
@@ -2254,6 +2394,279 @@ class AwooOnlineService {
       return { ok: true, won, winChancePct: check.winChancePct, spoilsNote };
     } catch (err) {
       handleFirestoreError(err, OperationType.CREATE, path);
+    }
+  }
+
+  async sendPawprint(
+    target: TerritoryClaim,
+    reaction: string,
+    myPackStats: { packName: string; powerScore: number }
+  ): Promise<{ ok: boolean; error?: string }> {
+    if (!this.user || !this.profile) return { ok: false, error: 'Sign in required to leave a pawprint.' };
+    if (target.ownerUid === this.user.uid) return { ok: false, error: 'Cannot sign your own guestbook.' };
+    const cleanMsg = sanitizeString(reaction, 120, 'Howled in greeting!');
+    const now = Date.now();
+    const id = `tew_${this.user.uid.slice(0, 6)}_${now.toString(36)}`;
+    const actorPackName = sanitizeString(myPackStats.packName || this.localPackName, 36, this.profile.packName);
+    const spoilsNote = sanitizeString(`${actorPackName} left a pawprint at ${target.packName}: "${cleanMsg}"`, 140);
+    try {
+      await setDoc(doc(db, 'territory_events', id), {
+        id,
+        kind: 'pawprint',
+        sectorId: target.id,
+        actorUid: this.user.uid,
+        actorUsername: this.profile.username,
+        actorPackName,
+        actorPower: Math.max(10, Math.min(5000, Math.round(myPackStats.powerScore || 100))),
+        targetUid: target.ownerUid,
+        targetPackName: sanitizeString(target.packName, 36, 'Wild Pack'),
+        outcome: 'pawprint_left',
+        spoilsNote,
+        deltaIntegrity: 1,
+        message: cleanMsg,
+        txNonce: `paw_${this.user.uid.slice(0, 6)}_${now.toString(36)}`,
+        createdAtMs: now,
+        createdAt: serverTimestamp()
+      });
+      this.markTerritoryEventSeen(id);
+      this.sendWs({ type: 'territory:interact', eventId: id, kind: 'pawprint', sectorId: target.id, targetUid: target.ownerUid, outcome: 'pawprint_left', spoilsNote, deltaIntegrity: 1, message: cleanMsg });
+      await this.fetchWorldTerritories();
+      return { ok: true };
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, `territory_events/${id}`);
+    }
+  }
+
+  async sendCourtshipRequest(
+    target: TerritoryClaim,
+    wolfInfo: { name: string; trait: string },
+    myPackStats: { packName: string; powerScore: number }
+  ): Promise<{ ok: boolean; error?: string }> {
+    if (!this.user || !this.profile) return { ok: false, error: 'Sign in required to propose interpack courtship.' };
+    if (target.ownerUid === this.user.uid) return { ok: false, error: 'Cannot propose courtship to your own pack.' };
+    const now = Date.now();
+    const id = `tec_${this.user.uid.slice(0, 6)}_${now.toString(36)}`;
+    const actorPackName = sanitizeString(myPackStats.packName || this.localPackName, 36, this.profile.packName);
+    const cleanMsg = sanitizeString(`${wolfInfo.name} (${wolfInfo.trait}) seeks interpack courtship with ${target.packName}.`, 160);
+    const spoilsNote = sanitizeString(cleanMsg, 140);
+    try {
+      await setDoc(doc(db, 'territory_events', id), {
+        id,
+        kind: 'courtship_request',
+        sectorId: target.id,
+        actorUid: this.user.uid,
+        actorUsername: this.profile.username,
+        actorPackName,
+        actorPower: Math.max(10, Math.min(5000, Math.round(myPackStats.powerScore || 100))),
+        targetUid: target.ownerUid,
+        targetPackName: sanitizeString(target.packName, 36, 'Wild Pack'),
+        outcome: 'courtship_sent',
+        spoilsNote,
+        deltaIntegrity: 2,
+        message: cleanMsg,
+        txNonce: `crt_${now.toString(36)}`,
+        createdAtMs: now,
+        createdAt: serverTimestamp()
+      });
+      this.markTerritoryEventSeen(id);
+      this.sendWs({ type: 'territory:interact', eventId: id, kind: 'courtship_request', sectorId: target.id, targetUid: target.ownerUid, outcome: 'courtship_sent', spoilsNote, deltaIntegrity: 2, message: cleanMsg });
+      await this.fetchWorldTerritories();
+      return { ok: true };
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, `territory_events/${id}`);
+    }
+  }
+
+  async sendTreatyOffer(
+    target: TerritoryClaim,
+    treatyName: string,
+    myPackStats: { packName: string; powerScore: number }
+  ): Promise<{ ok: boolean; error?: string }> {
+    if (!this.user || !this.profile) return { ok: false, error: 'Sign in required to propose a treaty.' };
+    if (target.ownerUid === this.user.uid) return { ok: false, error: 'Cannot sign a treaty with yourself.' };
+    const now = Date.now();
+    const id = `tet_${this.user.uid.slice(0, 6)}_${now.toString(36)}`;
+    const actorPackName = sanitizeString(myPackStats.packName || this.localPackName, 36, this.profile.packName);
+    const cleanTreaty = sanitizeString(treatyName, 80, 'Non-Aggression Pact');
+    const spoilsNote = sanitizeString(`${actorPackName} proposed "${cleanTreaty}" to ${target.packName}.`, 140);
+    try {
+      await setDoc(doc(db, 'territory_events', id), {
+        id,
+        kind: 'treaty_offer',
+        sectorId: target.id,
+        actorUid: this.user.uid,
+        actorUsername: this.profile.username,
+        actorPackName,
+        actorPower: Math.max(10, Math.min(5000, Math.round(myPackStats.powerScore || 100))),
+        targetUid: target.ownerUid,
+        targetPackName: sanitizeString(target.packName, 36, 'Wild Pack'),
+        outcome: 'treaty_signed',
+        spoilsNote,
+        deltaIntegrity: 2,
+        message: cleanTreaty,
+        txNonce: `trt_${now.toString(36)}`,
+        createdAtMs: now,
+        createdAt: serverTimestamp()
+      });
+      this.markTerritoryEventSeen(id);
+      this.sendWs({ type: 'territory:interact', eventId: id, kind: 'treaty_offer', sectorId: target.id, targetUid: target.ownerUid, outcome: 'treaty_signed', spoilsNote, deltaIntegrity: 2, message: cleanTreaty });
+      await this.fetchWorldTerritories();
+      return { ok: true };
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, `territory_events/${id}`);
+    }
+  }
+
+  async sendAsyncTradeOffer(
+    target: TerritoryClaim,
+    giveRes: string,
+    giveAmt: number,
+    wantNote: string,
+    myPackStats: { packName: string; powerScore: number }
+  ): Promise<{ ok: boolean; error?: string }> {
+    if (!this.user || !this.profile) return { ok: false, error: 'Sign in required to propose a trade.' };
+    if (!ALLOWED_GIFT_RESOURCES.has(giveRes)) return { ok: false, error: 'Unsupported trade resource.' };
+    const cleanAmt = Math.max(1, Math.min(50, Math.round(giveAmt || 1)));
+    const now = Date.now();
+    const id = `ted_${this.user.uid.slice(0, 6)}_${now.toString(36)}`;
+    const actorPackName = sanitizeString(myPackStats.packName || this.localPackName, 36, this.profile.packName);
+    const cleanWant = sanitizeString(wantNote, 60, 'Fair exchange');
+    const spoilsNote = sanitizeString(`${actorPackName} offered ${cleanAmt} ${giveRes} for ${cleanWant} (${target.packName}).`, 140);
+    try {
+      await setDoc(doc(db, 'territory_events', id), {
+        id,
+        kind: 'trade_offer',
+        sectorId: target.id,
+        actorUid: this.user.uid,
+        actorUsername: this.profile.username,
+        actorPackName,
+        actorPower: Math.max(10, Math.min(5000, Math.round(myPackStats.powerScore || 100))),
+        targetUid: target.ownerUid,
+        targetPackName: sanitizeString(target.packName, 36, 'Wild Pack'),
+        outcome: 'trade_open',
+        spoilsNote,
+        deltaIntegrity: 0,
+        giftRes: giveRes,
+        giftAmount: cleanAmt,
+        message: cleanWant,
+        txNonce: `trd_${now.toString(36)}`,
+        createdAtMs: now,
+        createdAt: serverTimestamp()
+      });
+      this.markTerritoryEventSeen(id);
+      this.sendWs({ type: 'territory:interact', eventId: id, kind: 'trade_offer', sectorId: target.id, targetUid: target.ownerUid, outcome: 'trade_open', spoilsNote, deltaIntegrity: 0, giftRes: giveRes, giftAmount: cleanAmt, message: cleanWant });
+      await this.fetchWorldTerritories();
+      return { ok: true };
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, `territory_events/${id}`);
+    }
+  }
+
+  async launchFriendlyBattle(
+    target: TerritoryClaim,
+    myPackStats: { packName: string; powerScore: number }
+  ): Promise<{ ok: boolean; error?: string; won?: boolean; oddsPct?: number; spoilsNote?: string }> {
+    if (!this.user || !this.profile) return { ok: false, error: 'Sign in required for a friendly spar.' };
+    if (target.ownerUid === this.user.uid) return { ok: false, error: 'Cannot spar your own pack.' };
+    const myPwr = Math.max(10, myPackStats.powerScore || 100);
+    const defPwr = Math.max(10, target.defenseRating || 100);
+    const oddsPct = Math.max(20, Math.min(80, Math.round((myPwr / (myPwr + defPwr)) * 100)));
+    const won = Math.random() * 100 < oddsPct;
+    const now = Date.now();
+    const id = `tef_${this.user.uid.slice(0, 6)}_${now.toString(36)}`;
+    const actorPackName = sanitizeString(myPackStats.packName || this.localPackName, 36, this.profile.packName);
+    const spoilsNote = sanitizeString(
+      won
+        ? `${actorPackName} won a friendly spar against ${target.packName}'s defenders (no injuries, +5 Dominion).`
+        : `${target.packName}'s defenders held steady in a friendly spar (no injuries, +2 Dominion).`,
+      140
+    );
+    try {
+      await setDoc(doc(db, 'territory_events', id), {
+        id,
+        kind: 'friendly_battle',
+        sectorId: target.id,
+        actorUid: this.user.uid,
+        actorUsername: this.profile.username,
+        actorPackName,
+        actorPower: Math.max(10, Math.min(5000, Math.round(myPwr))),
+        targetUid: target.ownerUid,
+        targetPackName: sanitizeString(target.packName, 36, 'Wild Pack'),
+        outcome: won ? 'friendly_win' : 'friendly_loss',
+        spoilsNote,
+        deltaIntegrity: 0,
+        message: 'Friendly sparring match — zero risk.',
+        txNonce: `frb_${now.toString(36)}`,
+        createdAtMs: now,
+        createdAt: serverTimestamp()
+      });
+      this.markTerritoryEventSeen(id);
+      this.sendWs({ type: 'territory:interact', eventId: id, kind: 'friendly_battle', sectorId: target.id, targetUid: target.ownerUid, outcome: won ? 'friendly_win' : 'friendly_loss', spoilsNote, deltaIntegrity: 0 });
+      await this.fetchWorldTerritories();
+      return { ok: true, won, oddsPct, spoilsNote };
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, `territory_events/${id}`);
+    }
+  }
+
+  async savePackSlotToCloud(slot: {
+    packId: string;
+    packName: string;
+    population: number;
+    visibility: 'public' | 'dormant' | 'private';
+    settlementTier: number;
+    foundedLabel?: string;
+    savePayload: string;
+  }): Promise<{ ok: boolean; error?: string }> {
+    if (!this.user) return { ok: false, error: 'Sign in first to sync pack slots to the cloud.' };
+    const cleanPackId = normalizePackId(slot.packId);
+    if (!cleanPackId) return { ok: false, error: 'Invalid permanent pack ID.' };
+    if (!slot.savePayload || slot.savePayload.length < 2 || slot.savePayload.length > 245000) {
+      return { ok: false, error: 'Pack save exceeds cloud slot size limit.' };
+    }
+    const path = `users/${this.user.uid}/packs/${cleanPackId}`;
+    const ref = doc(db, 'users', this.user.uid, 'packs', cleanPackId);
+    try {
+      await setDoc(ref, {
+        packId: cleanPackId,
+        uid: this.user.uid,
+        packName: sanitizeString(slot.packName, 36, 'Pack'),
+        population: Math.max(0, Math.min(40, Math.round(slot.population || 0))),
+        visibility: slot.visibility === 'public' || slot.visibility === 'dormant' ? slot.visibility : 'private',
+        settlementTier: Math.max(1, Math.min(5, Math.round(slot.settlementTier || 1))),
+        foundedLabel: sanitizeString(slot.foundedLabel || '', 40, ''),
+        savePayload: slot.savePayload,
+        updatedAt: serverTimestamp()
+      });
+      return { ok: true };
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, path);
+    }
+  }
+
+  async listPackSlotsFromCloud(): Promise<PackSlotMeta[]> {
+    if (!this.user) return [];
+    const path = `users/${this.user.uid}/packs`;
+    try {
+      const snap = await getDocs(query(collection(db, 'users', this.user.uid, 'packs'), limit(12)));
+      const out: PackSlotMeta[] = [];
+      snap.forEach((docSnap) => {
+        const d = docSnap.data() as Record<string, unknown>;
+        out.push({
+          packId: String(d.packId || docSnap.id),
+          uid: String(d.uid || this.user?.uid || ''),
+          packName: String(d.packName || 'Unnamed Pack'),
+          population: Number(d.population || 0),
+          visibility: d.visibility === 'public' || d.visibility === 'dormant' ? d.visibility : 'private',
+          settlementTier: Math.max(1, Math.min(5, Math.round(Number(d.settlementTier || 1)))),
+          foundedLabel: String(d.foundedLabel || ''),
+          savePayload: typeof d.savePayload === 'string' ? d.savePayload : undefined,
+          updatedAt: d.updatedAt
+        });
+      });
+      return out;
+    } catch (err) {
+      handleFirestoreError(err, OperationType.LIST, path);
     }
   }
 

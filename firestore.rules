@@ -35,7 +35,10 @@ service cloud.firestore {
     }
 
     function isValidZone(z) {
-      return z in ['clearing', 'deep_woods', 'riverbank', 'rocky_ridge', 'rival_borderlands'];
+      return z in [
+        'clearing', 'deep_woods', 'riverbank', 'rocky_ridge', 'rival_borderlands',
+        'whispering_marsh', 'ancient_highlands', 'moonlit_grove', 'frozen_pass'
+      ];
     }
 
     function isValidAvatarId(a) {
@@ -188,8 +191,11 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'id', 'gx', 'gy', 'zone', 'ownerUid', 'ownerUsername', 'avatarId', 'packName',
-          'royalTitle', 'powerScore', 'defenseRating', 'fortify', 'shieldUntilMs', 'movedAtMs',
+          'packId', 'royalTitle', 'powerScore', 'defenseRating', 'fortify', 'shieldUntilMs', 'movedAtMs',
           'wins', 'raidsFended', 'territorySlots', 'alliedUids', 'bannerMotif',
+          'territoryColor', 'participationMode', 'settlementTier', 'specialty', 'description',
+          'population', 'generations', 'dominion', 'foundedLabel', 'lastUpdatedMs',
+          'featuredWolvesJson', 'defensiveSquadJson',
           'createdAt', 'updatedAt'
         ])
         && data.id is string && data.id == sectorId && isValidSectorId(data.id)
@@ -200,6 +206,7 @@ service cloud.firestore {
         && data.ownerUsername is string && data.ownerUsername.size() >= 2 && data.ownerUsername.size() <= 24
         && (!('avatarId' in data) || isValidAvatarId(data.avatarId))
         && data.packName is string && data.packName.size() >= 1 && data.packName.size() <= 36
+        && (!('packId' in data) || (data.packId is string && data.packId.size() >= 6 && data.packId.size() <= 64 && data.packId.matches('^[a-zA-Z0-9_\\-]+$')))
         && (!('royalTitle' in data) || (data.royalTitle is string && data.royalTitle.size() <= 48))
         && data.powerScore is number && data.powerScore >= 10 && data.powerScore <= 5000
         && data.defenseRating is number && data.defenseRating >= 10 && data.defenseRating <= 5000
@@ -211,7 +218,39 @@ service cloud.firestore {
         && (!('territorySlots' in data) || (data.territorySlots is number && data.territorySlots >= 1 && data.territorySlots <= 6))
         && (!('alliedUids' in data) || isValidAlliedUids(data.alliedUids))
         && (!('bannerMotif' in data) || (data.bannerMotif is string && data.bannerMotif.size() <= 32))
+        && (!('territoryColor' in data) || (data.territoryColor is string && data.territoryColor.size() <= 16))
+        && (!('participationMode' in data) || (data.participationMode is string && data.participationMode.size() <= 16 && data.participationMode in ['peaceful', 'competitive', 'hardcore']))
+        && (!('settlementTier' in data) || (data.settlementTier is number && data.settlementTier >= 1 && data.settlementTier <= 5))
+        && (!('specialty' in data) || (data.specialty is string && data.specialty.size() <= 32))
+        && (!('description' in data) || (data.description is string && data.description.size() <= 160))
+        && (!('population' in data) || (data.population is number && data.population >= 0 && data.population <= 40))
+        && (!('generations' in data) || (data.generations is number && data.generations >= 1 && data.generations <= 999))
+        && (!('dominion' in data) || (data.dominion is number && data.dominion >= 0 && data.dominion <= 100000))
+        && (!('foundedLabel' in data) || (data.foundedLabel is string && data.foundedLabel.size() <= 40))
+        && (!('lastUpdatedMs' in data) || (data.lastUpdatedMs is number && data.lastUpdatedMs >= 0 && data.lastUpdatedMs <= 9999999999999))
+        && (!('featuredWolvesJson' in data) || (data.featuredWolvesJson is string && data.featuredWolvesJson.size() <= 2400))
+        && (!('defensiveSquadJson' in data) || (data.defensiveSquadJson is string && data.defensiveSquadJson.size() <= 1800))
         && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPackSlotSave(data, userId, packId) {
+      return data.keys().hasAll([
+          'packId', 'uid', 'packName', 'population', 'visibility',
+          'settlementTier', 'savePayload', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'packId', 'uid', 'packName', 'population', 'visibility',
+          'settlementTier', 'foundedLabel', 'savePayload', 'updatedAt'
+        ])
+        && data.packId is string && data.packId == packId && data.packId.size() >= 6 && data.packId.size() <= 64 && data.packId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.packName is string && data.packName.size() >= 1 && data.packName.size() <= 36
+        && data.population is number && data.population >= 0 && data.population <= 40
+        && data.visibility is string && data.visibility.size() <= 16 && data.visibility in ['public', 'dormant', 'private']
+        && data.settlementTier is number && data.settlementTier >= 1 && data.settlementTier <= 5
+        && (!('foundedLabel' in data) || (data.foundedLabel is string && data.foundedLabel.size() <= 40))
+        && data.savePayload is string && data.savePayload.size() >= 2 && data.savePayload.size() <= 250000
         && data.updatedAt is timestamp;
     }
 
@@ -224,10 +263,13 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'id', 'kind', 'sectorId', 'actorUid', 'actorUsername', 'actorPackName',
           'actorPower', 'targetUid', 'targetPackName', 'outcome', 'spoilsNote',
-          'deltaIntegrity', 'giftRes', 'giftAmount', 'createdAtMs', 'createdAt'
+          'deltaIntegrity', 'giftRes', 'giftAmount', 'message', 'txNonce', 'createdAtMs', 'createdAt'
         ])
         && data.id is string && data.id == eventId && isValidId(data.id)
-        && data.kind is string && data.kind.size() <= 20 && data.kind in ['visit', 'raid', 'alliance_request', 'alliance_accept', 'alliance_gift', 'skirmish']
+        && data.kind is string && data.kind.size() <= 24 && data.kind in [
+          'visit', 'raid', 'alliance_request', 'alliance_accept', 'alliance_gift', 'skirmish',
+          'pawprint', 'trade_offer', 'courtship_request', 'treaty_offer', 'friendly_battle'
+        ]
         && data.sectorId is string && isValidSectorId(data.sectorId)
         && data.actorUid is string && isValidId(data.actorUid)
         && data.actorUsername is string && data.actorUsername.size() >= 2 && data.actorUsername.size() <= 24
@@ -235,11 +277,17 @@ service cloud.firestore {
         && data.actorPower is number && data.actorPower >= 10 && data.actorPower <= 5000
         && data.targetUid is string && isValidId(data.targetUid)
         && data.targetPackName is string && data.targetPackName.size() >= 1 && data.targetPackName.size() <= 36
-        && data.outcome is string && data.outcome.size() <= 24 && data.outcome in ['friendly', 'victory', 'repelled', 'proposed', 'allied', 'gift_sent', 'skirmish_win', 'skirmish_repelled']
+        && data.outcome is string && data.outcome.size() <= 24 && data.outcome in [
+          'friendly', 'victory', 'repelled', 'proposed', 'allied', 'gift_sent',
+          'skirmish_win', 'skirmish_repelled', 'pawprint_left', 'trade_open',
+          'courtship_sent', 'treaty_signed', 'friendly_win', 'friendly_loss'
+        ]
         && data.spoilsNote is string && data.spoilsNote.size() >= 1 && data.spoilsNote.size() <= 140
         && data.deltaIntegrity is number && data.deltaIntegrity >= -20 && data.deltaIntegrity <= 20
         && (!('giftRes' in data) || (data.giftRes is string && data.giftRes.size() <= 24))
         && (!('giftAmount' in data) || (data.giftAmount is number && data.giftAmount >= 0 && data.giftAmount <= 50))
+        && (!('message' in data) || (data.message is string && data.message.size() <= 160))
+        && (!('txNonce' in data) || (data.txNonce is string && data.txNonce.size() <= 64))
         && data.createdAtMs is number && data.createdAtMs >= 0 && data.createdAtMs <= 9999999999999
         && data.createdAt is timestamp;
     }
@@ -327,6 +375,27 @@ service cloud.firestore {
           && incoming().updatedAt == request.time
           && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']);
         allow delete: if false;
+      }
+
+      // Independent private pack save slots tied to permanent packId
+      match /packs/{packId} {
+        allow get: if isOwner(userId) && isValidId(packId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && isValidId(packId)
+          && isValidPackSlotSave(incoming(), userId, packId)
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(packId)
+          && isValidPackSlotSave(incoming(), userId, packId)
+          && incoming().uid == existing().uid
+          && incoming().packId == existing().packId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'packName', 'population', 'visibility', 'settlementTier',
+            'foundedLabel', 'savePayload', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(packId);
       }
     }
 
@@ -432,9 +501,11 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly([
-          'ownerUsername', 'avatarId', 'packName', 'royalTitle', 'powerScore', 'defenseRating',
+          'ownerUsername', 'avatarId', 'packName', 'packId', 'royalTitle', 'powerScore', 'defenseRating',
           'fortify', 'shieldUntilMs', 'movedAtMs', 'wins', 'raidsFended',
-          'territorySlots', 'alliedUids', 'bannerMotif', 'updatedAt'
+          'territorySlots', 'alliedUids', 'bannerMotif', 'territoryColor', 'participationMode',
+          'settlementTier', 'specialty', 'description', 'population', 'generations', 'dominion',
+          'foundedLabel', 'lastUpdatedMs', 'featuredWolvesJson', 'defensiveSquadJson', 'updatedAt'
         ]);
       allow delete: if isSignedIn() && isValidSectorId(sectorId) && existing().ownerUid == request.auth.uid;
     }
